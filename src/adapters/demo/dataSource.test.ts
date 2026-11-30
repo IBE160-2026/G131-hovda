@@ -62,7 +62,13 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(overview.status === "ok" && overview.value.every((c) => c.reviewQuestionCount === 0)).toBe(true);
   });
 
-  it("lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner eller gjennomgangsspørsmål", async () => {
+  it("har ingen kapittelgjennomgang ennå, så ingen er åpen (4.6)", async () => {
+    expect(await data.listChapterReviews()).toEqual({ status: "ok", value: [] });
+    const overview = await listChapterOverview(data, courseId);
+    expect(overview.status === "ok" && overview.value.every((c) => !c.review.open && !c.review.inProgress && !c.review.finished)).toBe(true);
+  });
+
+  it("lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner, gjennomgangsspørsmål eller gjennomganger", async () => {
     expect(await data.createCourse()).toEqual({ status: "unavailable" });
     expect(await data.setActiveCourse()).toEqual({ status: "unavailable" });
     expect(await data.saveChapter()).toEqual({ status: "unavailable" });
@@ -72,6 +78,10 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(await data.reportQuizItem()).toEqual({ status: "unavailable" });
     expect(await data.saveStudyPlan()).toEqual({ status: "unavailable" });
     expect(await data.syncReviewQuestions()).toEqual({ status: "unavailable" });
+    expect(await data.createChapterReview()).toEqual({ status: "unavailable" });
+    expect(await data.saveWrittenAnswer()).toEqual({ status: "unavailable" });
+    expect(await data.skipReviewQuestion()).toEqual({ status: "unavailable" });
+    expect(await data.finishChapterReview()).toEqual({ status: "unavailable" });
     expect(await data.listCourses()).toEqual({ status: "ok", value: [expect.objectContaining({ code: "IBE430" })] });
   });
 

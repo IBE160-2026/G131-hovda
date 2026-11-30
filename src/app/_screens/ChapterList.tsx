@@ -2,7 +2,14 @@ import Link from "next/link";
 import type { ChapterOverview } from "@/application/chapterOverview";
 import type { ReadResult } from "@/application/dataSource";
 import type { SubchapterStatus } from "@/domain/summary";
-import { completedBadge } from "../(innlogget)/emner/formState";
+import {
+  chapterReviewFinishedBadge,
+  chapterReviewReadyBadge,
+  completedBadge,
+  continueChapterReviewLabel,
+  retakeChapterReviewLabel,
+  startChapterReviewLabel,
+} from "../(innlogget)/emner/formState";
 import { textLink } from "../(innlogget)/emner/styles";
 import { UnavailableMessage } from "./UnavailableMessage";
 
@@ -27,17 +34,40 @@ export function reviewQuestionLabel(count: number): string | null {
 }
 
 /**
+ * Merket for kapittelgjennomgangen: «fullført» når én er fullført, «klar» når den er åpen, ellers
+ * ingenting.
+ */
+export function chapterReviewBadge(review: ChapterOverview["review"]): string | null {
+  if (review.finished) return chapterReviewFinishedBadge;
+  return review.open ? chapterReviewReadyBadge : null;
+}
+
+/**
+ * Lenketeksten til gjennomgangen: «Fortsett …» når én pågår, «Ta … på nytt» når den er fullført og
+ * åpen, «Start …» når den er åpen, ellers ingen lenke.
+ */
+export function chapterReviewLinkLabel(review: ChapterOverview["review"]): string | null {
+  if (review.inProgress) return continueChapterReviewLabel;
+  if (!review.open) return null;
+  return review.finished ? retakeChapterReviewLabel : startChapterReviewLabel;
+}
+
+/**
  * Kapitlene i emnet med delkapitler i rekkefølge og samlet status for sammendraget og
  * spørsmålsbanken. Delkapitler med et sammendrag lenker til lesesiden på `subchapterHref(nummer)`.
  * Gjennomførte delkapitler har merket «gjennomført» ved siden av statusen. Under kapitteltittelen
- * står antallet aktive gjennomgangsspørsmål, og ingenting når kapittelet ikke har noen.
+ * står antallet aktive gjennomgangsspørsmål, og ingenting når kapittelet ikke har noen, og merket
+ * og lenken for kapittelgjennomgangen (FR-28). Lenken går til `reviewHref(kapittelnummer)` og vises
+ * ikke uten den (demoen).
  */
 export function ChapterList({
   chapters,
   subchapterHref,
+  reviewHref,
 }: {
   chapters: ReadResult<ChapterOverview[]>;
   subchapterHref: (number: string) => string;
+  reviewHref?: (number: number) => string;
 }) {
   return (
     <section aria-labelledby="kapitler" className="mt-4 flex flex-col gap-4">
@@ -52,6 +82,8 @@ export function ChapterList({
         <ol className="flex flex-col gap-6">
           {chapters.value.map((chapter) => {
             const reviewLabel = reviewQuestionLabel(chapter.reviewQuestionCount);
+            const badge = chapterReviewBadge(chapter.review);
+            const linkLabel = reviewHref ? chapterReviewLinkLabel(chapter.review) : null;
             return (
               <li key={chapter.id} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
@@ -59,6 +91,26 @@ export function ChapterList({
                     Kapittel {chapter.number}: {chapter.title}
                   </h3>
                   {reviewLabel && <p className="text-muted">{reviewLabel}</p>}
+                  {(badge || linkLabel) && (
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                      {badge && (
+                        <span
+                          className={`rounded-full px-3 py-0.5 text-sm font-semibold ${
+                            chapter.review.finished ? "bg-accent text-accent-contrast" : "bg-mint"
+                          }`}
+                        >
+                          {chapter.review.finished && <span aria-hidden="true">✓ </span>}
+                          {badge}
+                        </span>
+                      )}
+                      {linkLabel && reviewHref && (
+                        <Link href={reviewHref(chapter.number)} className={`min-w-0 break-words ${textLink}`}>
+                          {linkLabel}
+                          <span className="sr-only"> for kapittel {chapter.number}</span>
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <ol className="flex flex-col gap-2">
                   {chapter.subchapters.map((sub) => (

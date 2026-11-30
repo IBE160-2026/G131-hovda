@@ -119,6 +119,45 @@ Notat
     expect(await listChapterOverview(data, courseId)).toEqual({ status: "unavailable" });
   });
 
+  it("viser kapittelgjennomgangen som åpen først når alle delkapitlene er gjennomført", async () => {
+    const { data, courseId } = await setup();
+    await importChapter(data, kapittel1, target);
+    const subs = data.chapters[0].subchapters;
+    const complete = (id: string) => data.completions.push({ subchapterId: id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    subs.slice(0, -1).forEach((s) => complete(s.id));
+    const before = await listChapterOverview(data, courseId);
+    expect(before.status === "ok" && before.value[0].review).toEqual({ open: false, inProgress: false, finished: false });
+    complete(subs.at(-1)!.id);
+    const after = await listChapterOverview(data, courseId);
+    expect(after.status === "ok" && after.value[0].review).toEqual({ open: true, inProgress: false, finished: false });
+  });
+
+  it("viser at en gjennomgang pågår, eller er fullført, fra gjennomgangene i kapittelet", async () => {
+    const { data, courseId } = await setup();
+    await importChapter(data, kapittel1, target);
+    for (const s of data.chapters[0].subchapters) {
+      data.completions.push({ subchapterId: s.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    }
+    const created = await data.createChapterReview(data.chapters[0].id);
+    if (created.status !== "ok") throw new Error("ikke laget");
+    const running = await listChapterOverview(data, courseId);
+    expect(running.status === "ok" && running.value[0].review).toEqual({ open: true, inProgress: true, finished: false });
+    await data.finishChapterReview(created.value.id);
+    const finished = await listChapterOverview(data, courseId);
+    expect(finished.status === "ok" && finished.value[0].review).toEqual({ open: true, inProgress: false, finished: true });
+  });
+
+  it("viser ingen åpen gjennomgang uten gjennomgangsspørsmål, og gir «unavailable» når gjennomgangene ikke kan leses", async () => {
+    const { data, courseId } = await smallChapter();
+    for (const s of data.chapters[0].subchapters) {
+      data.completions.push({ subchapterId: s.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    }
+    const overview = await listChapterOverview(data, courseId);
+    expect(overview.status === "ok" && overview.value[0].review.open).toBe(false);
+    data.chapterReviewReadsDown = true;
+    expect(await listChapterOverview(data, courseId)).toEqual({ status: "unavailable" });
+  });
+
   it("gir «klart» bare med både sammendrag og bank, ellers «mangler innhold» eller «mangler notater»", async () => {
     const { data, courseId } = await smallChapter();
     const overview = await listChapterOverview(data, courseId);

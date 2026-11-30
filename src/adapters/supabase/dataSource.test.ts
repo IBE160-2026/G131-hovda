@@ -1080,3 +1080,109 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
     expect(await new SupabaseDataSource(missing.client, "eier").syncReviewQuestions("k1", ["A?"])).toEqual({ status: "unavailable" });
   });
 });
+
+describe("SupabaseDataSource med kapittelgjennomganger", () => {
+  const reviewRow = {
+    id: "r1",
+    session_id: "o1",
+    chapter_id: "k1",
+    status: "pågår",
+    created_at: "2026-11-29T10:00:00Z",
+    finished_at: null,
+    written_answers: [
+      { id: "w2", session_id: "o1", review_id: "r1", question_id: "g2", text: "To.", answered_at: "2026-11-29T10:02:00Z" },
+      { id: "w1", session_id: "o1", review_id: "r1", question_id: "g1", text: "En.", answered_at: "2026-11-29T10:01:00Z" },
+    ],
+    chapter_review_skips: [{ question_id: "g3", skipped_at: "2026-11-29T10:03:00Z" }],
+  };
+  const review = {
+    id: "r1",
+    sessionId: "o1",
+    chapterId: "k1",
+    status: "pågår",
+    createdAt: "2026-11-29T10:00:00Z",
+    finishedAt: null,
+    answers: [
+      { id: "w1", sessionId: "o1", reviewId: "r1", questionId: "g1", text: "En.", answeredAt: "2026-11-29T10:01:00Z" },
+      { id: "w2", sessionId: "o1", reviewId: "r1", questionId: "g2", text: "To.", answeredAt: "2026-11-29T10:02:00Z" },
+    ],
+    skips: [{ questionId: "g3", skippedAt: "2026-11-29T10:03:00Z" }],
+  };
+
+  it("lister gjennomgangene med svar og overhopp, filtrert på eier og nyeste først", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [reviewRow] }));
+    expect(await new SupabaseDataSource(client, "eier").listChapterReviews("k1")).toEqual({ status: "ok", value: [review] });
+    expect(queries[0].table).toBe("chapter_reviews");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "chapter_id", "k1"]);
+    expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").listChapterReviews("x")).toEqual({ status: "ok", value: [] });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listChapterReviews("k1")).toEqual({ status: "unavailable" });
+  });
+
+  it("lager økt og gjennomgang i én transaksjon med create_chapter_review og leser den", async () => {
+    const { client, queries } = fakeClient((q) => (q.table === "rpc:create_chapter_review" ? { data: "r1" } : { data: reviewRow }));
+    expect(await new SupabaseDataSource(client, "eier").createChapterReview("k1")).toEqual({ status: "ok", value: review });
+    expect(queries.map((q) => q.table)).toEqual(["rpc:create_chapter_review", "chapter_reviews"]);
+    expect(queries[0].calls).toEqual([["rpc", { p_chapter_id: "k1" }]]);
+    expect(queries[1].calls).toContainEqual(["eq", "id", "r1"]);
+  });
+
+  it("gir «duplicate» når en gjennomgang alt er i gang, og «unavailable» ved andre feil", async () => {
+    const dup = fakeClient(() => ({ error: { code: "23505" } }));
+    expect(await new SupabaseDataSource(dup.client, "eier").createChapterReview("k1")).toEqual({ status: "duplicate" });
+    expect(dup.queries).toHaveLength(1);
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").createChapterReview("k1")).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer svaret med on conflict do nothing, så første svar gjelder", async () => {
+    const answer = { reviewId: "r1", sessionId: "o1", questionId: "g1", text: "Svar." };
+    const saved = fakeClient(() => ({ data: [{ id: "w1" }] }));
+    expect(await new SupabaseDataSource(saved.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: true });
+    expect(saved.queries[0].table).toBe("written_answers");
+    expect(saved.queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", session_id: "o1", review_id: "r1", question_id: "g1", text: "Svar." },
+      { onConflict: "review_id,question_id", ignoreDuplicates: true },
+    ]);
+    const conflict = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(conflict.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: false });
+    const notRunning = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(notRunning.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "23514" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer overhoppet med upsert, så et nytt overhopp flytter tidspunktet", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [{ question_id: "g1" }] }));
+    expect(await new SupabaseDataSource(client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "ok", value: true });
+    expect(queries[0].table).toBe("chapter_review_skips");
+    expect(queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", review_id: "r1", question_id: "g1", skipped_at: expect.any(String) },
+      { onConflict: "review_id,question_id" },
+    ]);
+    const notRunning = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(notRunning.client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "unavailable" });
+  });
+
+  it("avslutter bare en gjennomgang som pågår", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [{ id: "r1" }] }));
+    expect(await new SupabaseDataSource(client, "eier").finishChapterReview("r1")).toEqual({ status: "ok", value: true });
+    expect(queries[0].table).toBe("chapter_reviews");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "status", "pågår"]);
+    const done = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(done.client, "eier").finishChapterReview("r1")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").finishChapterReview("r1")).toEqual({ status: "unavailable" });
+  });
+});

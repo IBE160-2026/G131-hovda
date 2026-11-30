@@ -97,6 +97,17 @@ Importen leser nøklene fra `.env.dev.local` eller `.env.prod.local` i prosjektr
 - En rettet tekst med samme hash gir en ny versjon. Tidligere klare versjoner tas aldri bort. Hver versjon lagrer modellen (`modell`) og instruksjonsversjonen (`instruksjon`) fra fila.
 - `--force <n.m>` legger inn sammendraget for ett delkapittel på nytt selv om det er uendret. Delkapittelet må høre til kapittelet som importeres, ha notater og stå i innholdsfila. `--force` gjelder bare sammendraget, ikke spørsmålsbanken.
 
+### Kapittelgjennomgangen
+
+Når alle de aktive delkapitlene i et kapittel er gjennomført og kapittelet har minst ett aktivt gjennomgangsspørsmål, åpnes kapittelgjennomgangen. Regelen er en ren funksjon i `src/domain/chapterReview.ts` (`isChapterReviewOpen`). Startsiden sier «Kapittelgjennomgangen for kapittel 1 er klar.» med lenke så lenge den er åpen og ikke fullført, og kapittellisten viser «Kapittelgjennomgang klar» eller «Kapittelgjennomgang fullført» med lenken til `/emner/<id>/kapitler/<n>/gjennomgang`.
+
+- Å starte lager en ny økt og en gjennomgang som `pågår` i én transaksjon (`create_chapter_review`). Ett kapittel har høyst én gjennomgang i gang, og finnes én, fortsetter den.
+- Spørsmålene kommer ett om gangen som «Spørsmål N av M», med et tekstfelt, «Lagre svaret», «Hopp over» og «Stopp» (til startsiden). Etter lagring kommer neste spørsmål med «Svaret er lagret.».
+- Rekkefølgen lagres ikke, men regnes ut hver gang: de ubesvarte aktive spørsmålene etter plassen i notatfila, og så de overhoppede etter når de sist ble hoppet over. Et overhopp lagres (`chapter_review_skips`), så spørsmålet kommer igjen sist, også etter et avbrudd. Et spørsmål importen trekker tilbake, faller ut, og et nytt kommer med.
+- Svaret lagres i `written_answers`, knyttet til gjennomgangen og økta. Det trimmes, kan ikke være tomt og er på høyst 5000 tegn. Det fryses når det er lagret, og første svar gjelder.
+- Når ingen ubesvarte står igjen, settes gjennomgangen til `ferdig`. Den kan tas på nytt fra første spørsmål i en ny økt, og de tidligere svarene blir stående.
+- Gjennomgangen endrer ikke avkrysning, plan, etterslep eller dagens forslag. Modellsvar og selvvurdering kommer i 4.3, og demoen har ingen gjennomgang ennå.
+
 ### Lage demodata
 
 Demoen bruker den frosne fila `demo-data/demo.json` med IBE430 kapittel 1–4. Den lages med én lokal kommando:

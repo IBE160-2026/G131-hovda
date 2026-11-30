@@ -1,15 +1,27 @@
 // Sjekker RLS og GRANT for courses, user_settings, chapters, subchapters, summary_versions,
 // question_bank_versions, themes, quiz_questions, sessions, quizzes, quiz_items, subchapter_completions,
-// question_reports, summary_reports, study_plans og review_questions mot
-// Supabase-prosjektet dev (AD-10), og quizmetodene i adapteren med testkontoens egne data.
+// question_reports, summary_reports, study_plans, review_questions, chapter_reviews,
+// chapter_review_skips og written_answers mot Supabase-prosjektet dev (AD-10), og quizmetodene og
+// gjennomgangsmetodene i adapteren med testkontoens egne data.
 // Kjøres bare med `npm run test:dev`. Krever en testkonto i dev som ikke er eieren:
-// RLS_TEST_EMAIL og RLS_TEST_PASSWORD i .env.local, i tillegg til Supabase-nøklene.
+// RLS_TEST_EMAIL og RLS_TEST_PASSWORD i .env.local, i tillegg til Supabase-nøklene. Gjennomgangen
+// trenger gjennomgangsspørsmål, som bare importen kan lage, så den testen bruker også
+// SUPABASE_SERVICE_ROLE_KEY for dev, i .env.local eller i .env.dev.local.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SupabaseDataSource } from "./dataSource";
 
+// Nøklene importen bruker mot dev, som reserve når .env.local mangler service-nøkkelen.
+const importEnvFile = join(process.cwd(), ".env.dev.local");
+const importEnv: Record<string, string | undefined> = existsSync(importEnvFile)
+  ? parseEnv(readFileSync(importEnvFile, "utf8"))
+  : {};
+
 function required(name: string): string {
-  const value = process.env[name];
+  const value = process.env[name] || importEnv[name];
   if (!value) throw new Error(`Mangler ${name} i .env.local. Se README og .env.example.`);
   return value;
 }
@@ -741,9 +753,159 @@ describe("RLS i dev", () => {
       "summary_reports",
       "study_plans",
       "review_questions",
+      "chapter_reviews",
+      "written_answers",
     ]) {
       const { error } = await anon.from(table).select("id");
       expect(error?.code).toBe("42501");
     }
+    const skips = await anon.from("chapter_review_skips").select("review_id");
+    expect(skips.error?.code).toBe("42501");
+    const created = await anon.rpc("create_chapter_review", { p_chapter_id: "00000000-0000-0000-0000-000000000000" });
+    expect(created.error?.code).toBe("42501");
+  });
+
+  it("gir testkontoen ingen av eierens kapittelgjennomganger, overhopp eller skrevne svar", async () => {
+    const reviews = await testUser.from("chapter_reviews").select("id, owner_id");
+    const skips = await testUser.from("chapter_review_skips").select("review_id, owner_id");
+    const answers = await testUser.from("written_answers").select("id, owner_id");
+    for (const result of [reviews, skips, answers]) {
+      expect(result.error).toBeNull();
+      expect(result.data?.filter((row) => row.owner_id !== testUserId)).toEqual([]);
+    }
+  });
+
+  it("stopper en kapittelgjennomgang, et overhopp og et skrevet svar med en annen eier", async () => {
+    const other = "00000000-0000-0000-0000-000000000000";
+    const review = await testUser.from("chapter_reviews").insert({ owner_id: other, session_id: other, chapter_id: other });
+    expect(review.error?.code).toBe("42501");
+    // Triggeren `chapter_review_rows_check` kjører før RLS og finner ikke gjennomgangen, så den
+    // stopper raden først (55000). Uansett lagres ingenting.
+    const skip = await testUser.from("chapter_review_skips").insert({ owner_id: other, review_id: other, question_id: other });
+    expect(["42501", "55000"]).toContain(skip.error?.code);
+    const answer = await testUser
+      .from("written_answers")
+      .insert({ owner_id: other, session_id: other, review_id: other, question_id: other, text: "Svar." });
+    expect(["42501", "55000"]).toContain(answer.error?.code);
+  });
+
+  it("starter, svarer, hopper over og avslutter en kapittelgjennomgang gjennom adapteren", async () => {
+    const service = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const code = `KG${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+    const course = await testUser.from("courses").insert({ code, name: "Kapittelgjennomgang" }).select("id").single();
+    expect(course.error).toBeNull();
+    createdIds.push(course.data!.id);
+    const chapters = await testUser
+      .from("chapters")
+      .insert([
+        { course_id: course.data!.id, number: 1, title: "En" },
+        { course_id: course.data!.id, number: 2, title: "To" },
+      ])
+      .select("id, number");
+    expect(chapters.error).toBeNull();
+    const chapterId = chapters.data!.find((c) => c.number === 1)!.id;
+    const otherChapterId = chapters.data!.find((c) => c.number === 2)!.id;
+
+    // Spørsmålene lages med service role, som importen.
+    const importer = new SupabaseDataSource(service, testUserId);
+    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"])).toMatchObject({ status: "ok" });
+    expect(await importer.syncReviewQuestions(otherChapterId, ["Annet?"])).toMatchObject({ status: "ok" });
+    const data = new SupabaseDataSource(testUser, testUserId);
+    const listed = await data.listReviewQuestions(chapterId);
+    const other = await data.listReviewQuestions(otherChapterId);
+    if (listed.status !== "ok" || other.status !== "ok") throw new Error("spørsmålene kunne ikke leses");
+    const [q1, q2] = listed.value;
+    const foreign = other.value[0];
+
+    // Økt og gjennomgang lages sammen, og bare én kan være i gang.
+    const created = await data.createChapterReview(chapterId);
+    if (created.status !== "ok") throw new Error(`gjennomgangen ble ikke laget: ${created.status}`);
+    const review = created.value;
+    expect(review).toMatchObject({ chapterId, status: "pågår", finishedAt: null, answers: [], skips: [] });
+    const sessions = await testUser.from("sessions").select("id").eq("id", review.sessionId);
+    expect(sessions.data).toHaveLength(1);
+    expect(await data.createChapterReview(chapterId)).toEqual({ status: "duplicate" });
+    expect(await data.createChapterReview("abc")).toEqual({ status: "unavailable" });
+
+    // Overhopp: et nytt overhopp flytter tidspunktet.
+    expect(await data.skipReviewQuestion(review.id, q1.id)).toEqual({ status: "ok", value: true });
+    const firstSkip = await data.listChapterReviews(chapterId);
+    expect(await data.skipReviewQuestion(review.id, q1.id)).toEqual({ status: "ok", value: true });
+    const secondSkip = await data.listChapterReviews(chapterId);
+    if (firstSkip.status !== "ok" || secondSkip.status !== "ok") throw new Error("utilgjengelig");
+    expect(secondSkip.value[0].skips).toHaveLength(1);
+    expect(Date.parse(secondSkip.value[0].skips[0].skippedAt)).toBeGreaterThanOrEqual(Date.parse(firstSkip.value[0].skips[0].skippedAt));
+    // Et spørsmål fra et annet kapittel kan verken hoppes over eller besvares.
+    expect(await data.skipReviewQuestion(review.id, foreign.id)).toEqual({ status: "ok", value: false });
+    const answer = { reviewId: review.id, sessionId: review.sessionId };
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: foreign.id, text: "Feil kapittel." })).toEqual({
+      status: "ok",
+      value: false,
+    });
+
+    // Første svar gjelder, og svaret kan verken endres eller slettes.
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: q2.id, text: "Første." })).toEqual({ status: "ok", value: true });
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: q2.id, text: "Andre." })).toEqual({ status: "ok", value: false });
+    const rows = await testUser.from("written_answers").select("text, session_id").eq("review_id", review.id);
+    expect(rows.data).toEqual([{ text: "Første.", session_id: review.sessionId }]);
+    const updated = await testUser.from("written_answers").update({ text: "x" }).eq("review_id", review.id).select("id");
+    expect(updated.error?.code).toBe("42501");
+    const deleted = await testUser.from("written_answers").delete().eq("review_id", review.id).select("id");
+    expect(deleted.error?.code).toBe("42501");
+    // Databasen stopper tomme, utrimmede og for lange svar, og et svar i en annen økt.
+    for (const text of ["", " Svar.", "x".repeat(5001)]) {
+      const bad = await testUser
+        .from("written_answers")
+        .insert({ session_id: review.sessionId, review_id: review.id, question_id: q1.id, text });
+      expect(bad.error?.code).toBe("23514");
+    }
+    const otherSession = await testUser.from("sessions").insert({}).select("id").single();
+    expect(otherSession.error).toBeNull();
+    const wrongSession = await testUser
+      .from("written_answers")
+      .insert({ session_id: otherSession.data!.id, review_id: review.id, question_id: q1.id, text: "Svar." });
+    expect(wrongSession.error?.code).toBe("23503");
+    await testUser.from("sessions").delete().eq("id", otherSession.data!.id);
+
+    // Gjennomgangen slettes ikke av den innloggede, og avsluttes bare én gang.
+    const removedReview = await testUser.from("chapter_reviews").delete().eq("id", review.id).select("id");
+    expect(removedReview.error?.code).toBe("42501");
+    expect(await data.finishChapterReview(review.id)).toEqual({ status: "ok", value: true });
+    expect(await data.finishChapterReview(review.id)).toEqual({ status: "ok", value: false });
+    const frozen = await testUser.from("chapter_reviews").update({ status: "pågår", finished_at: null }).eq("id", review.id);
+    expect(frozen.error?.code).toBe("23514");
+    // Ingenting lagres i en ferdig gjennomgang.
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: q1.id, text: "Etterpå." })).toEqual({ status: "ok", value: false });
+    expect(await data.skipReviewQuestion(review.id, q1.id)).toEqual({ status: "ok", value: false });
+
+    const finished = await data.listChapterReviews(chapterId);
+    expect(finished).toEqual({
+      status: "ok",
+      value: [
+        expect.objectContaining({
+          id: review.id,
+          status: "ferdig",
+          finishedAt: expect.any(String),
+          answers: [expect.objectContaining({ questionId: q2.id, text: "Første.", sessionId: review.sessionId })],
+          skips: [expect.objectContaining({ questionId: q1.id })],
+        }),
+      ],
+    });
+
+    // En ny runde kan startes, og den forrige står.
+    const again = await data.createChapterReview(chapterId);
+    expect(again).toMatchObject({ status: "ok", value: { status: "pågår", answers: [] } });
+    const both = await data.listChapterReviews(chapterId);
+    expect(both.status === "ok" && both.value.map((r) => r.status)).toEqual(["pågår", "ferdig"]);
+
+    // Alt forsvinner med emnet (cascade via kapittelet).
+    const removed = await testUser.from("courses").delete().eq("id", course.data!.id);
+    expect(removed.error).toBeNull();
+    const after = await testUser.from("chapter_reviews").select("id").eq("chapter_id", chapterId);
+    expect(after.data).toEqual([]);
+    const answersAfter = await testUser.from("written_answers").select("id").eq("review_id", review.id);
+    expect(answersAfter.data).toEqual([]);
   });
 });

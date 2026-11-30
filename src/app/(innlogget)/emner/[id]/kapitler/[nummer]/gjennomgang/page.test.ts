@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { answerReviewQuestion, skipReviewQuestion, startChapterReview } from "@/application/chapterReview";
+import { importChapter } from "@/application/importChapter";
+import { MemoryDataSource } from "@/application/testing/MemoryDataSource";
+
+const getDataSourceForRender = vi.fn();
+vi.mock("@/composition/server", () => ({ getDataSourceForRender, getDataSource: vi.fn() }));
+
+const { ChapterReviewContent } = await import("./page");
+const {
+  answerSavedMessage,
+  answerTooLongMessage,
+  chapterNotFoundMessage,
+  chapterReviewFinishedMessage,
+  chapterReviewNotReadyMessage,
+  emptyAnswerMessage,
+  retakeChapterReviewLabel,
+  saveAnswerLabel,
+  skipQuestionLabel,
+  startChapterReviewLabel,
+  stopReviewLabel,
+  unavailableMessage,
+} = await import("../../../../formState");
+
+const notes = `---\nemne: IBE430\nkapittel: 1\ntittel: "Kapittel én"\n---\n\n## Fordelt på delkapitler\n\n### 1.1 En\n\nNotat\n\n### 1.2 To\n\nNotat\n\n## Gjennomgangsspørsmål\n\n1. Forklar flytene.\n  - a) Varer\n  - b) Penger\n2. Hva er en verdikjede?\n`;
+
+async function setup(completed = 2) {
+  const data = new MemoryDataSource();
+  const created = await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
+  if (created.status !== "ok") throw new Error("emnet ble ikke opprettet");
+  await importChapter(data, notes, { courseCode: "IBE430", chapterNumber: 1 });
+  for (const sub of data.chapters[0].subchapters.slice(0, completed)) {
+    data.completions.push({ subchapterId: sub.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+  }
+  return { data, courseId: created.value.id };
+}
+
+async function render(data: MemoryDataSource, id: string, nummer = "1", query: Record<string, string> = {}) {
+  getDataSourceForRender.mockResolvedValue(data);
+  return renderToStaticMarkup(
+    await ChapterReviewContent({ params: Promise.resolve({ id, nummer }), searchParams: Promise.resolve(query) }),
+  );
+}
+
+function current(data: MemoryDataSource) {
+  const review = data.chapterReviews.find((r) => r.status === "pågår")!;
+  const answered = new Set(data.writtenAnswers.filter((a) => a.reviewId === review.id).map((a) => a.questionId));
+  const question = data.reviewQuestions.filter((q) => q.status === "aktiv" && !answered.has(q.id))[0];
+  return { reviewId: review.id, questionId: question.id };
+}
+
+describe("siden for kapittelgjennomgangen", () => {
+  beforeEach(() => getDataSourceForRender.mockReset());
+
+  it("sier at gjennomgangen ikke er klar når ikke alle delkapitlene er gjennomført", async () => {
+    const { data, courseId } = await setup(1);
+    const html = await render(data, courseId);
+    expect(html).toContain(chapterReviewNotReadyMessage);
+    expect(html).not.toContain(startChapterReviewLabel);
+    expect(html).toContain('href="/start"');
+  });
+
+  it("viser startknappen med antallet spørsmål når gjennomgangen er klar", async () => {
+    const { data, courseId } = await setup();
+    const html = await render(data, courseId);
+    expect(html).toContain("<h1");
+    expect(html).toContain("Kapittel 1: Kapittel én");
+    expect(html).toContain("2 gjennomgangsspørsmål");
+    expect(html).toContain(`${startChapterReviewLabel}</button>`);
+  });
+
+  it("viser «Spørsmål 1 av 2» med teksten og linjeskiftene, tekstfeltet og knappene", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const html = await render(data, courseId);
+    expect(html).toContain("Spørsmål 1 av 2");
+    expect(html).toContain("Forklar flytene.\n  - a) Varer\n  - b) Penger");
+    expect(html).toContain("whitespace-pre-wrap");
+    expect(html).toMatch(/<label for="svar"/);
+    expect(html).toMatch(/<textarea[^>]*id="svar"[^>]*name="svar"[^>]*maxLength="5000"/);
+    expect(html).toContain(`${saveAnswerLabel}</button>`);
+    expect(html).toContain(`${skipQuestionLabel}</button>`);
+    expect(html).toContain(`href="/start"`);
+    expect(html).toContain(`>${stopReviewLabel}</a>`);
+  });
+
+  it("viser neste spørsmål med «Svaret er lagret.» etter lagring", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const { reviewId, questionId } = current(data);
+    await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    const html = await render(data, courseId, "1", { lagret: "1" });
+    expect(html).toContain(answerSavedMessage);
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Spørsmål 2 av 2");
+    expect(html).toContain("Hva er en verdikjede?");
+  });
+
+  it("viser det overhoppede spørsmålet sist", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const { reviewId, questionId } = current(data);
+    await skipReviewQuestion(data, courseId, "1", reviewId, questionId);
+    expect(await render(data, courseId)).toContain("Hva er en verdikjede?");
+  });
+
+  it("viser feilen ved feltet for et tomt svar og et for langt svar", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const empty = await render(data, courseId, "1", { feil: "tom" });
+    expect(empty).toContain(emptyAnswerMessage);
+    expect(empty).toContain('aria-describedby="svar-feil"');
+    expect(empty).toContain('aria-invalid="true"');
+    expect(await render(data, courseId, "1", { feil: "lang" })).toContain(answerTooLongMessage);
+    expect(await render(data, courseId)).not.toContain(emptyAnswerMessage);
+  });
+
+  it("viser «fullført» og «Ta kapittelgjennomgangen på nytt» når alle er besvart", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    for (let i = 0; i < 2; i++) {
+      const { reviewId, questionId } = current(data);
+      await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    }
+    const html = await render(data, courseId, "1", { lagret: "1" });
+    expect(html).toContain(chapterReviewFinishedMessage);
+    expect(html).toContain(answerSavedMessage);
+    expect(html).toContain(`${retakeChapterReviewLabel}</button>`);
+  });
+
+  it("viser feilmeldingen når databasen ikke svarer, og når handlingen feilet", async () => {
+    const { data, courseId } = await setup();
+    expect(await render(data, courseId, "1", { feil: "1" })).toContain(unavailableMessage);
+    data.chapterReviewReadsDown = true;
+    expect(await render(data, courseId)).toContain(unavailableMessage);
+  });
+
+  it("sier fra når kapittelet ikke finnes", async () => {
+    const { data, courseId } = await setup();
+    expect(await render(data, courseId, "9")).toContain(chapterNotFoundMessage);
+    expect(await render(data, courseId, "x")).toContain(chapterNotFoundMessage);
+  });
+});

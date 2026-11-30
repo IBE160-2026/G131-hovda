@@ -11,11 +11,14 @@ import {
 import type { CourseInput } from "@/domain/course";
 import type {
   Chapter,
+  ChapterReview,
+  ChapterReviewStatus,
   Course,
   DataSource,
   NewQuestionBank,
   NewQuiz,
   NewSummaryVersion,
+  NewWrittenAnswer,
   QuestionBankVersion,
   QuestionReport,
   Quiz,
@@ -224,6 +227,52 @@ function isReviewQuestionSync(value: unknown): value is ReviewQuestionSync {
   return ["active", "added", "retired"].every((key) => Number.isInteger(v[key]));
 }
 
+type ChapterReviewRow = {
+  id: string;
+  session_id: string;
+  chapter_id: string;
+  status: ChapterReviewStatus;
+  created_at: string;
+  finished_at: string | null;
+  written_answers: {
+    id: string;
+    session_id: string;
+    review_id: string;
+    question_id: string;
+    text: string;
+    answered_at: string;
+  }[];
+  chapter_review_skips: { question_id: string; skipped_at: string }[];
+};
+
+// Svarene og overhoppene hentes med gjennomgangen i én spørring. FK-navnene sier hvilken kobling som menes.
+const chapterReviewColumns =
+  "id, session_id, chapter_id, status, created_at, finished_at, " +
+  "written_answers!written_answers_review_fkey(id, session_id, review_id, question_id, text, answered_at), " +
+  "chapter_review_skips!chapter_review_skips_review_fkey(question_id, skipped_at)";
+
+function toChapterReview(row: ChapterReviewRow): ChapterReview {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    chapterId: row.chapter_id,
+    status: row.status,
+    createdAt: row.created_at,
+    finishedAt: row.finished_at,
+    answers: [...row.written_answers]
+      .sort((a, b) => a.answered_at.localeCompare(b.answered_at))
+      .map((a) => ({
+        id: a.id,
+        sessionId: a.session_id,
+        reviewId: a.review_id,
+        questionId: a.question_id,
+        text: a.text,
+        answeredAt: a.answered_at,
+      })),
+    skips: row.chapter_review_skips.map((k) => ({ questionId: k.question_id, skippedAt: k.skipped_at })),
+  };
+}
+
 type QuestionReportRow = {
   comment: string | null;
   reported_at: string;
@@ -307,6 +356,8 @@ function toSubchapterRow(fields: Partial<SubchapterFields>) {
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
 const INVALID_TEXT_REPRESENTATION = "22P02";
+// Triggeren på svar og overhopp: gjennomgangen pågår ikke, eller spørsmålet hører ikke til kapittelet.
+const OBJECT_NOT_IN_PREREQUISITE_STATE = "55000";
 
 const unavailable: Unavailable = { status: "unavailable" };
 
@@ -1022,6 +1073,93 @@ export class SupabaseDataSource implements DataSource {
       });
       if (error || !isReviewQuestionSync(data)) return unavailable;
       return { status: "ok", value: { active: data.active, added: data.added, retired: data.retired } };
+    });
+  }
+
+  listChapterReviews(chapterId: string): Promise<ReadResult<ChapterReview[]>> {
+    return guarded(async () => {
+      const { data, error } = await this.client
+        .from("chapter_reviews")
+        .select(chapterReviewColumns)
+        .eq("owner_id", this.ownerId)
+        .eq("chapter_id", chapterId)
+        .order("created_at", { ascending: false });
+      if (isInvalidId(error)) return { status: "ok", value: [] };
+      if (error || !data) return unavailable;
+      return { status: "ok", value: (data as unknown as ChapterReviewRow[]).map(toChapterReview) };
+    });
+  }
+
+  createChapterReview(chapterId: string): Promise<WriteResult<ChapterReview>> {
+    return guarded(async () => {
+      // Økt og gjennomgang lages i én transaksjon i databasen (create_chapter_review), så en feil
+      // underveis aldri etterlater en økt uten gjennomgang. 23505: en gjennomgang er alt i gang.
+      const { data, error } = await this.client.rpc("create_chapter_review", { p_chapter_id: chapterId });
+      if (error || typeof data !== "string") return toWriteFailure(error);
+
+      const created = await this.client
+        .from("chapter_reviews")
+        .select(chapterReviewColumns)
+        .eq("owner_id", this.ownerId)
+        .eq("id", data)
+        .single();
+      if (created.error || !created.data) return unavailable;
+      return { status: "ok", value: toChapterReview(created.data as unknown as ChapterReviewRow) };
+    });
+  }
+
+  saveWrittenAnswer(answer: NewWrittenAnswer): Promise<WriteResult<boolean>> {
+    return guarded(async () => {
+      // `on conflict do nothing` på (review_id, question_id): bare det første svaret lagres, også ved
+      // to samtidige. Svaret kan aldri endres (ingen GRANT for update).
+      const { data, error } = await this.client
+        .from("written_answers")
+        .upsert(
+          {
+            owner_id: this.ownerId,
+            session_id: answer.sessionId,
+            review_id: answer.reviewId,
+            question_id: answer.questionId,
+            text: answer.text,
+          },
+          { onConflict: "review_id,question_id", ignoreDuplicates: true },
+        )
+        .select("id");
+      if (isInvalidId(error) || error?.code === OBJECT_NOT_IN_PREREQUISITE_STATE) return { status: "ok", value: false };
+      if (error || !data) return unavailable;
+      return { status: "ok", value: (data as unknown[]).length > 0 };
+    });
+  }
+
+  skipReviewQuestion(reviewId: string, questionId: string): Promise<WriteResult<boolean>> {
+    return guarded(async () => {
+      // Et nytt overhopp av samme spørsmål flytter tidspunktet, så det havner sist igjen.
+      const { data, error } = await this.client
+        .from("chapter_review_skips")
+        .upsert(
+          { owner_id: this.ownerId, review_id: reviewId, question_id: questionId, skipped_at: new Date().toISOString() },
+          { onConflict: "review_id,question_id" },
+        )
+        .select("question_id");
+      if (isInvalidId(error) || error?.code === OBJECT_NOT_IN_PREREQUISITE_STATE) return { status: "ok", value: false };
+      if (error || !data) return unavailable;
+      return { status: "ok", value: (data as unknown[]).length > 0 };
+    });
+  }
+
+  finishChapterReview(reviewId: string): Promise<WriteResult<boolean>> {
+    return guarded(async () => {
+      // Filteret på status gjør at bare den første avslutningen lagres.
+      const { data, error } = await this.client
+        .from("chapter_reviews")
+        .update({ status: "ferdig", finished_at: new Date().toISOString() })
+        .eq("owner_id", this.ownerId)
+        .eq("id", reviewId)
+        .eq("status", "pågår")
+        .select("id");
+      if (isInvalidId(error)) return { status: "ok", value: false };
+      if (error || !data) return unavailable;
+      return { status: "ok", value: (data as unknown[]).length > 0 };
     });
   }
 }

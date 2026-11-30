@@ -83,6 +83,36 @@ export type ReportFormState = {
 
 export const initialReportFormState: ReportFormState = { comment: "", commentError: null, formError: null, attempt: 0 };
 
+// Kapittelgjennomgangen (FR-28).
+export const chapterReviewReadyBadge = "Kapittelgjennomgang klar";
+export const chapterReviewFinishedBadge = "Kapittelgjennomgang fullført";
+export const startChapterReviewLabel = "Start kapittelgjennomgangen";
+export const continueChapterReviewLabel = "Fortsett kapittelgjennomgangen";
+export const retakeChapterReviewLabel = "Ta kapittelgjennomgangen på nytt";
+export const chapterNotFoundMessage = "Fant ikke kapittelet.";
+export const chapterReviewNotReadyMessage =
+  "Kapittelgjennomgangen er ikke klar ennå. Den åpnes når alle delkapitlene i kapittelet er gjennomført.";
+export const chapterReviewIntroMessage =
+  "Svar med egne ord på spørsmålene, ett om gangen. Svarene lagres underveis, og du kan stoppe når du vil.";
+export const chapterReviewFinishedMessage = "Kapittelgjennomgangen er fullført.";
+export const answerLabel = "Svaret ditt";
+export const saveAnswerLabel = "Lagre svaret";
+export const skipQuestionLabel = "Hopp over";
+export const stopReviewLabel = "Stopp";
+export const answerSavedMessage = "Svaret er lagret.";
+export const emptyAnswerMessage = "Skriv et svar, eller hopp over spørsmålet.";
+export const answerTooLongMessage = "Svaret kan være på høyst 5000 tegn.";
+
+/** «Kapittelgjennomgangen for kapittel 1 er klar.» */
+export function chapterReviewReadyText(chapterNumber: number): string {
+  return `Kapittelgjennomgangen for kapittel ${chapterNumber} er klar.`;
+}
+
+/** «Spørsmål 3 av 29». */
+export function reviewQuestionNumberText(number: number, total: number): string {
+  return `Spørsmål ${number} av ${total}`;
+}
+
 // Framdriften på startsiden.
 export const completedBadge = "gjennomført";
 export const goalReachedMessage = "Målet er nådd!";
