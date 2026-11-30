@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-09-2026 22:11
-last_updated: 11-30-2026 22:00
+last_updated: 11-30-2026 22:30
 project: G131-hovda
 project_key: NOKEY
 tracking_system: file-system
@@ -63,7 +63,7 @@ development_status:
   epic-4: in-progress
   4-1-importen-legger-inn-gjennomgangsspørsmålene: done
   4-2-kapittelgjennomgangen-åpnes-og-eieren-svarer-på-spørsmålene: done
-  4-3-eieren-ser-modellsvaret-og-vurderer-svaret-sitt: review
+  4-3-eieren-ser-modellsvaret-og-vurderer-svaret-sitt: done
   4-4-dagens-forslag-tar-med-gjennomgangsspørsmål: backlog
   4-5-importen-lager-gjennomgangsspørsmål-når-kapittelet-ikke-har: backlog
   4-6-demoen-viser-kapittelgjennomgang-med-eksempeltilbakemelding: backlog

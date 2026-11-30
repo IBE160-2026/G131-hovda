@@ -98,6 +98,7 @@ Stier er relative til git-rota.
 - Testene for importen av de ekte filene bruker læringsutbyttet fra `demo-data/demo.json`.
 - Ikke gjort: manuell sjekk i nettleseren mot `dev` (375 px, svar, modellsvar, valg, stopp og fortsett).
 - Etter gjennomgangen: et svar venter bare når modellsvaret fantes da svaret ble gitt (`createdAt <= answeredAt`), og versjonen som ble vist, bindes i skjemaet og lagres. Fire modellsvar i kapittel 1 er rettet (5, 9, 17, 24) og importert til `dev` som nye versjoner.
+- Funn 8 (FK-en med `on delete cascade`) er rettet etter merge med `20261130140000_model_answers_fk_no_action.sql`, etter Martes valg. Den er kjørt mot `dev` og `prod`, og `test:dev` passerer (37 av 37).
 
 ## Spec Change Log
 
