@@ -143,4 +143,4 @@
 - [ ] 2026-11-30 [story-4-3-bygg](958-2026-11-30-21-49-46-story-4-3-bygg.md) — vurder `on delete no action` i stedet for `cascade` på `written_answers_model_answer_fkey` før `prod` (ny migrering)
 - [ ] 2026-11-30 [story-4-3-bygg](958-2026-11-30-21-49-46-story-4-3-bygg.md) — manuell sjekk med `npm run dev` mot `dev`: svar, modellsvar, valg, stopp og fortsett, 375 px
 - [ ] 2026-11-30 [story-4-3-bygg](958-2026-11-30-21-49-46-story-4-3-bygg.md) — les gjennom de 29 modellsvarene i kapittel 1 faglig
-- [ ] 2026-11-30 [story-4-3-bygg](958-2026-11-30-21-49-46-story-4-3-bygg.md) — push `story-4-3-modellsvar`, åpne PR, merge når CI og Vercel passerer, og sett 4.3 til `done` i sprint-status
+- [ ] 2026-11-30 [story-4-3-bygg](958-2026-11-30-21-49-46-story-4-3-bygg.md) — push `story-4-3-modellsvar`, åpne PR, merge når CI og Vercel passerer, og sett 4.3 til `done` i sprint-status (pushet og PR #25 åpnet 2026-11-30)
