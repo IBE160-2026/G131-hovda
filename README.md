@@ -67,9 +67,9 @@ Framdriftsindikatoren på startsiden viser om eieren er i rute, foran eller bak 
 - **Fast til midnatt:** forslaget regnes ut fra avkrysningene fra før i dag (norsk tid). Et delkapittel som fullføres i løpet av dagen, blir stående, merket «gjennomført». Klar-status og notater leses slik de er nå, så en import i løpet av dagen kan endre forslaget.
 - **Etter eksamensdatoen:** forslaget sier «Fullført. Du kan fortsatt lese og ta quiz i listen under.». Resten av appen virker som før, og en ny eksamensdato gir en ny plan.
 
-### Importere notater, sammendrag, spørsmålsbanker og gjennomgangsspørsmål
+### Importere notater, sammendrag, spørsmålsbanker, gjennomgangsspørsmål og modellsvar
 
-Kapitler, delkapitler og notater kommer fra notatfilene i `G131-hovda/notater/<EMNE>/kapittel-<n>.md`, og sammendragene og spørsmålsbankene fra innholdsfilene `kapittel-<n>.innhold.md` ved siden av. Begge legges inn med en lokal kommando:
+Kapitler, delkapitler og notater kommer fra notatfilene i `G131-hovda/notater/<EMNE>/kapittel-<n>.md`, og sammendragene, spørsmålsbankene og modellsvarene fra innholdsfilene `kapittel-<n>.innhold.md` ved siden av. Begge legges inn med en lokal kommando:
 
 ```sh
 npm run import -- --target dev IBE430 1    # kapittel 1 i IBE430 til dev
@@ -96,17 +96,22 @@ Importen leser nøklene fra `.env.dev.local` eller `.env.prod.local` i prosjektr
 - «Mangler innhold» betyr at delkapittelet har notater, men ikke står i innholdsfila, eller at fila ikke finnes. Kapitlene lagres likevel, og koden er 0. Det samme gjelder «mangler sammendrag» og «mangler spørsmålsbank».
 - En rettet tekst med samme hash gir en ny versjon. Tidligere klare versjoner tas aldri bort. Hver versjon lagrer modellen (`modell`) og instruksjonsversjonen (`instruksjon`) fra fila.
 - `--force <n.m>` legger inn sammendraget for ett delkapittel på nytt selv om det er uendret. Delkapittelet må høre til kapittelet som importeres, ha notater og stå i innholdsfila. `--force` gjelder bare sammendraget, ikke spørsmålsbanken.
+- Modellsvarene til gjennomgangsspørsmålene står under `## Modellsvar` i innholdsfila, med ett `### n` per spørsmål i `## Gjennomgangsspørsmål`, og lages i Claude Code etter `G131-hovda/notater/_instruksjoner/modellsvar.v1.md`. Hvert modellsvar har hovedpunkter og læringsutbyttet det måles mot, ordrett i «». Modellsvar har sin egen instruksjonsversjon, så sammendrag og spørsmålsbanker blir ikke utdatert når reglene for modellsvar endres.
+- Hashen for et modellsvar dekker spørsmålsteksten, notatene i alle delkapitlene, kapittelets læringsmål og nøkkelbegreper og instruksjonsversjonen. `npm run innhold:hash` skriver den som `spørsmål <n> <inputHash>`. Endres eller flyttes et spørsmål, blir modellsvaret «utdatert» og lagres ikke.
+- Ordlyden i `Læringsutbytte:` må stå i emnets læringsutbytte i appen. Ellers lagres ikke det modellsvaret. Utskriften har en linje som «Modellsvar: 29 lagt inn», og utdaterte, ukjent læringsutbytte og feil gir kode 1. Uendret innhold gir ingen ny versjon, og appen viser siste versjon.
 
 ### Kapittelgjennomgangen
 
 Når alle de aktive delkapitlene i et kapittel er gjennomført og kapittelet har minst ett aktivt gjennomgangsspørsmål, åpnes kapittelgjennomgangen. Regelen er en ren funksjon i `src/domain/chapterReview.ts` (`isChapterReviewOpen`). Startsiden sier «Kapittelgjennomgangen for kapittel 1 er klar.» med lenke så lenge den er åpen og ikke fullført, og kapittellisten viser «Kapittelgjennomgang klar» eller «Kapittelgjennomgang fullført» med lenken til `/emner/<id>/kapitler/<n>/gjennomgang`.
 
 - Å starte lager en ny økt og en gjennomgang som `pågår` i én transaksjon (`create_chapter_review`). Ett kapittel har høyst én gjennomgang i gang, og finnes én, fortsetter den.
-- Spørsmålene kommer ett om gangen som «Spørsmål N av M», med et tekstfelt, «Lagre svaret», «Hopp over» og «Stopp» (til startsiden). Etter lagring kommer neste spørsmål med «Svaret er lagret.».
+- Spørsmålene kommer ett om gangen som «Spørsmål N av M», med et tekstfelt, «Lagre svaret», «Hopp over» og «Stopp» (til startsiden).
 - Rekkefølgen lagres ikke, men regnes ut hver gang: de ubesvarte aktive spørsmålene etter plassen i notatfila, og så de overhoppede etter når de sist ble hoppet over. Et overhopp lagres (`chapter_review_skips`), så spørsmålet kommer igjen sist, også etter et avbrudd. Et spørsmål importen trekker tilbake, faller ut, og et nytt kommer med.
 - Svaret lagres i `written_answers`, knyttet til gjennomgangen og økta. Det trimmes, kan ikke være tomt og er på høyst 5000 tegn. Det fryses når det er lagret, og første svar gjelder.
+- Etter lagring vises modellsvaret fra importen med svaret, hovedpunktene og læringsutbyttet, og eieren velger «Fikk med det meste», «Fikk med noe» eller «Fikk med lite». Neste spørsmål kommer etter valget. Stopper eieren før valget, vises modellsvaret igjen ved neste besøk. Valget lagres én gang på svaret (`self_assessment`), med modellsvarversjonen som ble vist (`model_answer_id`), også når gjennomgangen er ferdig.
+- Mangler modellsvaret, lagres svaret, siden sier «Modellsvaret til dette spørsmålet er ikke laget ennå.», og «Neste spørsmål» går videre uten vurdering.
 - Når ingen ubesvarte står igjen, settes gjennomgangen til `ferdig`. Den kan tas på nytt fra første spørsmål i en ny økt, og de tidligere svarene blir stående.
-- Gjennomgangen endrer ikke avkrysning, plan, etterslep eller dagens forslag. Modellsvar og selvvurdering kommer i 4.3, og demoen har ingen gjennomgang ennå.
+- Gjennomgangen endrer ikke avkrysning, plan, etterslep eller dagens forslag. Demoen har ingen gjennomgang ennå.
 
 ### Lage demodata
 

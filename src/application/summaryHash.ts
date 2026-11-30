@@ -3,6 +3,7 @@
 import type { ChapterInput } from "@/domain/chapter";
 import { CONTENT_INSTRUCTION_VERSION } from "@/domain/contentFile";
 import { hasNotes } from "@/domain/hasNotes";
+import { MODEL_ANSWER_INSTRUCTION_VERSION, modelAnswerHashSource } from "@/domain/modelAnswer";
 import { checkNotesFileTarget, parseNotesFile } from "@/domain/notesFile";
 import { questionBankContentSource, type ContentQuestionBank } from "@/domain/questionBank";
 import { summaryHashSource, type SummaryHashParts } from "@/domain/summary";
@@ -36,12 +37,31 @@ export function subchapterInputHash(
   });
 }
 
+/**
+ * Hashen for modellsvaret til ett gjennomgangsspørsmål slik den er nå: notatene i hele kapittelet,
+ * spørsmålsteksten og instruksjonsversjonen for modellsvar.
+ */
+export function modelAnswerInputHash(
+  chapter: Pick<ChapterInput, "learningGoals" | "keyConcepts" | "subchapters">,
+  questionText: string,
+): Promise<string> {
+  return sha256Hex(
+    modelAnswerHashSource({ chapter, questionText, instructionVersion: MODEL_ANSWER_INSTRUCTION_VERSION }),
+  );
+}
+
 export type ContentHashesResult =
-  | { ok: true; hashes: { number: string; inputHash: string }[] }
+  | {
+      ok: true;
+      hashes: { number: string; inputHash: string }[];
+      /** Én per gjennomgangsspørsmål i notatfilen, med nummeret fra 1. Tom uten seksjonen. */
+      modelAnswers: { number: number; inputHash: string }[];
+    }
   | { ok: false; errors: string[] };
 
 /**
- * Hashene innholdsfilen skal ha, for delkapitlene med notater i notatfilen. Leser ingen database.
+ * Hashene innholdsfilen skal ha, for delkapitlene med notater og gjennomgangsspørsmålene i notatfilen.
+ * Leser ingen database.
  * Brukes av `npm run innhold:hash` når innholdet lages i Claude Code.
  */
 export async function contentHashes(
@@ -52,12 +72,16 @@ export async function contentHashes(
   if (!parsed.ok) return parsed;
   const errors = checkNotesFileTarget(parsed.value, target);
   if (errors.length > 0) return { ok: false, errors };
-  const chapter = parsed.value.chapter;
+  const { chapter, reviewQuestions } = parsed.value;
   const hashes: { number: string; inputHash: string }[] = [];
   for (const sub of chapter.subchapters) {
     if (hasNotes(sub.noteText)) {
       hashes.push({ number: sub.number, inputHash: await subchapterInputHash(chapter, sub.noteText) });
     }
   }
-  return { ok: true, hashes };
+  const modelAnswers: { number: number; inputHash: string }[] = [];
+  for (const [i, question] of (reviewQuestions ?? []).entries()) {
+    modelAnswers.push({ number: i + 1, inputHash: await modelAnswerInputHash(chapter, question.text) });
+  }
+  return { ok: true, hashes, modelAnswers };
 }

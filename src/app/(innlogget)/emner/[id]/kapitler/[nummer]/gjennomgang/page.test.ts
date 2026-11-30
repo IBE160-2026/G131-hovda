@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { answerReviewQuestion, skipReviewQuestion, startChapterReview } from "@/application/chapterReview";
+import {
+  answerReviewQuestion,
+  assessReviewAnswer,
+  skipReviewQuestion,
+  startChapterReview,
+} from "@/application/chapterReview";
 import { importChapter } from "@/application/importChapter";
 import { MemoryDataSource } from "@/application/testing/MemoryDataSource";
 
@@ -15,8 +20,14 @@ const {
   chapterReviewFinishedMessage,
   chapterReviewNotReadyMessage,
   emptyAnswerMessage,
+  modelAnswerMissingMessage,
+  nextQuestionLabel,
   retakeChapterReviewLabel,
   saveAnswerLabel,
+  selfAssessmentLabels,
+  selfAssessmentMissingMessage,
+  selfAssessmentQuestion,
+  selfAssessmentSavedMessage,
   skipQuestionLabel,
   startChapterReviewLabel,
   stopReviewLabel,
@@ -41,6 +52,18 @@ async function render(data: MemoryDataSource, id: string, nummer = "1", query: R
   return renderToStaticMarkup(
     await ChapterReviewContent({ params: Promise.resolve({ id, nummer }), searchParams: Promise.resolve(query) }),
   );
+}
+
+/** Legger inn et modellsvar på spørsmålet. */
+async function addModelAnswer(data: MemoryDataSource, questionId: string) {
+  await data.addModelAnswer({
+    questionId,
+    learningOutcomes: ["kunne beskrive dataflyt"],
+    points: ["Første hovedpunkt.", "Andre hovedpunkt."],
+    inputHash: "a".repeat(64),
+    modelId: "claude-code/test",
+    promptVersion: "modellsvar.v1",
+  });
 }
 
 function current(data: MemoryDataSource) {
@@ -95,6 +118,55 @@ describe("siden for kapittelgjennomgangen", () => {
     expect(html).toContain('role="status"');
     expect(html).toContain("Spørsmål 2 av 2");
     expect(html).toContain("Hva er en verdikjede?");
+  });
+
+  it("viser modellsvaret med svaret, hovedpunktene, læringsutbyttet og tre valg etter lagring", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const { reviewId, questionId } = current(data);
+    await addModelAnswer(data, questionId);
+    await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Mitt svar\nmed to linjer.");
+    const html = await render(data, courseId, "1", { lagret: "1" });
+    expect(html).toContain(answerSavedMessage);
+    expect(html).toContain("Spørsmål 1 av 2");
+    expect(html).toContain("Mitt svar\nmed to linjer.");
+    expect(html).toContain("<li>Første hovedpunkt.</li>");
+    expect(html).toContain("<li>«kunne beskrive dataflyt»</li>");
+    expect(html).toContain(`<legend class="mb-4 text-lg font-semibold">${selfAssessmentQuestion}</legend>`);
+    for (const [value, label] of Object.entries(selfAssessmentLabels)) {
+      expect(html).toMatch(new RegExp(`<button type="submit" value="${value}"[^>]*name="vurdering">${label}</button>`));
+    }
+    expect(html).not.toContain('name="svar"');
+    expect(html).toContain(`>${stopReviewLabel}</a>`);
+  });
+
+  it("ber om et valg når vurderingen mangler, og viser neste spørsmål med «Vurderingen er lagret.» etter valget", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const { reviewId, questionId } = current(data);
+    await addModelAnswer(data, questionId);
+    await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    const missing = await render(data, courseId, "1", { feil: "vurdering" });
+    expect(missing).toContain(selfAssessmentMissingMessage);
+    expect(missing).toContain('aria-describedby="vurdering-feil"');
+    await assessReviewAnswer(data, courseId, "1", data.writtenAnswers[0].id, "noe");
+    const html = await render(data, courseId, "1", { vurdert: "1" });
+    expect(html).toContain(selfAssessmentSavedMessage);
+    expect(html).toContain("Spørsmål 2 av 2");
+  });
+
+  it("sier fra når modellsvaret mangler, med «Neste spørsmål» i stedet for spørsmålet", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    const { reviewId, questionId } = current(data);
+    await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    const html = await render(data, courseId, "1", { lagret: "1", modellsvar: "mangler" });
+    expect(html).toContain(answerSavedMessage);
+    expect(html).toContain(modelAnswerMissingMessage);
+    expect(html).toContain(`href="${`/emner/${courseId}/kapitler/1/gjennomgang`}"`);
+    expect(html).toContain(`${nextQuestionLabel}</a>`);
+    expect(html).not.toContain('name="svar"');
+    expect(await render(data, courseId)).toContain('name="svar"');
   });
 
   it("viser det overhoppede spørsmålet sist", async () => {

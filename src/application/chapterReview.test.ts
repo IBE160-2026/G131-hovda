@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import kapittel1 from "../../G131-hovda/notater/IBE430/kapittel-1.md?raw";
 import {
   answerReviewQuestion,
+  assessReviewAnswer,
   getChapterReview,
   skipReviewQuestion,
   startChapterReview,
@@ -38,6 +39,7 @@ async function setup({ notes = notesFile(), completed = 3 }: { notes?: string; c
 async function shown(data: MemoryDataSource, courseId: string) {
   const view = await getChapterReview(data, courseId, "1");
   if (view.status !== "ok") return view.status;
+  if (view.stage === "feedback") return "modellsvar";
   return view.stage === "question" ? view.question.text : view.finished ? "fullført" : "start";
 }
 
@@ -199,7 +201,7 @@ describe("answerReviewQuestion", () => {
   it("lagrer svaret trimmet i økta, knyttet til gjennomgangen", async () => {
     const { data, courseId } = await setup();
     await startChapterReview(data, courseId, "1");
-    expect(await answer(data, courseId, "  Første linje\r\nAndre linje  ")).toEqual({ status: "ok", finished: false, saved: true });
+    expect(await answer(data, courseId, "  Første linje\r\nAndre linje  ")).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: false });
     const [review] = data.chapterReviews;
     expect(data.writtenAnswers).toEqual([
       expect.objectContaining({ reviewId: review.id, sessionId: review.sessionId, text: "Første linje\nAndre linje" }),
@@ -211,7 +213,7 @@ describe("answerReviewQuestion", () => {
     await startChapterReview(data, courseId, "1");
     await answer(data, courseId);
     await answer(data, courseId);
-    expect(await answer(data, courseId)).toEqual({ status: "ok", finished: true, saved: true });
+    expect(await answer(data, courseId)).toEqual({ status: "ok", finished: true, saved: true, modelAnswer: false });
     expect(data.chapterReviews[0]).toMatchObject({ status: "ferdig", finishedAt: expect.any(String) });
     expect(await shown(data, courseId)).toBe("fullført");
     const overview = await listChapterOverview(data, courseId);
@@ -249,7 +251,7 @@ describe("answerReviewQuestion", () => {
     await startChapterReview(data, courseId, "1");
     expect(await answer(data, courseId, "x".repeat(5001))).toEqual({ status: "invalid", reason: "tooLong" });
     expect(data.writtenAnswers).toEqual([]);
-    expect(await answer(data, courseId, "x".repeat(5000))).toEqual({ status: "ok", finished: false, saved: true });
+    expect(await answer(data, courseId, "x".repeat(5000))).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: false });
   });
 
   it("lar det første svaret gjelde når samme spørsmål besvares to ganger", async () => {
@@ -258,7 +260,7 @@ describe("answerReviewQuestion", () => {
     const view = await current(data, courseId);
     const { reviewId, questionId } = { reviewId: view.reviewId, questionId: view.question.questionId };
     await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Første.");
-    expect(await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Andre.")).toEqual({ status: "ok", finished: false, saved: false });
+    expect(await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Andre.")).toEqual({ status: "ok", finished: false, saved: false, modelAnswer: true });
     expect(data.writtenAnswers.map((a) => a.text)).toEqual(["Første."]);
   });
 
@@ -332,6 +334,7 @@ describe("answerReviewQuestion", () => {
       status: "ok",
       finished: true,
       saved: false,
+      modelAnswer: true,
     });
     expect(await skipReviewQuestion(data, courseId, "1", view.reviewId, view.question.questionId)).toEqual({ status: "notFound" });
     expect(data.writtenAnswers).toHaveLength(3);
@@ -358,5 +361,163 @@ describe("skipReviewQuestion", () => {
     await answer(data, courseId);
     expect(await skipReviewQuestion(data, courseId, "1", view.reviewId, view.question.questionId)).toEqual({ status: "notFound" });
     expect(data.reviewSkips).toEqual([]);
+  });
+});
+
+/** Legger inn et modellsvar på hvert av de aktive spørsmålene, eller bare på `only` (plass fra 1). */
+async function addModelAnswers(data: MemoryDataSource, only?: number[]) {
+  for (const q of data.reviewQuestions.filter((q) => q.status === "aktiv")) {
+    if (only && !only.includes(q.position)) continue;
+    await data.addModelAnswer({
+      questionId: q.id,
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points: [`Punkt om ${q.text}`],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "modellsvar.v1",
+    });
+  }
+}
+
+async function feedback(data: MemoryDataSource, courseId: string) {
+  const view = await getChapterReview(data, courseId, "1");
+  if (view.status !== "ok" || view.stage !== "feedback") throw new Error(`ikke modellsvar: ${JSON.stringify(view)}`);
+  return view;
+}
+
+describe("modellsvaret og selvvurderingen", () => {
+  it("viser modellsvaret først når svaret er lagret, med spørsmålet, svaret, læringsutbyttet og hovedpunktene", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    expect(await shown(data, courseId)).toBe("En?");
+    expect(await answer(data, courseId, "Mitt svar.")).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: true });
+    const view = await feedback(data, courseId);
+    expect(view.feedback).toEqual({
+      answerId: data.writtenAnswers[0].id,
+      number: 1,
+      questionText: "En?",
+      answerText: "Mitt svar.",
+      modelAnswer: { id: data.modelAnswers[0].id, learningOutcomes: ["kunne beskrive dataflyt"], points: ["Punkt om En?"] },
+    });
+  });
+
+  it("lagrer valget på svaret med modellsvarversjonen, og viser så neste spørsmål", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    const view = await feedback(data, courseId);
+    expect(await assessReviewAnswer(data, courseId, "1", view.feedback.answerId, "noe")).toEqual({ status: "ok", saved: true });
+    expect(data.writtenAnswers[0]).toMatchObject({
+      selfAssessment: "noe",
+      modelAnswerId: data.modelAnswers[0].id,
+      sessionId: data.chapterReviews[0].sessionId,
+    });
+    expect(await shown(data, courseId)).toBe("To?");
+  });
+
+  it("viser modellsvaret og valgene igjen når eieren stopper etter svaret og kommer tilbake", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    expect(await startChapterReview(data, courseId, "1")).toMatchObject({ status: "ok", finished: false });
+    expect(await shown(data, courseId)).toBe("modellsvar");
+  });
+
+  it("lar det første valget gjelde", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    const { answerId } = (await feedback(data, courseId)).feedback;
+    await assessReviewAnswer(data, courseId, "1", answerId, "det meste");
+    expect(await assessReviewAnswer(data, courseId, "1", answerId, "lite")).toEqual({ status: "ok", saved: false });
+    expect(data.writtenAnswers[0].selfAssessment).toBe("det meste");
+  });
+
+  it("lagrer svaret uten modellsvar, sier fra, og går rett til neste spørsmål uten vurdering", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data, [2]);
+    await startChapterReview(data, courseId, "1");
+    expect(await answer(data, courseId)).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: false });
+    expect(await shown(data, courseId)).toBe("To?");
+    expect(data.writtenAnswers[0]).toMatchObject({ selfAssessment: null, modelAnswerId: null });
+    expect(await assessReviewAnswer(data, courseId, "1", data.writtenAnswers[0].id, "noe")).toEqual({ status: "notFound" });
+  });
+
+  it("viser modellsvaret til siste svar og lagrer vurderingen etter at gjennomgangen er satt ferdig", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    for (let i = 0; i < 3; i++) {
+      await answer(data, courseId);
+      const { answerId } = (await feedback(data, courseId)).feedback;
+      if (i < 2) await assessReviewAnswer(data, courseId, "1", answerId, "lite");
+    }
+    expect(data.chapterReviews[0].status).toBe("ferdig");
+    const last = await feedback(data, courseId);
+    expect(last.feedback).toMatchObject({ number: 3, questionText: "Tre?" });
+    expect(await assessReviewAnswer(data, courseId, "1", last.feedback.answerId, "det meste")).toEqual({ status: "ok", saved: true });
+    expect(await shown(data, courseId)).toBe("fullført");
+    expect(data.writtenAnswers.map((a) => a.selfAssessment)).toEqual(["lite", "lite", "det meste"]);
+  });
+
+  it("stopper ikke gjennomgangen for svar som ble gitt før modellsvarene fantes, heller ikke siste svar", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    await answer(data, courseId);
+    await addModelAnswers(data);
+    expect(await shown(data, courseId)).toBe("Tre?");
+  });
+
+  it("viser startsiden, ikke modellsvaret, for en ferdig gjennomgang fra før modellsvarene fantes", async () => {
+    const { data, courseId } = await setup();
+    await startChapterReview(data, courseId, "1");
+    for (let i = 0; i < 3; i++) await answer(data, courseId);
+    await addModelAnswers(data);
+    expect(await shown(data, courseId)).toBe("fullført");
+  });
+
+  it("lagrer versjonen som ble vist, også når importen har lagt inn en nyere imens", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    const view = await feedback(data, courseId);
+    await addModelAnswers(data, [1]);
+    expect(
+      await assessReviewAnswer(data, courseId, "1", view.feedback.answerId, "noe", view.feedback.modelAnswer.id),
+    ).toEqual({ status: "ok", saved: true });
+    expect(data.writtenAnswers[0].modelAnswerId).toBe(view.feedback.modelAnswer.id);
+    expect(data.modelAnswers.at(-1)!.id).not.toBe(view.feedback.modelAnswer.id);
+  });
+
+  it("sier ikke at modellsvaret mangler når det ikke kunne leses etter lagring", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    data.modelAnswerReadsDown = true;
+    expect(await answer(data, courseId)).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: true });
+  });
+
+  it("lagrer ingenting for et ukjent valg, et ukjent svar eller når databasen ikke svarer", async () => {
+    const { data, courseId } = await setup();
+    await addModelAnswers(data);
+    await startChapterReview(data, courseId, "1");
+    await answer(data, courseId);
+    const { answerId } = (await feedback(data, courseId)).feedback;
+    expect(await assessReviewAnswer(data, courseId, "1", answerId, "alt")).toEqual({ status: "invalid" });
+    expect(await assessReviewAnswer(data, courseId, "1", answerId, null)).toEqual({ status: "invalid" });
+    expect(await assessReviewAnswer(data, courseId, "1", "ukjent", "noe")).toEqual({ status: "notFound" });
+    data.assessmentWritesDown = true;
+    expect(await assessReviewAnswer(data, courseId, "1", answerId, "noe")).toEqual({ status: "unavailable" });
+    data.assessmentWritesDown = false;
+    data.modelAnswerReadsDown = true;
+    expect(await assessReviewAnswer(data, courseId, "1", answerId, "noe")).toEqual({ status: "unavailable" });
+    expect(await getChapterReview(data, courseId, "1")).toEqual({ status: "unavailable" });
+    expect(data.writtenAnswers[0].selfAssessment).toBeNull();
   });
 });

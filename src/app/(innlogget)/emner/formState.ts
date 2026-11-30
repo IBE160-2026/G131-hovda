@@ -103,6 +103,22 @@ export const answerSavedMessage = "Svaret er lagret.";
 export const emptyAnswerMessage = "Skriv et svar, eller hopp over spørsmålet.";
 export const answerTooLongMessage = "Svaret kan være på høyst 5000 tegn.";
 
+// Modellsvaret og selvvurderingen (4.3).
+export const yourAnswerHeading = "Svaret ditt";
+export const modelAnswerHeading = "Modellsvar";
+export const modelAnswerPointsHeading = "Hovedpunkter et godt svar tar med";
+export const modelAnswerOutcomesHeading = "Måles mot læringsutbyttet";
+export const selfAssessmentQuestion = "Hvor mye av dette fikk du med?";
+export const selfAssessmentLabels = {
+  "det meste": "Fikk med det meste",
+  noe: "Fikk med noe",
+  lite: "Fikk med lite",
+} as const;
+export const selfAssessmentSavedMessage = "Vurderingen er lagret.";
+export const selfAssessmentMissingMessage = "Velg ett av de tre valgene.";
+export const modelAnswerMissingMessage = "Modellsvaret til dette spørsmålet er ikke laget ennå.";
+export const nextQuestionLabel = "Neste spørsmål";
+
 /** «Kapittelgjennomgangen for kapittel 1 er klar.» */
 export function chapterReviewReadyText(chapterNumber: number): string {
   return `Kapittelgjennomgangen for kapittel ${chapterNumber} er klar.`;

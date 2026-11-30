@@ -4,7 +4,12 @@ import { getDataSourceForRender } from "@/composition/server";
 import { ChapterReviewScreen } from "../../../../../../_screens/ChapterReview";
 import { OwnerOnly } from "../../../../../OwnerOnly";
 import { pageMain } from "../../../../styles";
-import { answerReviewQuestionAction, skipReviewQuestionAction, startChapterReviewAction } from "./actions";
+import {
+  answerReviewQuestionAction,
+  assessReviewAnswerAction,
+  skipReviewQuestionAction,
+  startChapterReviewAction,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: "Kapittelgjennomgang – Studievenn",
@@ -41,10 +46,16 @@ export async function ChapterReviewContent({ params, searchParams }: Pick<Props,
       result={result}
       error={first(query.feil)}
       saved={first(query.lagret) === "1"}
+      assessed={first(query.vurdert) === "1"}
+      modelAnswerMissing={first(query.modellsvar) === "mangler"}
+      reviewHref={`/emner/${encodeURIComponent(id)}/kapitler/${encodeURIComponent(nummer)}/gjennomgang`}
       home={{ href: "/start", backLabel: "Til startsiden" }}
       startAction={startChapterReviewAction.bind(null, id, nummer)}
       answerAction={(reviewId, questionId) => answerReviewQuestionAction.bind(null, id, nummer, reviewId, questionId)}
       skipAction={(reviewId, questionId) => skipReviewQuestionAction.bind(null, id, nummer, reviewId, questionId)}
+      assessAction={(answerId, modelAnswerId) =>
+        assessReviewAnswerAction.bind(null, id, nummer, answerId, modelAnswerId)
+      }
     />
   );
 }

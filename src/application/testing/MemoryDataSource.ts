@@ -8,12 +8,15 @@ import {
   type StoredSubchapter,
 } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import type { SelfAssessment } from "@/domain/modelAnswer";
 import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type {
   Chapter,
   ChapterReview,
   Course,
   DataSource,
+  ModelAnswer,
+  NewModelAnswer,
   NewQuestionBank,
   NewQuiz,
   NewQuizQuestion,
@@ -135,6 +138,14 @@ export class MemoryDataSource implements DataSource {
   chapterReviewWritesDown = false;
   /** Feiler bare avslutningen av en gjennomgang, etter at svaret er lagret. */
   finishReviewWritesDown = false;
+  /** Modellsvarene, alle versjoner, i rekkefølgen de ble lagret. */
+  modelAnswers: ModelAnswer[] = [];
+  /** Feiler lesingen av modellsvarene. */
+  modelAnswerReadsDown = false;
+  /** Feiler lagringen av modellsvar, og da er ingenting lagret. */
+  modelAnswerWritesDown = false;
+  /** Feiler lagringen av selvvurderingen, og da er ingenting endret. */
+  assessmentWritesDown = false;
   private nextId = 1;
 
   private unavailable() {
@@ -704,7 +715,16 @@ export class MemoryDataSource implements DataSource {
     if (this.writtenAnswers.some((a) => a.reviewId === reviewId && a.questionId === questionId)) {
       return { status: "ok" as const, value: false };
     }
-    this.writtenAnswers.push({ id: `w${this.nextId++}`, sessionId, reviewId, questionId, text, answeredAt: this.reviewNow() });
+    this.writtenAnswers.push({
+      id: `w${this.nextId++}`,
+      sessionId,
+      reviewId,
+      questionId,
+      text,
+      answeredAt: this.reviewNow(),
+      selfAssessment: null,
+      modelAnswerId: null,
+    });
     return { status: "ok" as const, value: true };
   }
 
@@ -724,6 +744,42 @@ export class MemoryDataSource implements DataSource {
     const review = this.chapterReviews.find((r) => r.id === reviewId);
     if (!review || review.status !== "pågår") return { status: "ok" as const, value: false };
     Object.assign(review, { status: "ferdig", finishedAt: this.reviewNow() });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Siste versjon per spørsmål, som i adapteren. */
+  async listModelAnswers(questionIds: string[]) {
+    if (this.down || this.modelAnswerReadsDown) return this.unavailable();
+    const value = questionIds.flatMap((id) => {
+      const latest = this.modelAnswers.filter((a) => a.questionId === id).at(-1);
+      return latest ? [{ ...latest }] : [];
+    });
+    return { status: "ok" as const, value };
+  }
+
+  async addModelAnswer(answer: NewModelAnswer) {
+    if (this.down || this.modelAnswerWritesDown) return this.unavailable();
+    // Som FK-en: modellsvaret hører til et gjennomgangsspørsmål som finnes.
+    if (!this.reviewQuestions.some((q) => q.id === answer.questionId)) return this.unavailable();
+    const stored: ModelAnswer = {
+      ...answer,
+      id: `m${this.nextId++}`,
+      // Samme klokke som svarene, så testene kan legge inn modellsvar før eller etter et svar.
+      createdAt: this.reviewNow(),
+    };
+    this.modelAnswers.push(stored);
+    return { status: "ok" as const, value: { ...stored } };
+  }
+
+  /** Som `update … where self_assessment is null` og triggeren: første vurdering gjelder. */
+  async saveSelfAssessment(answerId: string, assessment: SelfAssessment, modelAnswerId: string) {
+    if (this.down || this.assessmentWritesDown) return this.unavailable();
+    const answer = this.writtenAnswers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: modellsvaret hører til samme spørsmål.
+    const model = this.modelAnswers.find((m) => m.id === modelAnswerId);
+    if (model?.questionId !== answer.questionId) return this.unavailable();
+    Object.assign(answer, { selfAssessment: assessment, modelAnswerId });
     return { status: "ok" as const, value: true };
   }
 }

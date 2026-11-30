@@ -1,7 +1,8 @@
 // Kapittelgjennomgangen (FR-28, AD-6, AD-16). Reglene for åpning, rekkefølge og svar ligger i
 // src/domain/chapterReview.ts. Hver gjennomgang hører til en ny økt, og hvert svar lagres med en gang
-// og fryses. Dette er det eneste stedet som skriver gjennomganger, overhopp og skrevne svar. Avkrysning,
-// plan, etterslep og dagens forslag endres ikke herfra.
+// og fryses. Etter svaret vises modellsvaret, og eieren vurderer svaret sitt før neste spørsmål (4.3).
+// Dette er det eneste stedet som skriver gjennomganger, overhopp, skrevne svar og selvvurderinger.
+// Avkrysning, plan, etterslep og dagens forslag endres ikke herfra.
 import {
   isChapterReviewOpen,
   nextReviewQuestion,
@@ -9,7 +10,16 @@ import {
   type ReviewProgress,
   type ReviewQuestionRef,
 } from "@/domain/chapterReview";
-import type { Chapter, ChapterReview, DataSource, ReviewQuestion, Unavailable } from "./dataSource";
+import { parseSelfAssessment } from "@/domain/modelAnswer";
+import type {
+  Chapter,
+  ChapterReview,
+  DataSource,
+  ModelAnswer,
+  ReviewQuestion,
+  Unavailable,
+  WrittenAnswer,
+} from "./dataSource";
 
 /** Status for gjennomgangen i et kapittel, slik kapittellisten og startsiden viser den. */
 export type ChapterReviewState = {
@@ -139,8 +149,11 @@ export async function startChapterReview(
 }
 
 export type AnswerReviewQuestionResult =
-  /** `saved`: svaret ble lagret nå. `false` når gjennomgangen var ferdig eller et svar kom først. */
-  | { status: "ok"; finished: boolean; saved: boolean }
+  /**
+   * `saved`: svaret ble lagret nå. `false` når gjennomgangen var ferdig eller et svar kom først.
+   * `modelAnswer`: spørsmålet har et modellsvar (også når det ikke kunne leses), så siden viser det.
+   */
+  | { status: "ok"; finished: boolean; saved: boolean; modelAnswer: boolean }
   | { status: "invalid"; reason: "empty" | "tooLong" }
   | { status: "notFound" }
   | Unavailable;
@@ -164,23 +177,66 @@ export async function answerReviewQuestion(
   if (located.status !== "ok") return located;
   const review = located.reviews.find((r) => r.id === reviewId);
   if (!review) return { status: "notFound" };
-  if (review.status === "ferdig") return { status: "ok", finished: true, saved: false };
+  const notSaved = { status: "ok" as const, saved: false, modelAnswer: true };
+  if (review.status === "ferdig") return { ...notSaved, finished: true };
   if (!located.questions.some((q) => q.id === questionId)) return { status: "notFound" };
-  if (review.answers.some((a) => a.questionId === questionId)) return { status: "ok", finished: false, saved: false };
+  if (review.answers.some((a) => a.questionId === questionId)) return { ...notSaved, finished: false };
 
   const saved = await data.saveWrittenAnswer({ reviewId, sessionId: review.sessionId, questionId, text: answer.value });
   if (saved.status !== "ok") return { status: "unavailable" };
   // Et annet svar kom først. Det gjelder, og den forespørselen tar seg av resten.
-  if (!saved.value) return { status: "ok", finished: false, saved: false };
+  if (!saved.value) return { ...notSaved, finished: false };
 
+  // Kan modellsvaret ikke leses, viser siden det den finner.
+  const models = await data.listModelAnswers([questionId]);
+  const modelAnswer = models.status !== "ok" || models.value.length > 0;
   const progress = progressOf(review);
   const remaining = nextReviewQuestion(refs(located.questions), {
     answered: new Set([...progress.answered, questionId]),
     skippedAt: progress.skippedAt,
   });
-  if (remaining !== null) return { status: "ok", finished: false, saved: true };
+  if (remaining !== null) return { status: "ok", finished: false, saved: true, modelAnswer };
   if (!(await finish(data, review))) return { status: "unavailable" };
-  return { status: "ok", finished: true, saved: true };
+  return { status: "ok", finished: true, saved: true, modelAnswer };
+}
+
+export type AssessReviewAnswerResult =
+  /** `saved`: vurderingen ble lagret nå. `false` når svaret alt var vurdert (første valg gjelder). */
+  | { status: "ok"; saved: boolean }
+  | { status: "invalid" }
+  | { status: "notFound" }
+  | Unavailable;
+
+/**
+ * Lagrer selvvurderingen («det meste», «noe» eller «lite») på svaret, med modellsvarversjonen som ble
+ * vist (`shownModelAnswerId`), eller siste versjon når den ikke er gitt. Gjelder også når gjennomgangen
+ * er satt ferdig. Uten modellsvar kan svaret ikke vurderes (`notFound`). Er svaret alt vurdert,
+ * gjelder den første.
+ */
+export async function assessReviewAnswer(
+  data: DataSource,
+  courseId: string,
+  number: string,
+  answerId: string,
+  raw: unknown,
+  shownModelAnswerId?: string,
+): Promise<AssessReviewAnswerResult> {
+  const assessment = parseSelfAssessment(raw);
+  if (!assessment) return { status: "invalid" };
+  const located = await locate(data, courseId, number);
+  if (located.status !== "ok") return located;
+  const answer = located.reviews.flatMap((r) => r.answers).find((a) => a.id === answerId);
+  if (!answer) return { status: "notFound" };
+  if (answer.selfAssessment !== null) return { status: "ok", saved: false };
+
+  const models = await data.listModelAnswers([answer.questionId]);
+  if (models.status !== "ok") return models;
+  const model = models.value.find((m) => m.questionId === answer.questionId);
+  if (!model) return { status: "notFound" };
+  // Databasen sjekker at versjonen som ble vist, hører til samme spørsmål.
+  const saved = await data.saveSelfAssessment(answer.id, assessment, shownModelAnswerId ?? model.id);
+  if (saved.status !== "ok") return { status: "unavailable" };
+  return { status: "ok", saved: saved.value };
 }
 
 export type SkipReviewQuestionResult = { status: "ok" } | { status: "notFound" } | Unavailable;
@@ -217,9 +273,21 @@ export type ReviewQuestionView = {
   text: string;
 };
 
+/** Svaret som venter på selvvurdering, med modellsvaret til spørsmålet. */
+export type ReviewFeedbackView = {
+  answerId: string;
+  /** «Spørsmål N av M»: plassen svaret fikk i gjennomgangen. */
+  number: number;
+  questionText: string;
+  answerText: string;
+  modelAnswer: Pick<ModelAnswer, "id" | "learningOutcomes" | "points">;
+};
+
 export type ChapterReviewStage =
   /** Ingen gjennomgang i gang. `finished`: en gjennomgang er fullført før. */
   | { stage: "start"; finished: boolean }
+  /** Modellsvaret til siste svar, som venter på selvvurdering før neste spørsmål. */
+  | { stage: "feedback"; reviewId: string; feedback: ReviewFeedbackView }
   /** Det neste spørsmålet i gjennomgangen som er i gang. */
   | { stage: "question"; reviewId: string; question: ReviewQuestionView };
 
@@ -231,19 +299,61 @@ export type GetChapterReviewResult =
   | Unavailable;
 
 /**
- * Visningen av gjennomgangen på kapittelet: det neste spørsmålet i gjennomgangen som er i gang, eller
- * startsiden. Er alle spørsmålene besvart uten at gjennomgangen ble satt ferdig, avsluttes den her,
- * som for quizen. Uten gjennomgang i gang vises startsiden bare når gjennomgangen er åpen.
+ * Siste svar i gjennomgangen når det ikke er vurdert og spørsmålet hadde modellsvar da det ble gitt,
+ * ellers `null`. Bare siste svar venter, og svar fra før modellsvaret fantes, venter aldri, så en
+ * senere import ikke stopper en gjennomgang eller tar over startsiden for en ferdig gjennomgang.
+ */
+async function pendingFeedback(
+  data: DataSource,
+  located: Located,
+  review: ChapterReview,
+): Promise<{ status: "ok"; value: ReviewFeedbackView | null } | Unavailable> {
+  const none = { status: "ok" as const, value: null };
+  const last: WrittenAnswer | undefined = review.answers.at(-1);
+  if (!last || last.selfAssessment !== null) return none;
+  const question = located.questions.find((q) => q.id === last.questionId);
+  if (!question) return none;
+  const models = await data.listModelAnswers([last.questionId]);
+  if (models.status !== "ok") return models;
+  const model = models.value.find((m) => m.questionId === last.questionId);
+  if (!model || model.createdAt > last.answeredAt) return none;
+  const active = new Set(located.questions.map((q) => q.id));
+  return {
+    status: "ok",
+    value: {
+      answerId: last.id,
+      number: review.answers.filter((a) => active.has(a.questionId)).length,
+      questionText: question.text,
+      answerText: last.text,
+      modelAnswer: { id: model.id, learningOutcomes: model.learningOutcomes, points: model.points },
+    },
+  };
+}
+
+/**
+ * Visningen av gjennomgangen på kapittelet: modellsvaret til siste svar når det venter på
+ * selvvurdering, så det neste spørsmålet i gjennomgangen som er i gang, eller startsiden. Er alle
+ * spørsmålene besvart uten at gjennomgangen ble satt ferdig, avsluttes den her, som for quizen. Uten
+ * gjennomgang i gang kan siste svar i den sist fullførte vente på vurdering. Ellers vises startsiden
+ * bare når gjennomgangen er åpen.
  */
 export async function getChapterReview(data: DataSource, courseId: string, number: string): Promise<GetChapterReviewResult> {
   const located = await locate(data, courseId, number);
   if (located.status !== "ok") return located;
   const base = { status: "ok" as const, chapter: located.chapter, total: located.questions.length };
 
+  const feedbackOf = async (review: ChapterReview): Promise<GetChapterReviewResult | null> => {
+    const pending = await pendingFeedback(data, located, review);
+    if (pending.status !== "ok") return pending;
+    return pending.value && { ...base, stage: "feedback", reviewId: review.id, feedback: pending.value };
+  };
+
   const running = inProgress(located.reviews);
   if (running) {
     // Uten aktive spørsmål (importen trakk alle tilbake) avsluttes den ikke med halve svar.
     if (located.questions.length === 0) return { status: "notReady" };
+    const waiting = await feedbackOf(running);
+    if (waiting) return waiting;
     const current = currentQuestion(located, running);
     if (current) {
       const answered = new Set(running.answers.map((a) => a.questionId));
@@ -259,6 +369,12 @@ export async function getChapterReview(data: DataSource, courseId: string, numbe
     return { ...base, stage: "start", finished: true };
   }
 
+  // Nyeste først, så den første ferdige er den sist fullførte.
+  const lastFinished = located.reviews.find((r) => r.status === "ferdig");
+  if (lastFinished && located.questions.length > 0) {
+    const waiting = await feedbackOf(lastFinished);
+    if (waiting) return waiting;
+  }
   if (!located.open) return { status: "notReady" };
   return { ...base, stage: "start", finished: located.reviews.some((r) => r.status === "ferdig") };
 }

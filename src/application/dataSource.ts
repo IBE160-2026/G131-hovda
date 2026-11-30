@@ -2,6 +2,7 @@
 // En DataSource gjelder alltid én eier, som komposisjonsroten har verifisert.
 import type { ChapterChange, ChapterInput, SubchapterChange } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import type { SelfAssessment } from "@/domain/modelAnswer";
 import type { QuestionBankStatus } from "@/domain/questionBank";
 import type { QuizItemState } from "@/domain/quiz";
 import type { SummaryStatus } from "@/domain/summary";
@@ -236,7 +237,31 @@ export type WrittenAnswer = {
   text: string;
   /** ISO-tidspunkt i UTC. */
   answeredAt: string;
+  /** Selvvurderingen etter modellsvaret (4.3), eller `null` før den er gjort eller uten modellsvar. */
+  selfAssessment: SelfAssessment | null;
+  /** Modellsvarversjonen som ble vist da selvvurderingen ble gjort. Satt sammen med `selfAssessment`. */
+  modelAnswerId: string | null;
 };
+
+/**
+ * En versjon av modellsvaret til et gjennomgangsspørsmål (FR-19, AD-7), laget i Claude Code og lagt
+ * inn av importen. Siste versjon gjelder.
+ */
+export type ModelAnswer = {
+  id: string;
+  questionId: string;
+  /** Ordlyden fra emnets læringsutbytte som svaret måles mot. */
+  learningOutcomes: string[];
+  /** Hovedpunktene et godt svar tar med. */
+  points: string[];
+  inputHash: string;
+  modelId: string;
+  promptVersion: string;
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+};
+
+export type NewModelAnswer = Omit<ModelAnswer, "id" | "createdAt">;
 
 /** At et spørsmål ble hoppet over i gjennomgangen, og når sist (ISO-tidspunkt i UTC). */
 export type ReviewSkip = { questionId: string; skippedAt: string };
@@ -414,4 +439,14 @@ export interface DataSource {
    * src/application/chapterReview.ts kaller denne.
    */
   finishChapterReview(reviewId: string): Promise<WriteResult<boolean>>;
+  /** Siste versjon av modellsvaret for hvert av spørsmålene som har et, i rekkefølgen spørsmålene er gitt. */
+  listModelAnswers(questionIds: string[]): Promise<ReadResult<ModelAnswer[]>>;
+  /** Lagrer en ny versjon av modellsvaret til et gjennomgangsspørsmål. Bare `importChapter` kaller denne. */
+  addModelAnswer(answer: NewModelAnswer): Promise<WriteResult<ModelAnswer>>;
+  /**
+   * Setter selvvurderingen på svaret, med modellsvarversjonen som ble vist. Den endres aldri etterpå.
+   * `false` når svaret alt har en selvvurdering eller ikke finnes, og da er ingenting endret. Bare
+   * `assessReviewAnswer` i src/application/chapterReview.ts kaller denne.
+   */
+  saveSelfAssessment(answerId: string, assessment: SelfAssessment, modelAnswerId: string): Promise<WriteResult<boolean>>;
 }
