@@ -435,6 +435,11 @@ export class DemoDataSource implements DataSource {
     return this.demo ? ok([]) : unavailable;
   }
 
+  /** Demoen har ingen kapittelgjennomgang ennå (4.6). */
+  async listChapterReviews() {
+    return this.demo ? ok([]) : unavailable;
+  }
+
   /**
    * Planen med de faste datoene i fila. Øyeblikksbildet regnes som i `startPlan`, over alle
    * delkapitlene i fila og uten avkrysninger før planstart, så G₀ er 0 og R₀ antall delkapitler.
@@ -535,8 +540,8 @@ export class DemoDataSource implements DataSource {
     return { status: "ok", value: true };
   }
 
-  // Demoen lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner eller
-  // gjennomgangsspørsmål.
+  // Demoen lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner,
+  // gjennomgangsspørsmål eller kapittelgjennomganger (4.6).
   async createCourse() {
     return unavailable;
   }
@@ -568,6 +573,18 @@ export class DemoDataSource implements DataSource {
     return unavailable;
   }
   async syncReviewQuestions() {
+    return unavailable;
+  }
+  async createChapterReview() {
+    return unavailable;
+  }
+  async saveWrittenAnswer() {
+    return unavailable;
+  }
+  async skipReviewQuestion() {
+    return unavailable;
+  }
+  async finishChapterReview() {
     return unavailable;
   }
 }

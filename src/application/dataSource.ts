@@ -225,6 +225,43 @@ export type ReviewQuestionSync = {
   retired: number;
 };
 
+export type ChapterReviewStatus = "pågår" | "ferdig";
+
+/** Et skrevet svar på et gjennomgangsspørsmål (AD-16). Det fryses når det er lagret. */
+export type WrittenAnswer = {
+  id: string;
+  sessionId: string;
+  reviewId: string;
+  questionId: string;
+  text: string;
+  /** ISO-tidspunkt i UTC. */
+  answeredAt: string;
+};
+
+/** At et spørsmål ble hoppet over i gjennomgangen, og når sist (ISO-tidspunkt i UTC). */
+export type ReviewSkip = { questionId: string; skippedAt: string };
+
+/**
+ * En kapittelgjennomgang (FR-28) i en økt, med svarene og overhoppene i den. Rekkefølgen på
+ * spørsmålene lagres ikke, men regnes ut i domenet (`reviewOrder`).
+ */
+export type ChapterReview = {
+  id: string;
+  sessionId: string;
+  chapterId: string;
+  status: ChapterReviewStatus;
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Satt når gjennomgangen er ferdig. */
+  finishedAt: string | null;
+  /** Svarene, eldste først. */
+  answers: WrittenAnswer[];
+  skips: ReviewSkip[];
+};
+
+/** Et nytt svar. `text` er trimmet, ikke tomt og høyst 5000 tegn (`reviewAnswer`). */
+export type NewWrittenAnswer = { reviewId: string; sessionId: string; questionId: string; text: string };
+
 export type Unavailable = { status: "unavailable" };
 
 export type ReadResult<T> = { status: "ok"; value: T } | Unavailable;
@@ -350,4 +387,31 @@ export interface DataSource {
    * kaller denne.
    */
   syncReviewQuestions(chapterId: string, texts: string[]): Promise<WriteResult<ReviewQuestionSync>>;
+  /** Kapittelgjennomgangene i kapittelet med svar og overhopp, nyeste først. */
+  listChapterReviews(chapterId: string): Promise<ReadResult<ChapterReview[]>>;
+  /**
+   * Oppretter en ny økt og en gjennomgang som `pågår` på kapittelet, i én transaksjon. `duplicate`
+   * når kapittelet alt har en gjennomgang i gang, og da er ingenting lagret. Bare
+   * `startChapterReview` kaller denne.
+   */
+  createChapterReview(chapterId: string): Promise<WriteResult<ChapterReview>>;
+  /**
+   * Lagrer svaret på spørsmålet i gjennomgangen. Svaret endres aldri etterpå. `false` når spørsmålet
+   * alt er besvart i gjennomgangen (første svar gjelder), når gjennomgangen ikke pågår, eller når
+   * spørsmålet ikke hører til kapittelet, og da er ingenting endret. Bare `answerReviewQuestion`
+   * kaller denne.
+   */
+  saveWrittenAnswer(answer: NewWrittenAnswer): Promise<WriteResult<boolean>>;
+  /**
+   * Lagrer at spørsmålet ble hoppet over nå. Er det hoppet over før, flyttes tidspunktet. `false` når
+   * gjennomgangen ikke pågår eller spørsmålet ikke hører til kapittelet, og da er ingenting endret.
+   * Bare `skipReviewQuestion` i src/application/chapterReview.ts kaller denne.
+   */
+  skipReviewQuestion(reviewId: string, questionId: string): Promise<WriteResult<boolean>>;
+  /**
+   * Setter en gjennomgang som `pågår` til `ferdig` med `finishedAt`. Den endres aldri etterpå. `false`
+   * når den alt er ferdig eller ikke finnes, og da er ingenting endret. Bare brukstilfellene i
+   * src/application/chapterReview.ts kaller denne.
+   */
+  finishChapterReview(reviewId: string): Promise<WriteResult<boolean>>;
 }

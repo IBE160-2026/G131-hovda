@@ -11,12 +11,14 @@ import type { CourseInput } from "@/domain/course";
 import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type {
   Chapter,
+  ChapterReview,
   Course,
   DataSource,
   NewQuestionBank,
   NewQuiz,
   NewQuizQuestion,
   NewSummaryVersion,
+  NewWrittenAnswer,
   QuestionBankVersion,
   QuestionReport,
   Quiz,
@@ -31,6 +33,7 @@ import type {
   SubchapterSummaries,
   SummaryReport,
   SummaryVersion,
+  WrittenAnswer,
 } from "../dataSource";
 
 type StoredChapter = Omit<Chapter, "subchapters"> & { courseId: string; subchapters: StoredSubchapter[] };
@@ -54,6 +57,10 @@ type StoredQuestionReport = { questionId: string; quizItemId: string | null; com
 type StoredSummaryReport = { summaryVersionId: string; comment: string | null; reportedAt: string };
 
 type StoredReviewQuestion = ReviewQuestion & { normalizedText: string; retiredAt: string | null };
+
+type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
+
+type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
 
 export class MemoryDataSource implements DataSource {
   courses: Course[] = [];
@@ -118,6 +125,16 @@ export class MemoryDataSource implements DataSource {
   reviewWritesDown = false;
   /** Antall kall til `syncReviewQuestions`. */
   reviewSyncs = 0;
+  /** Kapittelgjennomgangene, de skrevne svarene og overhoppene, i rekkefølgen de ble lagret. */
+  chapterReviews: StoredChapterReview[] = [];
+  writtenAnswers: WrittenAnswer[] = [];
+  reviewSkips: StoredReviewSkip[] = [];
+  /** Feiler lesingen av kapittelgjennomgangene. */
+  chapterReviewReadsDown = false;
+  /** Feiler alle skrivinger til kapittelgjennomgangene. */
+  chapterReviewWritesDown = false;
+  /** Feiler bare avslutningen av en gjennomgang, etter at svaret er lagret. */
+  finishReviewWritesDown = false;
   private nextId = 1;
 
   private unavailable() {
@@ -165,6 +182,10 @@ export class MemoryDataSource implements DataSource {
     const removedChapterIds = new Set(this.chapters.filter((c) => c.courseId === id).map((c) => c.id));
     this.chapters = this.chapters.filter((c) => c.courseId !== id);
     this.reviewQuestions = this.reviewQuestions.filter((q) => !removedChapterIds.has(q.chapterId));
+    const removedReviewIds = new Set(this.chapterReviews.filter((r) => removedChapterIds.has(r.chapterId)).map((r) => r.id));
+    this.chapterReviews = this.chapterReviews.filter((r) => !removedReviewIds.has(r.id));
+    this.writtenAnswers = this.writtenAnswers.filter((a) => !removedReviewIds.has(a.reviewId));
+    this.reviewSkips = this.reviewSkips.filter((k) => !removedReviewIds.has(k.reviewId));
     this.summaryVersions = this.summaryVersions.filter((v) => !removedSubIds.has(v.subchapterId));
     const keptVersions = new Set(this.summaryVersions.map((v) => v.id));
     this.summaryReports = this.summaryReports.filter((r) => keptVersions.has(r.summaryVersionId));
@@ -618,5 +639,91 @@ export class MemoryDataSource implements DataSource {
       });
     });
     return { status: "ok" as const, value: { active: texts.length, added, retired } };
+  }
+
+  /** Egen klokke for gjennomgangene, som øker for hver skriving, så «sist hoppet over» er entydig. */
+  private reviewTick = 0;
+  private reviewNow() {
+    return new Date(Date.UTC(2026, 10, 29, 0, 0, 0, this.reviewTick++)).toISOString();
+  }
+
+  private toChapterReview(stored: StoredChapterReview): ChapterReview {
+    return {
+      ...stored,
+      answers: this.writtenAnswers.filter((a) => a.reviewId === stored.id).map((a) => ({ ...a })),
+      skips: this.reviewSkips
+        .filter((k) => k.reviewId === stored.id)
+        .map(({ questionId, skippedAt }) => ({ questionId, skippedAt })),
+    };
+  }
+
+  async listChapterReviews(chapterId: string) {
+    if (this.down || this.chapterReviewReadsDown) return this.unavailable();
+    const value = this.chapterReviews
+      .filter((r) => r.chapterId === chapterId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((r) => this.toChapterReview(r));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `create_chapter_review`: økt og gjennomgang sammen, og én i gang per kapittel. */
+  async createChapterReview(chapterId: string) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.chapters.some((c) => c.id === chapterId)) return this.unavailable();
+    if (this.chapterReviews.some((r) => r.chapterId === chapterId && r.status === "pågår")) {
+      return { status: "duplicate" as const };
+    }
+    const startedAt = this.reviewNow();
+    const session = { id: `o${this.nextId++}`, startedAt, endedAt: null };
+    this.sessions.push(session);
+    const review: StoredChapterReview = {
+      id: `r${this.nextId++}`,
+      sessionId: session.id,
+      chapterId,
+      status: "pågår",
+      createdAt: startedAt,
+      finishedAt: null,
+    };
+    this.chapterReviews.push(review);
+    return { status: "ok" as const, value: this.toChapterReview(review) };
+  }
+
+  /** Som triggeren på svar og overhopp: bare i en gjennomgang som pågår, og for kapittelets spørsmål. */
+  private reviewAccepts(reviewId: string, questionId: string) {
+    const review = this.chapterReviews.find((r) => r.id === reviewId);
+    const question = this.reviewQuestions.find((q) => q.id === questionId);
+    return review?.status === "pågår" && question?.chapterId === review.chapterId;
+  }
+
+  /** Som `insert … on conflict do nothing`: første svar gjelder. */
+  async saveWrittenAnswer({ reviewId, sessionId, questionId, text }: NewWrittenAnswer) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.reviewAccepts(reviewId, questionId)) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: svaret hører til gjennomgangens økt.
+    if (this.chapterReviews.find((r) => r.id === reviewId)!.sessionId !== sessionId) return this.unavailable();
+    if (this.writtenAnswers.some((a) => a.reviewId === reviewId && a.questionId === questionId)) {
+      return { status: "ok" as const, value: false };
+    }
+    this.writtenAnswers.push({ id: `w${this.nextId++}`, sessionId, reviewId, questionId, text, answeredAt: this.reviewNow() });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Som `upsert`: et nytt overhopp flytter tidspunktet. */
+  async skipReviewQuestion(reviewId: string, questionId: string) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.reviewAccepts(reviewId, questionId)) return { status: "ok" as const, value: false };
+    const skippedAt = this.reviewNow();
+    const existing = this.reviewSkips.find((k) => k.reviewId === reviewId && k.questionId === questionId);
+    if (existing) existing.skippedAt = skippedAt;
+    else this.reviewSkips.push({ reviewId, questionId, skippedAt });
+    return { status: "ok" as const, value: true };
+  }
+
+  async finishChapterReview(reviewId: string) {
+    if (this.down || this.chapterReviewWritesDown || this.finishReviewWritesDown) return this.unavailable();
+    const review = this.chapterReviews.find((r) => r.id === reviewId);
+    if (!review || review.status !== "pågår") return { status: "ok" as const, value: false };
+    Object.assign(review, { status: "ferdig", finishedAt: this.reviewNow() });
+    return { status: "ok" as const, value: true };
   }
 }

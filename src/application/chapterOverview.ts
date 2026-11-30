@@ -1,7 +1,8 @@
 // Kapittellisten med status og lesesiden for sammendraget (FR-11, NFR-3, AD-8). Leser bare, skriver ingenting.
 import { hasNotes } from "@/domain/hasNotes";
 import { subchapterStatus, type SubchapterStatus } from "@/domain/summary";
-import type { Chapter, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
+import { chapterReviewState, type ChapterReviewState } from "./chapterReview";
+import type { Chapter, ChapterReview, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
 import { reportComment } from "./quiz";
 import { subchapterInputHash } from "./summaryHash";
 
@@ -22,6 +23,8 @@ export type ChapterOverview = Omit<Chapter, "subchapters"> & {
   subchapters: SubchapterOverview[];
   /** Antall aktive gjennomgangsspørsmål i kapittelet (FR-27). */
   reviewQuestionCount: number;
+  /** Kapittelgjennomgangen (FR-28): om den er åpen, om én pågår, og om én er fullført. */
+  review: ChapterReviewState;
 };
 
 /**
@@ -41,7 +44,8 @@ async function statusOf(chapter: Chapter, sub: Subchapter, readyInputHashes: (st
  * Kapitlene i emnet med status per delkapittel. Klart betyr at både sammendraget og
  * spørsmålsbanken har en klar versjon med hashen notatet har nå (AD-8). Henter alle
  * sammendragsversjonene, alle bankversjonene og alle avkrysningene med ett kall hver, og
- * gjennomgangsspørsmålene med ett kall per kapittel.
+ * gjennomgangsspørsmålene og kapittelgjennomgangene med ett kall per kapittel. Om gjennomgangen er
+ * åpen, avgjøres av domeneregelen (`isChapterReviewOpen`).
  */
 export async function listChapterOverview(
   data: DataSource,
@@ -51,11 +55,12 @@ export async function listChapterOverview(
   if (chapters.status !== "ok") return chapters;
 
   const ids = chapters.value.flatMap((c) => c.subchapters.map((s) => s.id));
-  const [summaries, banks, completions, reviewQuestions] = await Promise.all([
+  const [summaries, banks, completions, reviewQuestions, chapterReviews] = await Promise.all([
     data.listSummaryVersions(ids),
     data.listQuestionBanks(ids),
     data.listCompletions(ids),
     Promise.all(chapters.value.map((c) => data.listReviewQuestions(c.id))),
+    Promise.all(chapters.value.map((c) => data.listChapterReviews(c.id))),
   ]);
   if (summaries.status !== "ok") return summaries;
   if (banks.status !== "ok") return banks;
@@ -65,6 +70,11 @@ export async function listChapterOverview(
     if (listed.status !== "ok") return listed;
     reviewCounts.push(listed.value.filter((q) => q.status === "aktiv").length);
   }
+  const reviewsByChapter: ChapterReview[][] = [];
+  for (const listed of chapterReviews) {
+    if (listed.status !== "ok") return listed;
+    reviewsByChapter.push(listed.value);
+  }
   const completedAtById = new Map(completions.value.map((c) => [c.subchapterId, c.completedAt]));
   const summaryById = new Map(summaries.value.map((s) => [s.subchapterId, s.latestReady?.inputHash ?? null]));
   const bankById = new Map(banks.value.map((b) => [b.subchapterId, b.latestReady?.inputHash ?? null]));
@@ -73,6 +83,11 @@ export async function listChapterOverview(
     chapters.value.map(async (chapter, i) => ({
       ...chapter,
       reviewQuestionCount: reviewCounts[i],
+      review: chapterReviewState(
+        chapter.subchapters.map((s) => ({ completed: completedAtById.has(s.id) })),
+        reviewCounts[i],
+        reviewsByChapter[i],
+      ),
       subchapters: await Promise.all(
         chapter.subchapters.map(async (sub) => {
           const summary = summaryById.get(sub.id) ?? null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listChapterOverview } from "@/application/chapterOverview";
+import { listChapterOverview, type ChapterOverview } from "@/application/chapterOverview";
+import type { ReadResult } from "@/application/dataSource";
 import { getClock, getDataSourceForRender } from "@/composition/server";
 import { ChapterList } from "../../_screens/ChapterList";
 import { CourseHeader } from "../../_screens/CourseHeader";
@@ -9,7 +10,8 @@ import { DailySuggestion } from "../../_screens/DailySuggestion";
 import { Progress } from "../../_screens/Progress";
 import { UnavailableMessage } from "../../_screens/UnavailableMessage";
 import { OwnerOnly } from "../OwnerOnly";
-import { pageMain, primaryButton, secondaryButton } from "../emner/styles";
+import { chapterReviewReadyText, continueChapterReviewLabel, startChapterReviewLabel } from "../emner/formState";
+import { pageMain, primaryButton, secondaryButton, textLink } from "../emner/styles";
 import { logOut } from "./actions";
 
 export const metadata: Metadata = {
@@ -40,6 +42,41 @@ export default function StartPage() {
 function subchapterHref(courseId: string) {
   return (number: string) =>
     `/emner/${encodeURIComponent(courseId)}/delkapitler/${encodeURIComponent(number)}`;
+}
+
+/** Lenken til kapittelgjennomgangen for kapittelet med nummeret i emnet. */
+function reviewHref(courseId: string) {
+  return (number: number) => `/emner/${encodeURIComponent(courseId)}/kapitler/${number}/gjennomgang`;
+}
+
+/**
+ * Beskjeden om at kapittelgjennomgangen er klar (FR-28), med lenke, for hvert kapittel der den er
+ * åpen og ikke fullført. Ingenting når ingen er det, eller når kapitlene ikke kan leses.
+ */
+function ReadyReviews({
+  chapters,
+  href,
+}: {
+  chapters: ReadResult<ChapterOverview[]>;
+  href: (number: number) => string;
+}) {
+  if (chapters.status !== "ok") return null;
+  const ready = chapters.value.filter((c) => c.review.open && !c.review.finished);
+  if (ready.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-3">
+      {ready.map((chapter) => (
+        <li key={chapter.id} className="flex flex-col gap-2 rounded-2xl bg-mint px-5 py-4">
+          <p className="text-lg font-semibold break-words">{chapterReviewReadyText(chapter.number)}</p>
+          <p>
+            <Link href={href(chapter.number)} className={textLink}>
+              {chapter.review.inProgress ? continueChapterReviewLabel : startChapterReviewLabel}
+            </Link>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export async function ActiveCourse() {
@@ -97,6 +134,7 @@ export async function ActiveCourse() {
         today={today}
         subchapterHref={subchapterHref(course.id)}
       />
+      <ReadyReviews chapters={chapters} href={reviewHref(course.id)} />
       <Progress chapters={chapters} plan={studyPlan} today={today} />
       <p className="text-sm font-semibold text-muted">Aktivt emne</p>
       <CourseHeader course={course} examDate={studyPlan?.examDate} />
@@ -105,7 +143,7 @@ export async function ActiveCourse() {
           Bytt emne
         </Link>
       </div>
-      <ChapterList chapters={chapters} subchapterHref={subchapterHref(course.id)} />
+      <ChapterList chapters={chapters} subchapterHref={subchapterHref(course.id)} reviewHref={reviewHref(course.id)} />
     </>
   );
 }

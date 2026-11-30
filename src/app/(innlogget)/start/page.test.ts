@@ -9,6 +9,12 @@ vi.mock("./actions", () => ({ logOut: async () => {} }));
 
 const { ActiveCourse } = await import("./page");
 const {
+  chapterReviewFinishedBadge,
+  chapterReviewReadyBadge,
+  chapterReviewReadyText,
+  continueChapterReviewLabel,
+  retakeChapterReviewLabel,
+  startChapterReviewLabel,
   catchUpTomorrowText,
   completedBadge,
   finishedMessage,
@@ -38,11 +44,15 @@ const listQuestionBanks = vi.fn();
 const listCompletions = vi.fn();
 const getStudyPlan = vi.fn();
 const listReviewQuestions = vi.fn();
+const listChapterReviews = vi.fn();
 
 /** Antall aktive gjennomgangsspørsmål per kapittel-ID (ingen når den ikke er med), eller at de ikke kan leses. */
 let reviewCounts: Record<string, number> | { status: "unavailable" } = {};
+/** Statusen på kapittelgjennomgangene per kapittel-ID (ingen når den ikke er med), eller at de ikke kan leses. */
+let chapterReviews: Record<string, ("pågår" | "ferdig")[]> | { status: "unavailable" } = {};
 beforeEach(() => {
   reviewCounts = {};
+  chapterReviews = {};
 });
 
 /** Siste klare versjon per delkapittel-ID, med `inputHash`. Delkapitler som ikke er med, har ingen. */
@@ -86,6 +96,21 @@ async function render(
       const active = Array.from({ length: count }, (_, i) => ({ id: `g${i}`, chapterId, position: i + 1, text: `Spørsmål ${i}?`, status: "aktiv" }));
       // Et tilbaketrukket spørsmål telles ikke.
       return ok([...active, { id: "gt", chapterId, position: 1, text: "Gammelt?", status: "trukket" }]);
+    }),
+    listChapterReviews: listChapterReviews.mockReset().mockImplementation(async (chapterId: string) => {
+      if ("status" in chapterReviews) return chapterReviews;
+      return ok(
+        (chapterReviews[chapterId] ?? []).map((status, i) => ({
+          id: `r${i}`,
+          sessionId: `o${i}`,
+          chapterId,
+          status,
+          createdAt: "2026-11-29T10:00:00Z",
+          finishedAt: status === "ferdig" ? "2026-11-29T11:00:00Z" : null,
+          answers: [],
+          skips: [],
+        })),
+      );
     }),
     listCompletions: listCompletions.mockReset().mockImplementation(async (ids: string[]) => {
       if ("status" in completed) return completed;
@@ -651,5 +676,85 @@ describe("forslaget og framdriften sammen på startsiden", () => {
     expect(progress).toContain("6 delkapitler bak planen.");
     expect(progress).toContain("Fortsett i morgen med 2 delkapitler om dagen, så kommer du nærmere planen.");
     expect(catchUpTomorrowText(1, "fredag")).toBe("Fortsett i morgen med 1 delkapittel, så er du i rute fredag.");
+  });
+});
+
+describe("kapittelgjennomgangen på startsiden", () => {
+  beforeEach(() => getDataSourceForRender.mockReset());
+
+  /** Kapittel 1 med begge delkapitlene gjennomført og 29 spørsmål. */
+  const ready = () => {
+    reviewCounts = { k1: 29 };
+    return render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1", "d2"]);
+  };
+  const href = '/emner/c1/kapitler/1/gjennomgang';
+
+  it("viser ingen gjennomgang før alle delkapitlene er gjennomført", async () => {
+    reviewCounts = { k1: 29 };
+    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1"]);
+    expect(html).not.toContain(chapterReviewReadyBadge);
+    expect(html).not.toContain(chapterReviewReadyText(1));
+    expect(html).not.toContain(href);
+  });
+
+  it("viser ingen gjennomgang uten gjennomgangsspørsmål", async () => {
+    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1", "d2"]);
+    expect(html).not.toContain(chapterReviewReadyBadge);
+    expect(html).not.toContain(href);
+  });
+
+  it("viser beskjeden med lenke, og «klar» med «Start kapittelgjennomgangen» i kapittellisten", async () => {
+    const html = await ready();
+    expect(listChapterReviews).toHaveBeenCalledWith("k1");
+    expect(html).toContain(chapterReviewReadyText(1));
+    expect(html).toContain(chapterReviewReadyBadge);
+    expect(html.match(new RegExp(`href="${href}"`, "g"))).toHaveLength(2);
+    expect(html).toContain(startChapterReviewLabel);
+    // Beskjeden står over kapittellisten, og merket under kapitteltittelen.
+    expect(html.indexOf(chapterReviewReadyText(1))).toBeLessThan(html.indexOf("Kapittel 1: Organisasjoner"));
+    expect(html.indexOf(chapterReviewReadyBadge)).toBeGreaterThan(html.indexOf("Kapittel 1: Organisasjoner"));
+    expect(html.indexOf(chapterReviewReadyBadge)).toBeLessThan(html.indexOf(">1.1<"));
+  });
+
+  it("viser «Fortsett kapittelgjennomgangen» når én er i gang", async () => {
+    chapterReviews = { k1: ["pågår"] };
+    const html = await ready();
+    expect(html).toContain(chapterReviewReadyText(1));
+    expect(html).toContain(continueChapterReviewLabel);
+    expect(html).not.toContain(startChapterReviewLabel);
+  });
+
+  it("viser «fullført» med «Ta kapittelgjennomgangen på nytt», og ingen beskjed, når den er fullført", async () => {
+    chapterReviews = { k1: ["ferdig"] };
+    const html = await ready();
+    expect(html).toContain(chapterReviewFinishedBadge);
+    expect(html).not.toContain(chapterReviewReadyBadge);
+    expect(html).toContain(retakeChapterReviewLabel);
+    expect(html).not.toContain(chapterReviewReadyText(1));
+    expect(html.match(new RegExp(`href="${href}"`, "g"))).toHaveLength(1);
+  });
+
+  it("viser «fullført» med «Fortsett kapittelgjennomgangen» når en ny runde er i gang", async () => {
+    chapterReviews = { k1: ["pågår", "ferdig"] };
+    const html = await ready();
+    expect(html).toContain(chapterReviewFinishedBadge);
+    expect(html).toContain(continueChapterReviewLabel);
+    expect(html).not.toContain(retakeChapterReviewLabel);
+  });
+
+  it("lenker til en gjennomgang i gang også når kapittelet ikke er åpent lenger", async () => {
+    reviewCounts = { k1: 29 };
+    chapterReviews = { k1: ["pågår"] };
+    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1"]);
+    expect(html).not.toContain(chapterReviewReadyBadge);
+    const link = html.match(new RegExp(`<a [^>]*href="${href}"[^>]*>([^<]*)`));
+    expect(link?.[1]).toBe(continueChapterReviewLabel);
+  });
+
+  it("viser feilmeldingen når gjennomgangene ikke kan leses", async () => {
+    chapterReviews = { status: "unavailable" };
+    const html = await ready();
+    expect(html).toContain(unavailableMessage);
+    expect(html).not.toContain(chapterReviewReadyText(1));
   });
 });
