@@ -1,7 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { answerReviewQuestion, skipReviewQuestion, startChapterReview } from "@/application/chapterReview";
+import {
+  answerReviewQuestion,
+  assessReviewAnswer,
+  skipReviewQuestion,
+  startChapterReview,
+} from "@/application/chapterReview";
 import { getDataSource } from "@/composition/server";
 
 function reviewPath(courseId: string, number: string, query = ""): string {
@@ -19,8 +24,9 @@ export async function startChapterReviewAction(courseId: string, number: string)
 }
 
 /**
- * Lagrer svaret (feltet `svar`) og viser neste spørsmål med «Svaret er lagret.». Et tomt svar eller
- * et svar over 5000 tegn lagres ikke, og siden viser feilen ved feltet.
+ * Lagrer svaret (feltet `svar`) og viser modellsvaret med «Svaret er lagret.». Mangler modellsvaret,
+ * sier siden fra (`?modellsvar=mangler`). Et tomt svar eller et svar over 5000 tegn lagres ikke, og
+ * siden viser feilen ved feltet.
  */
 export async function answerReviewQuestionAction(
   courseId: string,
@@ -45,7 +51,31 @@ export async function answerReviewQuestionAction(
   if (result.status === "invalid") {
     redirect(reviewPath(courseId, number, result.reason === "empty" ? "?feil=tom" : "?feil=lang"));
   }
-  if (result.status === "ok" && result.saved) redirect(reviewPath(courseId, number, "?lagret=1"));
+  if (result.status === "ok" && result.saved) {
+    redirect(reviewPath(courseId, number, result.modelAnswer ? "?lagret=1" : "?lagret=1&modellsvar=mangler"));
+  }
+  redirect(reviewPath(courseId, number));
+}
+
+/**
+ * Lagrer selvvurderingen (feltet `vurdering`) på svaret, mot modellsvarversjonen som ble vist, og
+ * viser neste spørsmål med «Vurderingen er lagret.». Uten et gyldig valg lagres ingenting, og siden ber
+ * om et valg.
+ */
+export async function assessReviewAnswerAction(
+  courseId: string,
+  number: string,
+  answerId: string,
+  modelAnswerId: string,
+  formData: FormData,
+): Promise<void> {
+  const data = await getDataSource();
+  if (!data) redirect("/");
+
+  const result = await assessReviewAnswer(data, courseId, number, answerId, formData.get("vurdering"), modelAnswerId);
+  if (result.status === "unavailable") redirect(reviewPath(courseId, number, "?feil=1"));
+  if (result.status === "invalid") redirect(reviewPath(courseId, number, "?feil=vurdering"));
+  if (result.status === "ok" && result.saved) redirect(reviewPath(courseId, number, "?vurdert=1"));
   redirect(reviewPath(courseId, number));
 }
 

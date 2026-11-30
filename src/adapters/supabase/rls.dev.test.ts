@@ -1,8 +1,8 @@
 // Sjekker RLS og GRANT for courses, user_settings, chapters, subchapters, summary_versions,
 // question_bank_versions, themes, quiz_questions, sessions, quizzes, quiz_items, subchapter_completions,
 // question_reports, summary_reports, study_plans, review_questions, chapter_reviews,
-// chapter_review_skips og written_answers mot Supabase-prosjektet dev (AD-10), og quizmetodene og
-// gjennomgangsmetodene i adapteren med testkontoens egne data.
+// chapter_review_skips, written_answers og review_model_answers mot Supabase-prosjektet dev (AD-10),
+// og quizmetodene, gjennomgangsmetodene og selvvurderingen i adapteren med testkontoens egne data.
 // Kjøres bare med `npm run test:dev`. Krever en testkonto i dev som ikke er eieren:
 // RLS_TEST_EMAIL og RLS_TEST_PASSWORD i .env.local, i tillegg til Supabase-nøklene. Gjennomgangen
 // trenger gjennomgangsspørsmål, som bare importen kan lage, så den testen bruker også
@@ -755,6 +755,7 @@ describe("RLS i dev", () => {
       "review_questions",
       "chapter_reviews",
       "written_answers",
+      "review_model_answers",
     ]) {
       const { error } = await anon.from(table).select("id");
       expect(error?.code).toBe("42501");
@@ -907,5 +908,132 @@ describe("RLS i dev", () => {
     expect(after.data).toEqual([]);
     const answersAfter = await testUser.from("written_answers").select("id").eq("review_id", review.id);
     expect(answersAfter.data).toEqual([]);
+  });
+
+  it("gir testkontoen ingen av eierens modellsvar, og stopper et modellsvar med en annen eier", async () => {
+    const { data, error } = await testUser.from("review_model_answers").select("id, owner_id");
+    expect(error).toBeNull();
+    expect(data?.filter((row) => row.owner_id !== testUserId)).toEqual([]);
+    const other = "00000000-0000-0000-0000-000000000000";
+    const inserted = await testUser.from("review_model_answers").insert({
+      owner_id: other,
+      question_id: other,
+      learning_outcomes: ["x"],
+      points: ["y"],
+      input_hash: "a".repeat(64),
+      model_id: "m",
+      prompt_version: "modellsvar.v1",
+    });
+    expect(inserted.error?.code).toBe("42501");
+    // Selvvurderingen kan bare settes på egne svar: RLS gir ingen rader å oppdatere.
+    const foreign = await testUser
+      .from("written_answers")
+      .update({ self_assessment: "noe", model_answer_id: other })
+      .neq("owner_id", testUserId)
+      .select("id");
+    expect(foreign.data ?? []).toEqual([]);
+  });
+
+  it("viser modellsvaret fra importen og lagrer selvvurderingen én gang, også i en ferdig gjennomgang", async () => {
+    const service = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const code = `MS${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+    const course = await testUser.from("courses").insert({ code, name: "Modellsvar" }).select("id").single();
+    expect(course.error).toBeNull();
+    createdIds.push(course.data!.id);
+    const chapter = await testUser
+      .from("chapters")
+      .insert({ course_id: course.data!.id, number: 1, title: "En" })
+      .select("id")
+      .single();
+    expect(chapter.error).toBeNull();
+    const chapterId = chapter.data!.id;
+
+    // Spørsmålene og modellsvarene lages med service role, som importen.
+    const importer = new SupabaseDataSource(service, testUserId);
+    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"])).toMatchObject({ status: "ok" });
+    const data = new SupabaseDataSource(testUser, testUserId);
+    const listed = await data.listReviewQuestions(chapterId);
+    if (listed.status !== "ok") throw new Error("spørsmålene kunne ikke leses");
+    const [q1, q2] = listed.value;
+    const model = (questionId: string, points: string[]) => ({
+      questionId,
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points,
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "modellsvar.v1",
+    });
+    const old = await importer.addModelAnswer(model(q1.id, ["Gammelt."]));
+    const m1 = await importer.addModelAnswer(model(q1.id, ["Nytt."]));
+    const m2 = await importer.addModelAnswer(model(q2.id, ["To."]));
+    if (old.status !== "ok" || m1.status !== "ok" || m2.status !== "ok") throw new Error("modellsvarene ble ikke lagret");
+
+    // Den innloggede leser siste versjon, men kan ikke skrive modellsvar.
+    const latest = await data.listModelAnswers([q1.id, q2.id]);
+    expect(latest.status === "ok" && latest.value.map((a) => [a.questionId, a.points])).toEqual([
+      [q1.id, ["Nytt."]],
+      [q2.id, ["To."]],
+    ]);
+    expect(await data.addModelAnswer(model(q1.id, ["Eget."]))).toEqual({ status: "unavailable" });
+    const changed = await testUser.from("review_model_answers").update({ points: ["x"] }).eq("id", m1.value.id).select("id");
+    expect(changed.error?.code).toBe("42501");
+    const removedModel = await testUser.from("review_model_answers").delete().eq("id", m1.value.id).select("id");
+    expect(removedModel.error?.code).toBe("42501");
+
+    const created = await data.createChapterReview(chapterId);
+    if (created.status !== "ok") throw new Error(`gjennomgangen ble ikke laget: ${created.status}`);
+    const review = created.value;
+    const answer = { reviewId: review.id, sessionId: review.sessionId };
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: q1.id, text: "Svar en." })).toEqual({ status: "ok", value: true });
+    const afterFirst = await data.listChapterReviews(chapterId);
+    if (afterFirst.status !== "ok") throw new Error("utilgjengelig");
+    const a1 = afterFirst.value[0].answers[0];
+    expect(a1).toMatchObject({ selfAssessment: null, modelAnswerId: null });
+
+    // Modellsvaret må høre til samme spørsmål, og verdien må være en av de tre.
+    expect(await data.saveSelfAssessment(a1.id, "noe", m2.value.id)).toEqual({ status: "unavailable" });
+    const badValue = await testUser
+      .from("written_answers")
+      .update({ self_assessment: "alt", model_answer_id: m1.value.id })
+      .eq("id", a1.id);
+    expect(badValue.error?.code).toBe("23514");
+    const withoutModel = await testUser.from("written_answers").update({ self_assessment: "noe" }).eq("id", a1.id);
+    expect(withoutModel.error?.code).toBe("23514");
+
+    // Første vurdering gjelder, og svarteksten kan fortsatt ikke endres.
+    expect(await data.saveSelfAssessment(a1.id, "noe", m1.value.id)).toEqual({ status: "ok", value: true });
+    expect(await data.saveSelfAssessment(a1.id, "lite", m1.value.id)).toEqual({ status: "ok", value: false });
+    const direct = await testUser
+      .from("written_answers")
+      .update({ self_assessment: "lite", model_answer_id: m1.value.id })
+      .eq("id", a1.id);
+    expect(direct.error?.code).toBe("55000");
+    const text = await testUser.from("written_answers").update({ text: "x" }).eq("id", a1.id).select("id");
+    expect(text.error?.code).toBe("42501");
+
+    // Siste svar setter gjennomgangen ferdig, og vurderingen kan likevel lagres.
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: q2.id, text: "Svar to." })).toEqual({ status: "ok", value: true });
+    expect(await data.finishChapterReview(review.id)).toEqual({ status: "ok", value: true });
+    const finished = await data.listChapterReviews(chapterId);
+    if (finished.status !== "ok") throw new Error("utilgjengelig");
+    const a2 = finished.value[0].answers.find((a) => a.questionId === q2.id)!;
+    expect(await data.saveSelfAssessment(a2.id, "det meste", m2.value.id)).toEqual({ status: "ok", value: true });
+    const rows = await testUser
+      .from("written_answers")
+      .select("text, session_id, self_assessment, model_answer_id")
+      .eq("review_id", review.id)
+      .order("answered_at");
+    expect(rows.data).toEqual([
+      { text: "Svar en.", session_id: review.sessionId, self_assessment: "noe", model_answer_id: m1.value.id },
+      { text: "Svar to.", session_id: review.sessionId, self_assessment: "det meste", model_answer_id: m2.value.id },
+    ]);
+
+    // Alt forsvinner med emnet (cascade via kapittelet og spørsmålene).
+    const removed = await testUser.from("courses").delete().eq("id", course.data!.id);
+    expect(removed.error).toBeNull();
+    const modelsAfter = await service.from("review_model_answers").select("id").in("question_id", [q1.id, q2.id]);
+    expect(modelsAfter.data).toEqual([]);
   });
 });

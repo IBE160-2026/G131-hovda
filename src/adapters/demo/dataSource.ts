@@ -440,6 +440,11 @@ export class DemoDataSource implements DataSource {
     return this.demo ? ok([]) : unavailable;
   }
 
+  /** Demofila har ingen modellsvar ennå (4.6). */
+  async listModelAnswers() {
+    return this.demo ? ok([]) : unavailable;
+  }
+
   /**
    * Planen med de faste datoene i fila. Øyeblikksbildet regnes som i `startPlan`, over alle
    * delkapitlene i fila og uten avkrysninger før planstart, så G₀ er 0 og R₀ antall delkapitler.
@@ -585,6 +590,12 @@ export class DemoDataSource implements DataSource {
     return unavailable;
   }
   async finishChapterReview() {
+    return unavailable;
+  }
+  async addModelAnswer() {
+    return unavailable;
+  }
+  async saveSelfAssessment() {
     return unavailable;
   }
 }

@@ -10,23 +10,43 @@ import {
   chapterReviewIntroMessage,
   chapterReviewNotReadyMessage,
   emptyAnswerMessage,
+  modelAnswerHeading,
+  modelAnswerMissingMessage,
+  modelAnswerOutcomesHeading,
+  modelAnswerPointsHeading,
+  nextQuestionLabel,
   retakeChapterReviewLabel,
   reviewQuestionNumberText,
   saveAnswerLabel,
+  selfAssessmentLabels,
+  selfAssessmentMissingMessage,
+  selfAssessmentQuestion,
+  selfAssessmentSavedMessage,
   skipQuestionLabel,
   startChapterReviewLabel,
   stopReviewLabel,
   unavailableMessage,
+  yourAnswerHeading,
 } from "../(innlogget)/emner/formState";
+import { SELF_ASSESSMENTS } from "@/domain/modelAnswer";
 import { primaryButton, secondaryButton, textLink } from "../(innlogget)/emner/styles";
 import type { FormAction } from "./Quiz";
 
 export type ChapterReviewScreenProps = {
   result: GetChapterReviewResult;
-  /** Spørringsparameteren `feil`: `1` (databasen), `tom` (tomt svar) eller `lang` (over 5000 tegn). */
+  /**
+   * Spørringsparameteren `feil`: `1` (databasen), `tom` (tomt svar), `lang` (over 5000 tegn) eller
+   * `vurdering` (ingen gyldig selvvurdering).
+   */
   error?: string;
   /** Spørringsparameteren `lagret`: svaret på forrige spørsmål er lagret. */
   saved?: boolean;
+  /** Spørringsparameteren `vurdert`: selvvurderingen av forrige svar er lagret. */
+  assessed?: boolean;
+  /** Spørringsparameteren `modellsvar=mangler`: svaret er lagret, men spørsmålet har ikke modellsvar. */
+  modelAnswerMissing?: boolean;
+  /** Siden selv, som «Neste spørsmål» går til. */
+  reviewHref: string;
   /** Startsiden, som «Stopp» og tilbakelenken går til. */
   home: { href: string; backLabel: string };
   /** Starter, fortsetter eller tar gjennomgangen på nytt. */
@@ -35,6 +55,8 @@ export type ChapterReviewScreenProps = {
   answerAction: (reviewId: string, questionId: string) => FormAction;
   /** Hopper over spørsmålet i gjennomgangen. */
   skipAction: (reviewId: string, questionId: string) => FormAction;
+  /** Selvvurderingen (feltet `vurdering`) av svaret, mot modellsvarversjonen som vises. */
+  assessAction: (answerId: string, modelAnswerId: string) => FormAction;
 };
 
 const inputClass =
@@ -50,9 +72,22 @@ function Alert({ children, id }: { children: ReactNode; id?: string }) {
 
 /**
  * Kapittelgjennomgangen (FR-28): spørsmålene ett om gangen med et tekstfelt, «Lagre svaret»,
- * «Hopp over» og «Stopp». Delt, så demoen kan bruke den (4.6).
+ * «Hopp over» og «Stopp». Etter et lagret svar vises modellsvaret med tre selvvurderingsvalg (FR-19),
+ * og neste spørsmål kommer etter valget. Delt, så demoen kan bruke den (4.6).
  */
-export function ChapterReviewScreen({ result, error, saved, home, startAction, answerAction, skipAction }: ChapterReviewScreenProps) {
+export function ChapterReviewScreen({
+  result,
+  error,
+  saved,
+  assessed,
+  modelAnswerMissing,
+  reviewHref,
+  home,
+  startAction,
+  answerAction,
+  skipAction,
+  assessAction,
+}: ChapterReviewScreenProps) {
   const back = (
     <header>
       <Link href={home.href} className={`text-sm ${textLink}`}>
@@ -82,6 +117,8 @@ export function ChapterReviewScreen({ result, error, saved, home, startAction, a
 
   const { chapter, total } = result;
   const fieldError = result.stage === "question" && (error === "tom" || error === "lang");
+  // Svaret er lagret uten modellsvar: beskjeden og «Neste spørsmål» i stedet for spørsmålet.
+  const missingNotice = modelAnswerMissing === true && result.stage !== "feedback";
   return (
     <>
       {back}
@@ -94,10 +131,84 @@ export function ChapterReviewScreen({ result, error, saved, home, startAction, a
         </header>
 
         {error === "1" && <Alert>{unavailableMessage}</Alert>}
-        {saved && (
+        {(saved || (assessed && result.stage !== "feedback")) && (
           <p role="status" className="rounded-2xl bg-card px-5 py-3 text-lg font-semibold">
-            {answerSavedMessage}
+            {saved ? answerSavedMessage : selfAssessmentSavedMessage}
           </p>
+        )}
+
+        {missingNotice && (
+          <div className="flex flex-col gap-4">
+            <p role="status" className="max-w-prose text-lg">
+              {modelAnswerMissingMessage}
+            </p>
+            {result.stage === "question" && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link href={reviewHref} className={primaryButton}>
+                  {nextQuestionLabel}
+                </Link>
+                <Link href={home.href} className={textLink}>
+                  {stopReviewLabel}
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+
+        {result.stage === "feedback" && (
+          <section className="flex flex-col gap-6">
+            <p className="text-sm font-semibold text-muted">{reviewQuestionNumberText(result.feedback.number, total)}</p>
+            <h2 className="text-xl font-semibold break-words whitespace-pre-wrap">{result.feedback.questionText}</h2>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold">{yourAnswerHeading}</h3>
+              <p className="max-w-prose rounded-2xl bg-card px-5 py-3 break-words whitespace-pre-wrap">
+                {result.feedback.answerText}
+              </p>
+            </div>
+            <div className="flex flex-col gap-4">
+              <h3 id="modellsvar" className="text-xl font-semibold">
+                {modelAnswerHeading}
+              </h3>
+              <div className="flex flex-col gap-2">
+                <h4 className="font-semibold">{modelAnswerPointsHeading}</h4>
+                <ul className="flex max-w-prose list-disc flex-col gap-1 pl-6 break-words">
+                  {result.feedback.modelAnswer.points.map((point, i) => (
+                    <li key={i}>{point}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col gap-2">
+                <h4 className="font-semibold">{modelAnswerOutcomesHeading}</h4>
+                <ul className="flex max-w-prose list-disc flex-col gap-1 pl-6 break-words">
+                  {result.feedback.modelAnswer.learningOutcomes.map((outcome, i) => (
+                    <li key={i}>«{outcome}»</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <form
+              action={assessAction(result.feedback.answerId, result.feedback.modelAnswer.id)}
+              className="flex flex-col gap-4"
+            >
+              <fieldset
+                className="flex flex-col gap-4"
+                aria-describedby={error === "vurdering" ? "vurdering-feil" : undefined}
+              >
+                <legend className="mb-4 text-lg font-semibold">{selfAssessmentQuestion}</legend>
+                {error === "vurdering" && <Alert id="vurdering-feil">{selfAssessmentMissingMessage}</Alert>}
+                <div className="flex flex-wrap gap-4">
+                  {SELF_ASSESSMENTS.map((value) => (
+                    <button key={value} type="submit" name="vurdering" value={value} className={secondaryButton}>
+                      {selfAssessmentLabels[value]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <Link href={home.href} className={`self-start ${textLink}`}>
+                {stopReviewLabel}
+              </Link>
+            </form>
+          </section>
         )}
 
         {result.stage === "start" && (
@@ -119,7 +230,7 @@ export function ChapterReviewScreen({ result, error, saved, home, startAction, a
           </div>
         )}
 
-        {result.stage === "question" && (
+        {result.stage === "question" && !missingNotice && (
           <form
             action={answerAction(result.reviewId, result.question.questionId)}
             className="flex flex-col gap-4"

@@ -10,7 +10,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { answerReviewQuestionAction, skipReviewQuestionAction, startChapterReviewAction } = await import("./actions");
+const { answerReviewQuestionAction, assessReviewAnswerAction, skipReviewQuestionAction, startChapterReviewAction } =
+  await import("./actions");
 
 const notes = `---\nemne: IBE430\nkapittel: 1\ntittel: "Kapittel én"\n---\n\n## Fordelt på delkapitler\n\n### 1.1 En\n\nNotat\n\n## Gjennomgangsspørsmål\n\n1. En?\n2. To?\n`;
 
@@ -46,6 +47,18 @@ async function redirectOf(run: () => Promise<unknown>): Promise<string> {
 
 const path = (courseId: string) => `/emner/${courseId}/kapitler/1/gjennomgang`;
 
+/** Legger inn et modellsvar på spørsmålet. */
+async function addModelAnswer(data: MemoryDataSource, questionId: string) {
+  await data.addModelAnswer({
+    questionId,
+    learningOutcomes: ["kunne beskrive dataflyt"],
+    points: ["Første hovedpunkt.", "Andre hovedpunkt."],
+    inputHash: "a".repeat(64),
+    modelId: "claude-code/test",
+    promptVersion: "modellsvar.v1",
+  });
+}
+
 function current(data: MemoryDataSource) {
   const review = data.chapterReviews.find((r) => r.status === "pågår")!;
   const answered = new Set(data.writtenAnswers.map((a) => a.questionId));
@@ -77,12 +90,12 @@ describe("handlingene for kapittelgjennomgangen", () => {
     expect(data.chapterReviews).toHaveLength(0);
   });
 
-  it("lagrer svaret og sender til neste spørsmål med «lagret»", async () => {
+  it("lagrer svaret og sier fra med «lagret» at modellsvaret mangler", async () => {
     const { data, courseId } = await setup();
     await redirectOf(() => startChapterReviewAction(courseId, "1"));
     const { reviewId, questionId } = current(data);
     expect(await redirectOf(() => answerReviewQuestionAction(courseId, "1", reviewId, questionId, answer(" Svar. ")))).toBe(
-      `${path(courseId)}?lagret=1`,
+      `${path(courseId)}?lagret=1&modellsvar=mangler`,
     );
     expect(data.writtenAnswers.map((a) => a.text)).toEqual(["Svar."]);
   });
@@ -140,5 +153,54 @@ describe("handlingene for kapittelgjennomgangen", () => {
     data.chapterReviewWritesDown = false;
     data.chapterReviewReadsDown = true;
     expect(await redirectOf(() => startChapterReviewAction(courseId, "1"))).toBe(`${path(courseId)}?feil=1`);
+  });
+
+  it("lagrer svaret og sender til modellsvaret med «lagret» når spørsmålet har et", async () => {
+    const { data, courseId } = await setup();
+    await redirectOf(() => startChapterReviewAction(courseId, "1"));
+    const { reviewId, questionId } = current(data);
+    await addModelAnswer(data, questionId);
+    expect(await redirectOf(() => answerReviewQuestionAction(courseId, "1", reviewId, questionId, answer("Svar.")))).toBe(
+      `${path(courseId)}?lagret=1`,
+    );
+  });
+
+  it("lagrer selvvurderingen og sender til neste spørsmål med «vurdert»", async () => {
+    const { data, courseId } = await setup();
+    await redirectOf(() => startChapterReviewAction(courseId, "1"));
+    const { reviewId, questionId } = current(data);
+    await addModelAnswer(data, questionId);
+    await redirectOf(() => answerReviewQuestionAction(courseId, "1", reviewId, questionId, answer("Svar.")));
+    const answerId = data.writtenAnswers[0].id;
+    const form = new FormData();
+    form.set("vurdering", "noe");
+    expect(await redirectOf(() => assessReviewAnswerAction(courseId, "1", answerId, data.modelAnswers[0].id, form))).toBe(`${path(courseId)}?vurdert=1`);
+    expect(data.writtenAnswers[0].selfAssessment).toBe("noe");
+    // Andre gang gjelder det første valget, og siden viser bare neste spørsmål.
+    expect(await redirectOf(() => assessReviewAnswerAction(courseId, "1", answerId, data.modelAnswers[0].id, form))).toBe(path(courseId));
+  });
+
+  it("lagrer ingenting og ber om et valg når vurderingen mangler eller er ukjent, og viser «feil=1» når databasen ikke svarer", async () => {
+    const { data, courseId } = await setup();
+    await redirectOf(() => startChapterReviewAction(courseId, "1"));
+    const { reviewId, questionId } = current(data);
+    await addModelAnswer(data, questionId);
+    await redirectOf(() => answerReviewQuestionAction(courseId, "1", reviewId, questionId, answer("Svar.")));
+    const answerId = data.writtenAnswers[0].id;
+    const form = new FormData();
+    expect(await redirectOf(() => assessReviewAnswerAction(courseId, "1", answerId, data.modelAnswers[0].id, form))).toBe(`${path(courseId)}?feil=vurdering`);
+    form.set("vurdering", "alt");
+    expect(await redirectOf(() => assessReviewAnswerAction(courseId, "1", answerId, data.modelAnswers[0].id, form))).toBe(`${path(courseId)}?feil=vurdering`);
+    form.set("vurdering", "lite");
+    data.assessmentWritesDown = true;
+    expect(await redirectOf(() => assessReviewAnswerAction(courseId, "1", answerId, data.modelAnswers[0].id, form))).toBe(`${path(courseId)}?feil=1`);
+    expect(data.writtenAnswers[0].selfAssessment).toBeNull();
+  });
+
+  it("sender uinnloggede til forsiden uten å lagre vurderingen", async () => {
+    getDataSource.mockResolvedValue(null);
+    const form = new FormData();
+    form.set("vurdering", "noe");
+    expect(await redirectOf(() => assessReviewAnswerAction("c1", "1", "w1", "m1", form))).toBe("/");
   });
 });
