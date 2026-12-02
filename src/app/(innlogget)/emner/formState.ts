@@ -206,3 +206,19 @@ export function suggestionText(numbers: readonly string[]): string {
 export function reviewText(numbers: readonly string[]): string {
   return `I kveld: repetisjon med ny quiz på delkapittel ${numberList(numbers)}.`;
 }
+
+/** Når forslaget bare har gjennomgangsspørsmål. */
+export const chapterReviewsOnlyText = "I kveld: gjennomgangsspørsmål.";
+
+/** «10 gjennomgangsspørsmål fra kapittel 1» (samme ord i entall og flertall). */
+export function chapterReviewSuggestionText(count: number, chapter: number): string {
+  return `${count} gjennomgangsspørsmål fra kapittel ${chapter}`;
+}
+
+/** På gjennomgangssiden når dagens del for kapittelet er gjort: «Du har svart på dagens 10 spørsmål.» */
+export function chapterReviewPartDoneText(count: number): string {
+  return `Du har svart på dagens ${count} spørsmål.`;
+}
+
+/** Merket på dagens gjennomgangsspørsmål fra et kapittel når de er gjort. */
+export const chapterReviewPartDoneBadge = "gjort";

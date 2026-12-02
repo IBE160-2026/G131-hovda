@@ -63,9 +63,10 @@ Framdriftsindikatoren på startsiden viser om eieren er i rute, foran eller bak 
 - **Hvilke:** de neste klare delkapitlene som ikke er gjennomført, i nummerrekkefølge. Klart betyr at quizen kan tas.
 - **Hvor mange:** ⌈R₀ / D⌉, minst 1, og ett til ved etterslep, høyst 3.
 - **Helg:** lørdag og søndag foreslås noe bare ved etterslep.
-- **Repetisjon:** er ingen ikke-gjennomførte delkapitler klare, foreslås en ny quiz på de som ble gjennomført for lengst siden.
+- **Repetisjon:** er ingen ikke-gjennomførte delkapitler klare, foreslås en ny quiz på de som ble gjennomført for lengst siden. Et repetert delkapittel er gjort når en quiz på det ble fullført i dag, og merkes da «gjennomført».
 - **Fast til midnatt:** forslaget regnes ut fra avkrysningene fra før i dag (norsk tid). Et delkapittel som fullføres i løpet av dagen, blir stående, merket «gjennomført». Klar-status og notater leses slik de er nå, så en import i løpet av dagen kan endre forslaget.
 - **Etter eksamensdatoen:** forslaget sier «Fullført. Du kan fortsatt lese og ta quiz i listen under.». Resten av appen virker som før, og en ny eksamensdato gir en ny plan.
+- **Gjennomgangsspørsmål:** er en kapittelgjennomgang klar og ikke fullført, får forslaget en linje som «10 gjennomgangsspørsmål fra kapittel 1» etter delkapitlene: 10 ved 0–1 delkapitler i forslaget (nye eller repetisjon), 5 ved 2 og ingen ved 3. Med flere klare gjennomganger fordeles de i kapittelrekkefølge: første klare kapittel får alle sine ubesvarte, høyst dagens antall, før neste kapittel får resten. Er ingen delkapitler klare, foreslås bare gjennomgangsspørsmålene. Også dette regnes fra dagens start, så en gjennomgang som blir klar i kveld, kommer med i morgen. Delen er gjort når eieren har svart på så mange i kapittelet i dag, eller gjennomgangen ble fullført i dag. «Start økta» går først til første delkapittel som ikke er gjort (et repetert delkapittel er gjort når en quiz på det ble fullført i dag), så til første gjennomgangsdel som ikke er gjort, og ellers står «Dagens økt er gjort.». Gjennomgangssiden sier «Du har svart på dagens 10 spørsmål.» når delen er gjort, men eieren kan svare videre. Regelen ligger i `src/domain/studyPlan.ts` (`reviewQuestionCount`, `chapterReviewParts`), og gjennomgangsspørsmål teller ikke i plan, etterslep eller «i kveld».
 
 ### Importere notater, sammendrag, spørsmålsbanker, gjennomgangsspørsmål og modellsvar
 
@@ -111,7 +112,7 @@ Når alle de aktive delkapitlene i et kapittel er gjennomført og kapittelet har
 - Etter lagring vises modellsvaret fra importen med svaret, hovedpunktene og læringsutbyttet, og eieren velger «Fikk med det meste», «Fikk med noe» eller «Fikk med lite». Neste spørsmål kommer etter valget. Stopper eieren før valget, vises modellsvaret igjen ved neste besøk. Valget lagres én gang på svaret (`self_assessment`), med modellsvarversjonen som ble vist (`model_answer_id`), også når gjennomgangen er ferdig.
 - Mangler modellsvaret, lagres svaret, siden sier «Modellsvaret til dette spørsmålet er ikke laget ennå.», og «Neste spørsmål» går videre uten vurdering.
 - Når ingen ubesvarte står igjen, settes gjennomgangen til `ferdig`. Den kan tas på nytt fra første spørsmål i en ny økt, og de tidligere svarene blir stående.
-- Gjennomgangen endrer ikke avkrysning, plan, etterslep eller dagens forslag. Demoen har ingen gjennomgang ennå.
+- Gjennomgangen endrer ikke avkrysning, plan eller etterslep. Dagens forslag tar med gjennomgangsspørsmål (se over). Demoen har ingen gjennomgang ennå.
 
 ### Lage demodata
 

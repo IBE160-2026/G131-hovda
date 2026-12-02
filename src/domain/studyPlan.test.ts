@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   isStudyDay,
   isValidDate,
+  chapterReviewPartDone,
+  chapterReviewParts,
   dailySuggestion,
   dailySuggestionSize,
   norwegianDate,
@@ -10,10 +12,12 @@ import {
   planSnapshot,
   planStatus,
   relativeDayLabel,
+  reviewQuestionCount,
   studyDaysBetween,
   studyPlanMessages,
   suggestionLeft,
   validateStudyPlanDates,
+  type ReviewCandidate,
   type SuggestionCandidate,
 } from "./studyPlan";
 
@@ -249,20 +253,20 @@ describe("suggestionLeft", () => {
   const today = "2026-12-03T17:00:00Z";
 
   it("teller de foreslåtte som ikke er gjennomført nå", () => {
-    const suggestion = { kind: "subchapters" as const, numbers: ["1.3", "1.4"] };
+    const suggestion = { kind: "subchapters" as const, numbers: ["1.3", "1.4"], chapterReviews: [] };
     expect(suggestionLeft(suggestion, [sub("1.3"), sub("1.4")])).toBe(2);
     expect(suggestionLeft(suggestion, [sub("1.3", today), sub("1.4")])).toBe(1);
     expect(suggestionLeft(suggestion, [sub("1.3", today), sub("1.4", today)])).toBe(0);
   });
 
   it("teller ikke delkapitler utenfor forslaget", () => {
-    const suggestion = { kind: "subchapters" as const, numbers: ["1.3", "1.4"] };
+    const suggestion = { kind: "subchapters" as const, numbers: ["1.3", "1.4"], chapterReviews: [] };
     expect(suggestionLeft(suggestion, [sub("1.3"), sub("1.4"), sub("1.5", today), sub("1.6", today)])).toBe(2);
   });
 
   it("er 0 for repetisjon, fleksibel dag, ingenting klart og fullført", () => {
     const subs = [sub("1.1")];
-    expect(suggestionLeft({ kind: "review", numbers: ["1.1"] }, subs)).toBe(0);
+    expect(suggestionLeft({ kind: "review", numbers: ["1.1"], chapterReviews: [] }, subs)).toBe(0);
     expect(suggestionLeft({ kind: "flexibleDay" }, subs)).toBe(0);
     expect(suggestionLeft({ kind: "nothingReady" }, subs)).toBe(0);
     expect(suggestionLeft({ kind: "finished" }, subs)).toBe(0);
@@ -302,17 +306,19 @@ describe("dailySuggestion", () => {
   }
 
   it("foreslår neste klare delkapittel på en vanlig dag", () => {
-    expect(dailySuggestion(plan, subs({ "1.1": before }), "2026-11-26")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before }), [], "2026-11-26")).toEqual({
       kind: "subchapters",
       numbers: ["1.2"],
+      chapterReviews: [],
     });
   });
 
   it("gir ett til ved etterslep", () => {
     // d = 5, planlagt 5, 2 gjennomført.
-    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": before }), "2026-12-03")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": before }), [], "2026-12-03")).toEqual({
       kind: "subchapters",
       numbers: ["1.3", "1.4"],
+      chapterReviews: [],
     });
   });
 
@@ -324,82 +330,202 @@ describe("dailySuggestion", () => {
       hasNotes: true,
       completedAt: i === 0 ? before : null,
     }));
-    expect(dailySuggestion(big, many, "2026-12-03")).toEqual({ kind: "subchapters", numbers: ["2.1", "3.1", "4.1"] });
+    expect(dailySuggestion(big, many, [], "2026-12-03")).toEqual({ kind: "subchapters", numbers: ["2.1", "3.1", "4.1"], chapterReviews: [] });
   });
 
   it("foreslår ingenting på en fleksibel dag i rute", () => {
     // Lør 28.11: d = 2, planlagt 3, 3 gjennomført.
     const done = { "1.1": before, "1.2": "2026-11-27T17:00:00Z", "1.3": "2026-11-27T18:00:00Z" };
-    expect(dailySuggestion(plan, subs(done), "2026-11-28")).toEqual({ kind: "flexibleDay" });
+    expect(dailySuggestion(plan, subs(done), [], "2026-11-28")).toEqual({ kind: "flexibleDay" });
   });
 
   it("foreslår delkapitler på en fleksibel dag ved etterslep", () => {
     // Lør 5.12: d = 7, planlagt 7, 2 gjennomført.
-    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": before }), "2026-12-05")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": before }), [], "2026-12-05")).toEqual({
       kind: "subchapters",
       numbers: ["1.3", "1.4"],
+      chapterReviews: [],
     });
   });
 
   it("hopper over delkapitler som ikke er klare", () => {
-    expect(dailySuggestion(plan, subs({ "1.1": before }, { "1.2": { ready: false } }), "2026-11-26")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before }, { "1.2": { ready: false } }), [], "2026-11-26")).toEqual({
       kind: "subchapters",
       numbers: ["1.3"],
+      chapterReviews: [],
     });
   });
 
   it("foreslår repetisjon, eldst først, når ingen ikke-gjennomførte er klare", () => {
     const notReady = Object.fromEntries(["1.4", "1.5", "1.6", "1.7", "1.8", "1.9"].map((n) => [n, { ready: false }]));
     const done = { "1.1": "2026-11-21T10:00:00Z", "1.2": "2026-11-22T10:00:00Z", "1.3": "2026-11-20T10:00:00Z" };
-    expect(dailySuggestion(plan, subs(done, notReady), "2026-11-26")).toEqual({ kind: "review", numbers: ["1.3"] });
+    expect(dailySuggestion(plan, subs(done, notReady), [], "2026-11-26")).toEqual({ kind: "review", numbers: ["1.3"], chapterReviews: [] });
     // Bak gir k = 2.
-    expect(dailySuggestion({ ...plan, g0: 3, r0: 6 }, subs(done, notReady), "2026-12-03")).toEqual({
+    expect(dailySuggestion({ ...plan, g0: 3, r0: 6 }, subs(done, notReady), [], "2026-12-03")).toEqual({
       kind: "review",
       numbers: ["1.3", "1.1"],
+      chapterReviews: [],
     });
   });
 
   it("sier fra når ingenting er klart", () => {
     const none = Object.fromEntries(subs({}).map((s) => [s.number, { ready: false }]));
-    expect(dailySuggestion(plan, subs({ "1.1": before }, none), "2026-11-26")).toEqual({ kind: "nothingReady" });
+    expect(dailySuggestion(plan, subs({ "1.1": before }, none), [], "2026-11-26")).toEqual({ kind: "nothingReady" });
   });
 
   it("endres ikke når et delkapittel fullføres i løpet av dagen", () => {
     // 1.2 gjennomført kl. 14 i Oslo samme dag.
     const done = { "1.1": before, "1.2": "2026-11-26T13:00:00Z" };
-    expect(dailySuggestion(plan, subs(done), "2026-11-26")).toEqual({ kind: "subchapters", numbers: ["1.2"] });
+    expect(dailySuggestion(plan, subs(done), [], "2026-11-26")).toEqual({ kind: "subchapters", numbers: ["1.2"], chapterReviews: [] });
   });
 
   it("teller avkrysningen fra rett før midnatt i Oslo neste dag", () => {
     // 23:59 i Oslo 26.11 er 22:59 UTC. Fre 27.11: d = 1, planlagt 2, 2 gjennomført.
-    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": "2026-11-26T22:59:00Z" }), "2026-11-27")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": "2026-11-26T22:59:00Z" }), [], "2026-11-27")).toEqual({
       kind: "subchapters",
       numbers: ["1.3"],
+      chapterReviews: [],
     });
     // 00:00 i Oslo 27.11 er samme dag og teller ikke.
-    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": "2026-11-26T23:00:00Z" }), "2026-11-27")).toEqual({
+    expect(dailySuggestion(plan, subs({ "1.1": before, "1.2": "2026-11-26T23:00:00Z" }), [], "2026-11-27")).toEqual({
       kind: "subchapters",
       numbers: ["1.2", "1.3"],
+      chapterReviews: [],
     });
   });
 
   it("er fullført etter eksamensdatoen, men ikke på den", () => {
     const done = { "1.1": before, "1.2": before };
-    expect(dailySuggestion(plan, subs(done), "2026-12-11")).toEqual({ kind: "finished" });
-    expect(dailySuggestion(plan, subs(done), "2026-12-10")).toMatchObject({ kind: "subchapters" });
+    expect(dailySuggestion(plan, subs(done), [], "2026-12-11")).toEqual({ kind: "finished" });
+    expect(dailySuggestion(plan, subs(done), [], "2026-12-10")).toMatchObject({ kind: "subchapters" });
   });
 
   it("gir vanlig antall ved forsprang på en studiedag", () => {
     // Man 30.11: d = 2, planlagt 3, 5 gjennomført.
     const done = Object.fromEntries(["1.1", "1.2", "1.3", "1.4", "1.5"].map((n) => [n, before]));
-    expect(dailySuggestion(plan, subs(done), "2026-11-30")).toEqual({ kind: "subchapters", numbers: ["1.6"] });
+    expect(dailySuggestion(plan, subs(done), [], "2026-11-30")).toEqual({ kind: "subchapters", numbers: ["1.6"], chapterReviews: [] });
   });
 
   it("regner ikke delkapitler uten notater som etterslep", () => {
     // 1.1–1.4 gjennomført, 1.5–1.9 uten notater: N = 4, så eieren er i rute selv om planlagt er 5.
     const done = Object.fromEntries(["1.1", "1.2", "1.3", "1.4"].map((n, i) => [n, `2026-11-2${i}T10:00:00Z`]));
     const noNotes = Object.fromEntries(["1.5", "1.6", "1.7", "1.8", "1.9"].map((n) => [n, { ready: false, hasNotes: false }]));
-    expect(dailySuggestion(plan, subs(done, noNotes), "2026-12-03")).toEqual({ kind: "review", numbers: ["1.1"] });
-    expect(dailySuggestion(plan, subs(done, noNotes), "2026-12-05")).toEqual({ kind: "flexibleDay" });
+    expect(dailySuggestion(plan, subs(done, noNotes), [], "2026-12-03")).toEqual({ kind: "review", numbers: ["1.1"], chapterReviews: [] });
+    expect(dailySuggestion(plan, subs(done, noNotes), [], "2026-12-05")).toEqual({ kind: "flexibleDay" });
+  });
+});
+
+describe("gjennomgangsspørsmål i dagens forslag", () => {
+  // Samme plan som over: planstart tor 26.11.2026, eksamen tor 10.12, ⌈R₀ / D⌉ = 1.
+  const plan = { planStart: "2026-11-26", examDate: "2026-12-10", g0: 1, r0: 8, d: 10 };
+  const before = "2026-11-20T10:00:00Z";
+  const subs = (done: string[], ready = true) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const number = `2.${i + 1}`;
+      return { number, ready, hasNotes: true, completedAt: done.includes(number) ? before : null };
+    });
+  const review = (chapter: number, unanswered: number, change: Partial<ReviewCandidate> = {}): ReviewCandidate => ({
+    chapter,
+    open: true,
+    unanswered,
+    answeredToday: 0,
+    finishedToday: false,
+    ...change,
+  });
+
+  it("gir 10 ved 0–1 delkapitler, 5 ved 2 og ingen ved 3", () => {
+    expect([0, 1, 2, 3].map(reviewQuestionCount)).toEqual([10, 10, 5, 0]);
+  });
+
+  it("tar 10 fra kapittelet etter ett delkapittel", () => {
+    expect(dailySuggestion(plan, subs(["2.1"]), [review(1, 29)], "2026-11-26")).toEqual({
+      kind: "subchapters",
+      numbers: ["2.2"],
+      chapterReviews: [{ chapter: 1, count: 10 }],
+    });
+  });
+
+  it("tar 5 etter to delkapitler ved etterslep", () => {
+    expect(dailySuggestion(plan, subs(["2.1", "2.2"]), [review(1, 29)], "2026-12-03")).toEqual({
+      kind: "subchapters",
+      numbers: ["2.3", "2.4"],
+      chapterReviews: [{ chapter: 1, count: 5 }],
+    });
+  });
+
+  it("tar ingen etter tre delkapitler", () => {
+    const big = { ...plan, r0: 25 };
+    const many = Array.from({ length: 26 }, (_, i) => ({
+      number: `${i + 2}.1`,
+      ready: true,
+      hasNotes: true,
+      completedAt: i === 0 ? before : null,
+    }));
+    expect(dailySuggestion(big, many, [review(1, 29)], "2026-12-03")).toEqual({
+      kind: "subchapters",
+      numbers: ["3.1", "4.1", "5.1"],
+      chapterReviews: [],
+    });
+  });
+
+  it("foreslår bare 10 gjennomgangsspørsmål når ingen delkapitler er klare", () => {
+    expect(dailySuggestion(plan, subs(["2.1"], false), [review(1, 29)], "2026-11-26")).toEqual({
+      kind: "chapterReviews",
+      chapterReviews: [{ chapter: 1, count: 10 }],
+    });
+  });
+
+  it("tar gjennomgangsspørsmål også etter repetisjon", () => {
+    const repeat = subs(["2.1"]).map((s) => (s.number === "2.1" ? s : { ...s, ready: false }));
+    expect(dailySuggestion(plan, repeat, [review(1, 29)], "2026-11-26")).toEqual({
+      kind: "review",
+      numbers: ["2.1"],
+      chapterReviews: [{ chapter: 1, count: 10 }],
+    });
+  });
+
+  it("fordeler på flere klare gjennomganger i kapittelrekkefølge", () => {
+    const reviews = [review(3, 12), review(2, 5, { open: false }), review(1, 4)];
+    expect(dailySuggestion(plan, subs(["2.1"]), reviews, "2026-11-26")).toEqual({
+      kind: "subchapters",
+      numbers: ["2.2"],
+      chapterReviews: [
+        { chapter: 1, count: 4 },
+        { chapter: 3, count: 6 },
+      ],
+    });
+    expect(chapterReviewParts(2, [review(1, 4), review(3, 12)])).toEqual([
+      { chapter: 1, count: 4 },
+      { chapter: 3, count: 1 },
+    ]);
+    expect(chapterReviewParts(1, [review(1, 10), review(3, 12)])).toEqual([{ chapter: 1, count: 10 }]);
+  });
+
+  it("tar ikke med gjennomganger som ikke er åpne, eller som ikke har ubesvarte", () => {
+    expect(chapterReviewParts(1, [review(1, 29, { open: false }), review(2, 0)])).toEqual([]);
+    expect(dailySuggestion(plan, subs(["2.1"], false), [review(1, 29, { open: false })], "2026-11-26")).toEqual({
+      kind: "nothingReady",
+    });
+  });
+
+  it("tar ingen på en fleksibel dag i rute, og ingen etter eksamensdatoen", () => {
+    // Lør 28.11: d = 2, planlagt 3, 3 gjennomført.
+    expect(dailySuggestion(plan, subs(["2.1", "2.2", "2.3"]), [review(1, 29)], "2026-11-28")).toEqual({
+      kind: "flexibleDay",
+    });
+    expect(dailySuggestion(plan, subs(["2.1"], false), [review(1, 29)], "2026-12-11")).toEqual({ kind: "finished" });
+  });
+
+  it("endrer ikke det som er igjen av økta", () => {
+    const suggestion = dailySuggestion(plan, subs(["2.1"], false), [review(1, 29)], "2026-11-26");
+    expect(suggestionLeft(suggestion, subs(["2.1"], false))).toBe(0);
+  });
+
+  it("regner delen som gjort når så mange er besvart i dag, eller gjennomgangen ble satt ferdig i dag", () => {
+    const part = { chapter: 1, count: 10 };
+    expect(chapterReviewPartDone(part, review(1, 29, { answeredToday: 9 }))).toBe(false);
+    expect(chapterReviewPartDone(part, review(1, 29, { answeredToday: 10 }))).toBe(true);
+    expect(chapterReviewPartDone(part, review(1, 29, { answeredToday: 3, finishedToday: true }))).toBe(true);
+    expect(chapterReviewPartDone(part, undefined)).toBe(false);
   });
 });

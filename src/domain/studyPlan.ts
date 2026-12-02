@@ -235,27 +235,92 @@ export type SuggestionCandidate = {
 };
 
 /**
+ * Kapittelgjennomgangen i et kapittel slik dagens forslag trenger den (FR-10 del 2, FR-28). Alt
+ * unntatt `answeredToday` og `finishedToday` gjelder ved starten av dagen i Oslo (AD-15).
+ */
+export type ReviewCandidate = {
+  /** Kapittelnummeret. */
+  chapter: number;
+  /**
+   * Klar og ikke fullført ved dagens start: alle aktive delkapitler var krysset av før i dag,
+   * kapittelet har aktive gjennomgangsspørsmål, og ingen gjennomgang ble satt ferdig før i dag.
+   */
+  open: boolean;
+  /** Aktive spørsmål minus dem som var besvart før i dag i gjennomgangen som var i gang. */
+  unanswered: number;
+  /** Svar på aktive spørsmål i kapittelet i dag. */
+  answeredToday: number;
+  /** En gjennomgang i kapittelet ble satt ferdig i dag. */
+  finishedToday: boolean;
+};
+
+/** Gjennomgangsspørsmål fra ett kapittel i dagens forslag. */
+export type ChapterReviewPart = { chapter: number; count: number };
+
+/**
  * Dagens forslag. `subchapters` gjelder (delkapitler i kveld) og `review` (ny quiz på gjennomførte)
- * har numrene i rekkefølgen de skal tas. Senere epics kan legge til flere slags.
+ * har numrene i rekkefølgen de skal tas, og deretter gjennomgangsspørsmålene i `chapterReviews`.
+ * `chapterReviews` alene er bare gjennomgangsspørsmål, når ingen delkapitler er klare.
  */
 export type DailySuggestion =
-  | { kind: "subchapters"; numbers: string[] }
-  | { kind: "review"; numbers: string[] }
+  | { kind: "subchapters"; numbers: string[]; chapterReviews: ChapterReviewPart[] }
+  | { kind: "review"; numbers: string[]; chapterReviews: ChapterReviewPart[] }
+  | { kind: "chapterReviews"; chapterReviews: ChapterReviewPart[] }
   | { kind: "flexibleDay" }
   | { kind: "nothingReady" }
   /** Eksamensdatoen er passert. */
   | { kind: "finished" };
+
+/** Gjennomgangsspørsmål i dagens forslag ut fra antallet delkapitler i det: 10 ved 0–1, 5 ved 2, ellers 0. */
+export function reviewQuestionCount(subchapters: number): number {
+  if (subchapters <= 1) return 10;
+  if (subchapters === 2) return 5;
+  return 0;
+}
+
+/**
+ * Fordeler `reviewQuestionCount(subchapters)` gjennomgangsspørsmål på de åpne gjennomgangene i
+ * kapittelrekkefølge: første kapittel får så mange det har ubesvart, høyst det som er igjen, og
+ * resten går til neste. Kapitler som ikke får noen, er ikke med.
+ */
+export function chapterReviewParts(subchapters: number, reviews: readonly ReviewCandidate[]): ChapterReviewPart[] {
+  let left = reviewQuestionCount(subchapters);
+  const parts: ChapterReviewPart[] = [];
+  for (const r of [...reviews].sort((a, b) => a.chapter - b.chapter)) {
+    if (left === 0) break;
+    if (!r.open || r.unanswered <= 0) continue;
+    const count = Math.min(left, r.unanswered);
+    parts.push({ chapter: r.chapter, count });
+    left -= count;
+  }
+  return parts;
+}
+
+/**
+ * Om dagens del for kapittelet er gjort: eieren har svart på så mange spørsmål i kapittelet i dag,
+ * eller en gjennomgang i kapittelet ble satt ferdig i dag.
+ */
+export function chapterReviewPartDone(
+  part: ChapterReviewPart,
+  review: Pick<ReviewCandidate, "answeredToday" | "finishedToday"> | undefined,
+): boolean {
+  return review !== undefined && (review.finishedToday || review.answeredToday >= part.count);
+}
 
 /**
  * Dagens forslag (FR-10 del 2, AD-15), regnet ut fra tilstanden ved starten av dagen i Oslo: bare
  * avkrysninger fra før `today` teller, så forslaget ligger fast til midnatt. `subchapters` er i
  * nummerrekkefølge. Antallet er `dailySuggestionSize`. På en fleksibel dag foreslås noe bare ved
  * etterslep. Er ingen ikke-gjennomførte delkapitler klare, foreslås repetisjon av de klare som ble
- * gjennomført for lengst siden. Etter eksamensdatoen er planen fullført, og ingenting foreslås.
+ * gjennomført for lengst siden. Etter delkapitlene kommer gjennomgangsspørsmål fra klare
+ * kapittelgjennomganger (`chapterReviewParts`, med antallet delkapitler i forslaget). Er ingen
+ * delkapitler klare, foreslås bare gjennomgangsspørsmål. Gjennomgangsspørsmålene endrer ikke plan
+ * eller etterslep. Etter eksamensdatoen er planen fullført, og ingenting foreslås.
  */
 export function dailySuggestion(
   plan: PlanInput,
   subchapters: readonly SuggestionCandidate[],
+  reviews: readonly ReviewCandidate[],
   today: string,
 ): DailySuggestion {
   if (planFinished(plan, today)) return { kind: "finished" };
@@ -273,18 +338,26 @@ export function dailySuggestion(
 
   const size = dailySuggestionSize(plan.r0, plan.d, behind);
   const open = subchapters.filter((s) => s.ready && !doneAtStart(s));
-  if (open.length > 0) return { kind: "subchapters", numbers: open.slice(0, size).map((s) => s.number) };
+  if (open.length > 0) {
+    const numbers = open.slice(0, size).map((s) => s.number);
+    return { kind: "subchapters", numbers, chapterReviews: chapterReviewParts(numbers.length, reviews) };
+  }
 
   const review = subchapters
     .filter((s) => s.ready && doneAtStart(s))
     .sort((a, b) => Date.parse(a.completedAt!) - Date.parse(b.completedAt!));
-  if (review.length > 0) return { kind: "review", numbers: review.slice(0, size).map((s) => s.number) };
-  return { kind: "nothingReady" };
+  if (review.length > 0) {
+    const numbers = review.slice(0, size).map((s) => s.number);
+    return { kind: "review", numbers, chapterReviews: chapterReviewParts(numbers.length, reviews) };
+  }
+  const chapterReviews = chapterReviewParts(0, reviews);
+  return chapterReviews.length > 0 ? { kind: "chapterReviews", chapterReviews } : { kind: "nothingReady" };
 }
 
 /**
  * Det som er igjen av dagens forslag: de foreslåtte delkapitlene (`kind: "subchapters"`) som ikke er
- * gjennomført nå. 0 ved repetisjon, fleksibel dag, ingenting klart og når planen er fullført.
+ * gjennomført nå. 0 ved repetisjon, bare gjennomgangsspørsmål, fleksibel dag, ingenting klart og når
+ * planen er fullført. Gjennomgangsspørsmål teller ikke.
  * Delkapitler utenfor forslaget teller ikke.
  */
 export function suggestionLeft(suggestion: DailySuggestion, subchapters: readonly SuggestionCandidate[]): number {

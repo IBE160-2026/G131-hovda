@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listChapterOverview, type ChapterOverview } from "@/application/chapterOverview";
-import type { ReadResult } from "@/application/dataSource";
+import type { DataSource, ReadResult, StudyPlan } from "@/application/dataSource";
 import { getClock, getDataSourceForRender } from "@/composition/server";
+import { osloDate } from "@/domain/studyPlan";
 import { ChapterList } from "../../_screens/ChapterList";
 import { CourseHeader } from "../../_screens/CourseHeader";
 import { CourseSection } from "../../_screens/CourseSection";
 import { DailySuggestion } from "../../_screens/DailySuggestion";
 import { Progress } from "../../_screens/Progress";
+import { todaysSuggestion } from "../../_screens/todaysSuggestion";
 import { UnavailableMessage } from "../../_screens/UnavailableMessage";
 import { OwnerOnly } from "../OwnerOnly";
 import { chapterReviewReadyText, continueChapterReviewLabel, startChapterReviewLabel } from "../emner/formState";
@@ -79,6 +81,33 @@ function ReadyReviews({
   );
 }
 
+/**
+ * Numrene på delkapitlene i dagens repetisjon med en quiz fullført i dag (Oslo), så de merkes
+ * «gjennomført» og «Start økta» går videre. Tomt når forslaget ikke er repetisjon, og når
+ * quizene ikke kan leses (da regnes repetisjonen som ikke gjort).
+ */
+async function repeatedSubchaptersToday(
+  data: DataSource,
+  chapters: ReadResult<ChapterOverview[]>,
+  plan: StudyPlan | null,
+  today: string,
+): Promise<string[]> {
+  if (!plan || chapters.status !== "ok") return [];
+  const suggestion = todaysSuggestion(plan, chapters.value, today);
+  if (suggestion.kind !== "review") return [];
+  const subchapters = chapters.value.flatMap((c) => c.subchapters);
+  const done = await Promise.all(
+    suggestion.numbers.map(async (number) => {
+      const sub = subchapters.find((s) => s.number === number);
+      if (!sub) return false;
+      const quizzes = await data.listQuizzes(sub.id);
+      if (quizzes.status !== "ok") return false;
+      return quizzes.value.some((q) => q.finishedAt !== null && osloDate(q.finishedAt) === today);
+    }),
+  );
+  return suggestion.numbers.filter((_, i) => done[i]);
+}
+
 export async function ActiveCourse() {
   const data = await getDataSourceForRender();
   if (!data) return null;
@@ -126,6 +155,7 @@ export async function ActiveCourse() {
   // Kan planen ikke leses, vises emnet uten eksamensdato og uten foran/bak.
   const studyPlan = plan.status === "ok" ? plan.value : null;
   const today = getClock().today();
+  const repeatedToday = await repeatedSubchaptersToday(data, chapters, studyPlan, today);
   return (
     <>
       <DailySuggestion
@@ -133,6 +163,8 @@ export async function ActiveCourse() {
         plan={studyPlan}
         today={today}
         subchapterHref={subchapterHref(course.id)}
+        reviewHref={reviewHref(course.id)}
+        repeatedToday={repeatedToday}
       />
       <ReadyReviews chapters={chapters} href={reviewHref(course.id)} />
       <Progress chapters={chapters} plan={studyPlan} today={today} />

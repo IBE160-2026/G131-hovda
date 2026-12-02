@@ -147,6 +147,33 @@ Notat
     expect(finished.status === "ok" && finished.value[0].review).toEqual({ open: true, inProgress: false, finished: true });
   });
 
+  it("gir tidspunktene for gjennomgangene, med svar bare på aktive spørsmål", async () => {
+    const { data, courseId } = await setup();
+    await importChapter(data, kapittel1, target);
+    const empty = await listChapterOverview(data, courseId);
+    expect(empty.status === "ok" && empty.value[0].reviewHistory).toEqual([]);
+    for (const s of data.chapters[0].subchapters) {
+      data.completions.push({ subchapterId: s.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    }
+    const created = await data.createChapterReview(data.chapters[0].id);
+    if (created.status !== "ok") throw new Error("ikke laget");
+    const { id: reviewId, sessionId } = created.value;
+    const [q1, q2] = data.reviewQuestions.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
+    await data.saveWrittenAnswer({ reviewId, sessionId, questionId: q1.id, text: "Svar" });
+    await data.saveWrittenAnswer({ reviewId, sessionId, questionId: q2.id, text: "Svar" });
+    // Spørsmål 2 trekkes tilbake, så svaret på det er ikke med.
+    q2.status = "trukket";
+    await data.finishChapterReview(reviewId);
+    const overview = await listChapterOverview(data, courseId);
+    if (overview.status !== "ok") throw new Error("utilgjengelig");
+    const [review] = data.chapterReviews;
+    const answer = data.writtenAnswers.find((a) => a.questionId === q1.id)!;
+    expect(overview.value[0].reviewHistory).toEqual([
+      { createdAt: review.createdAt, finishedAt: review.finishedAt, answeredAt: [answer.answeredAt] },
+    ]);
+    expect(review.finishedAt).not.toBeNull();
+  });
+
   it("viser ingen åpen gjennomgang uten gjennomgangsspørsmål, og gir «unavailable» når gjennomgangene ikke kan leses", async () => {
     const { data, courseId } = await smallChapter();
     for (const s of data.chapters[0].subchapters) {

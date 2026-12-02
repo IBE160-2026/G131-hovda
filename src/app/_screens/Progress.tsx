@@ -57,7 +57,7 @@ export function Progress({
           today={today}
           completed={completed}
           reachable={subchapters.filter((s) => s.completed || hasNotes(s.noteText)).length}
-          tonight={suggestionLeft(todaysSuggestion(plan, subchapters, today), suggestionCandidates(subchapters))}
+          tonight={suggestionLeft(todaysSuggestion(plan, chapters.value, today), suggestionCandidates(subchapters))}
         />
       )}
     </section>
