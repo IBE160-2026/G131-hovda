@@ -306,6 +306,12 @@ export type WriteResult<T = void> =
   | Unavailable;
 
 export interface DataSource {
+  /**
+   * Demoen (4.6): kapittelgjennomgangen er åpen for hvert kapittel med aktive spørsmål, uten
+   * avkrysning. Bare demo-adapteren setter den. Uten den gjelder regelen i domenet
+   * (`isChapterReviewOpen`), og appen er uendret.
+   */
+  readonly reviewAlwaysOpen?: boolean;
   /** Eierens emner, sortert på kode. */
   listCourses(): Promise<ReadResult<Course[]>>;
   /** `null` når emnet ikke finnes eller ikke er eierens. */

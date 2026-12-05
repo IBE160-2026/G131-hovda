@@ -15,6 +15,7 @@ import { textLink } from "../../../(innlogget)/emner/styles";
 import { Loading } from "../../Loading";
 import { demoCourseNotFoundMessage } from "../../messages";
 import { useDemoResult } from "../../useDemoResult";
+import { demoReviewPath } from "./kapitler/[nummer]/gjennomgang/DemoChapterReview";
 
 export type DemoCourseResult =
   | {
@@ -41,7 +42,7 @@ export async function loadDemoCourse(data: DataSource, id: string, today: string
 
 /**
  * Emnekortet i demoen: dagens forslag, framdrift med foran/bak, eksamensform, eksamensdato,
- * læringsutbytte og kapittellisten med status (FR-26 del 2).
+ * læringsutbytte og kapittellisten med status og kapittelgjennomgangen (FR-26 del 2, 4.6).
  */
 export function DemoCourse({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -71,6 +72,7 @@ export function DemoCourseView({ id, result }: { id: string; result: DemoCourseR
   }
   const subchapterHref = (number: string) =>
     `/demo/emner/${encodeURIComponent(id)}/delkapitler/${encodeURIComponent(number)}`;
+  const reviewHref = (chapter: number) => demoReviewPath(id, String(chapter));
   return (
     <CourseSection>
       <DailySuggestion
@@ -78,10 +80,11 @@ export function DemoCourseView({ id, result }: { id: string; result: DemoCourseR
         plan={result.plan}
         today={result.today}
         subchapterHref={subchapterHref}
+        reviewHref={reviewHref}
       />
       <Progress chapters={result.chapters} plan={result.plan} today={result.today} />
       <CourseHeader course={result.course} examDate={result.plan?.examDate} />
-      <ChapterList chapters={result.chapters} subchapterHref={subchapterHref} />
+      <ChapterList chapters={result.chapters} subchapterHref={subchapterHref} reviewHref={reviewHref} />
     </CourseSection>
   );
 }

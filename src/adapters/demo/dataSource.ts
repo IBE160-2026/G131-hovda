@@ -1,11 +1,15 @@
 // Datakilden i demoen (FR-26, AD-3, NFR-5). Leser den frosne demofila i nettleseren. Fila valideres
 // med samme skjema som eksporten bruker. Er den ugyldig, gir alle lesinger og skrivinger `unavailable`.
 //
-// Quizene, elementene og avkrysningene i besøket (2.3) ligger i minnet og speiles etter hver skriving
-// til lageret komposisjonsroten gir (`sessionStorage` i nettleseren), under én nøkkel. Reglene er de
-// samme som i `MemoryDataSource`. Ugyldig, utdatert eller ulesbar tilstand, eller ID-er som ikke finnes
-// i demofila, gir en ny, tom tilstand. Kaster lageret, fortsetter demoen bare i minnet. Emner,
-// kapitler, sammendrag, banker og feilrapporter lagres aldri.
+// Quizene, elementene og avkrysningene i besøket (2.3), og kapittelgjennomgangene med svar, overhopp
+// og selvvurderinger (4.6), ligger i minnet og speiles etter hver skriving til lageret
+// komposisjonsroten gir (`sessionStorage` i nettleseren), under én nøkkel. Reglene er de samme som i
+// `MemoryDataSource`. Ugyldig, utdatert eller ulesbar tilstand, eller ID-er som ikke finnes i
+// demofila, gir en ny, tom tilstand. Kaster lageret, fortsetter demoen bare i minnet. Emner, kapitler,
+// sammendrag, banker, gjennomgangsspørsmål, modellsvar og feilrapporter lagres aldri.
+//
+// Gjennomgangsspørsmålene og modellsvarene kommer fra fila. I demoen er gjennomgangen åpen for hvert
+// kapittel med spørsmål, uten avkrysning (`reviewAlwaysOpen`). Regelen i appen er uendret.
 //
 // Fila har ingen notater eller hasher. Hvert delkapittel får derfor en fast plassholdertekst som
 // notat, og sammendraget og banken får hashen av den, så de uendrede brukstilfellene gir «klart».
@@ -14,15 +18,19 @@
 // avkrysninger før planstart, så G₀ er 0. Tidspunktene i besøket ligger på demo-dagen.
 import type {
   Chapter,
+  ChapterReview,
   Course,
   DataSource,
+  ModelAnswer,
   NewQuiz,
+  NewWrittenAnswer,
   QuestionBankVersion,
   Quiz,
   QuizItem,
   QuizQuestion,
   QuizResultInput,
   ReadResult,
+  ReviewQuestion,
   StudyPlan,
   SubchapterCompletion,
   SubchapterQuestionBanks,
@@ -30,15 +38,18 @@ import type {
   SummaryVersion,
   Unavailable,
   WriteResult,
+  WrittenAnswer,
 } from "@/application/dataSource";
 import {
   DEMO_PLAN,
   validateDemoData,
   type DemoData,
   type DemoQuestion,
+  type DemoReviewQuestion,
   type DemoSubchapter,
 } from "@/application/demoData";
 import { subchapterInputHash } from "@/application/summaryHash";
+import { SELF_ASSESSMENTS, type SelfAssessment } from "@/domain/modelAnswer";
 import { planSnapshot } from "@/domain/studyPlan";
 
 /** Lageret tilstanden speiles til. `sessionStorage` i nettleseren. */
@@ -50,17 +61,43 @@ export const DEMO_STATE_KEY = "studievenn-demo";
 type StoredQuiz = Omit<Quiz, "items">;
 type StoredQuizItem = Omit<QuizItem, "question" | "questionRetired"> & { quizId: string; questionId: string };
 
+type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
+
+type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
+
+/** Versjonen av tilstanden. Økt i 4.6, så en tilstand fra før gir en ny, tom tilstand. */
+const STATE_VERSION = 2;
+
 /** Det den besøkende har gjort i besøket. `tick` gir tidspunktene, `nextId` ID-ene. */
 type DemoState = {
-  version: 1;
+  version: typeof STATE_VERSION;
   tick: number;
   nextId: number;
   quizzes: StoredQuiz[];
   items: StoredQuizItem[];
   completions: SubchapterCompletion[];
+  reviews: StoredChapterReview[];
+  answers: WrittenAnswer[];
+  skips: StoredReviewSkip[];
 };
 
-const emptyState = (): DemoState => ({ version: 1, tick: 0, nextId: 1, quizzes: [], items: [], completions: [] });
+const emptyState = (): DemoState => ({
+  version: STATE_VERSION,
+  tick: 0,
+  nextId: 1,
+  quizzes: [],
+  items: [],
+  completions: [],
+  reviews: [],
+  answers: [],
+  skips: [],
+});
+
+/** ID-en kapittelet får i demoen. */
+const chapterId = (number: number) => `demo-kapittel-${number}`;
+
+/** ID-en modellsvaret til spørsmålet får i demoen. */
+const modelAnswerId = (questionId: string) => `${questionId}-modellsvar`;
 
 /** Midnatt UTC for demo-dagen `today`. I Oslo er det samme dato, kl. 01 på normaltid. */
 const startOfDay = (today: string) => `${today}T00:00:00.000Z`;
@@ -73,18 +110,25 @@ const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
 /**
  * Tilstanden i `raw`, eller `null` når den er ugyldig, har en annen versjon eller viser til ID-er
- * som ikke finnes i demofila. `subchapters` er delkapitlene i fila, `startMs` starten av demo-dagen.
+ * som ikke finnes i demofila. `subchapters` er delkapitlene i fila, `reviewChapters` kapittel-ID-ene
+ * med gjennomgangsspørsmålene, og `startMs` starten av demo-dagen.
  */
-function parseState(raw: string, subchapters: ReadonlyMap<string, DemoSubchapter>, startMs: number): DemoState | null {
+function parseState(
+  raw: string,
+  subchapters: ReadonlyMap<string, DemoSubchapter>,
+  reviewChapters: ReadonlyMap<string, readonly DemoReviewQuestion[]>,
+  startMs: number,
+): DemoState | null {
   let value: unknown;
   try {
     value = JSON.parse(raw);
   } catch {
     return null;
   }
-  if (!isObject(value) || value.version !== 1 || !isNat(value.tick) || !isNat(value.nextId)) return null;
-  const { quizzes, items, completions } = value;
+  if (!isObject(value) || value.version !== STATE_VERSION || !isNat(value.tick) || !isNat(value.nextId)) return null;
+  const { quizzes, items, completions, reviews, answers, skips } = value;
   if (!Array.isArray(quizzes) || !Array.isArray(items) || !Array.isArray(completions)) return null;
+  if (!Array.isArray(reviews) || !Array.isArray(answers) || !Array.isArray(skips)) return null;
 
   const quizSubchapter = new Map<string, string>();
   for (const q of quizzes as unknown[]) {
@@ -149,22 +193,93 @@ function parseState(raw: string, subchapters: ReadonlyMap<string, DemoSubchapter
     completed.add(c.subchapterId);
   }
 
+  const reviewById = new Map<string, StoredChapterReview>();
+  const sessionIds = new Set((quizzes as StoredQuiz[]).map((q) => q.sessionId));
+  for (const r of reviews as unknown[]) {
+    if (
+      !isObject(r) ||
+      !isString(r.id) ||
+      reviewById.has(r.id) ||
+      !isString(r.sessionId) ||
+      sessionIds.has(r.sessionId) ||
+      !isString(r.chapterId) ||
+      !reviewChapters.has(r.chapterId) ||
+      (r.status !== "pågår" && r.status !== "ferdig") ||
+      !isString(r.createdAt) ||
+      !isNullable(r.finishedAt, isString) ||
+      (r.status === "ferdig") !== (r.finishedAt !== null)
+    ) {
+      return null;
+    }
+    sessionIds.add(r.sessionId);
+    reviewById.set(r.id, r as StoredChapterReview);
+  }
+  const runningReviews = (reviews as StoredChapterReview[]).filter((r) => r.status === "pågår").map((r) => r.chapterId);
+  if (new Set(runningReviews).size !== runningReviews.length) return null;
+
+  /** Gjennomgangen, når spørsmålet hører til kapittelet i den. */
+  const reviewFor = (reviewId: unknown, questionId: unknown) => {
+    const review = isString(reviewId) ? reviewById.get(reviewId) : undefined;
+    return review && reviewChapters.get(review.chapterId)!.some((q) => q.id === questionId) ? review : undefined;
+  };
+  const answerIds = new Set<string>();
+  const answered = new Set<string>();
+  for (const a of answers as unknown[]) {
+    if (
+      !isObject(a) ||
+      !isString(a.id) ||
+      answerIds.has(a.id) ||
+      !isString(a.questionId) ||
+      !isString(a.reviewId) ||
+      !isString(a.sessionId) ||
+      reviewFor(a.reviewId, a.questionId)?.sessionId !== a.sessionId ||
+      answered.has(`${a.reviewId} ${a.questionId}`) ||
+      !isString(a.text) ||
+      a.text.trim() === "" ||
+      !isString(a.answeredAt) ||
+      !(a.selfAssessment === null || SELF_ASSESSMENTS.includes(a.selfAssessment as SelfAssessment)) ||
+      (a.selfAssessment === null ? a.modelAnswerId !== null : a.modelAnswerId !== modelAnswerId(a.questionId))
+    ) {
+      return null;
+    }
+    answerIds.add(a.id);
+    answered.add(`${a.reviewId} ${a.questionId}`);
+  }
+  const skipped = new Set<string>();
+  for (const k of skips as unknown[]) {
+    if (
+      !isObject(k) ||
+      !reviewFor(k.reviewId, k.questionId) ||
+      !isString(k.skippedAt) ||
+      skipped.has(`${k.reviewId} ${k.questionId}`)
+    ) {
+      return null;
+    }
+    skipped.add(`${k.reviewId} ${k.questionId}`);
+  }
+
   // Telleren må gå forbi alle lagrede tidspunkter, så neste skriving blir nyest.
   const stamps = [
     ...(quizzes as StoredQuiz[]).flatMap((q) => [q.createdAt, q.finishedAt]),
     ...(items as StoredQuizItem[]).flatMap((i) => [i.createdAt, i.answeredAt]),
     ...(completions as SubchapterCompletion[]).map((c) => c.completedAt),
+    ...(reviews as StoredChapterReview[]).flatMap((r) => [r.createdAt, r.finishedAt]),
+    ...(answers as WrittenAnswer[]).map((a) => a.answeredAt),
+    ...(skips as StoredReviewSkip[]).map((k) => k.skippedAt),
   ].flatMap((s) => (s === null ? [] : [Date.parse(s)]));
   if (stamps.some((ms) => Number.isNaN(ms))) return null;
   const tick = Math.max(value.tick, ...stamps.map((ms) => ms - startMs + 1));
 
   return {
-    version: 1,
+    version: STATE_VERSION,
     tick,
     nextId: value.nextId,
     quizzes: quizzes as StoredQuiz[],
     items: items as StoredQuizItem[],
     completions: completions as SubchapterCompletion[],
+    reviews: reviews as StoredChapterReview[],
+    answers: answers as WrittenAnswer[],
+    skips: skips as StoredReviewSkip[],
   };
 }
 
@@ -184,8 +299,12 @@ function ok<T>(value: T): ReadResult<T> {
 const noGoals = { learningGoals: "", keyConcepts: "" };
 
 export class DemoDataSource implements DataSource {
+  /** I demoen er kapittelgjennomgangen åpen for hvert kapittel med spørsmål, uten avkrysning (4.6). */
+  readonly reviewAlwaysOpen = true;
   private readonly demo: DemoData | null;
   private readonly subchapters = new Map<string, DemoSubchapter>();
+  /** Gjennomgangsspørsmålene per kapittel-ID, i rekkefølge. */
+  private readonly reviewQuestions = new Map<string, readonly DemoReviewQuestion[]>();
   private hash: Promise<string> | null = null;
   private readonly storage: DemoStorage | null;
   /** Lest fra lageret første gang den trengs. */
@@ -202,6 +321,7 @@ export class DemoDataSource implements DataSource {
     this.demo = validation.ok ? validation.value : null;
     for (const chapter of this.demo?.chapters ?? []) {
       for (const sub of chapter.subchapters) this.subchapters.set(sub.id, sub);
+      this.reviewQuestions.set(chapterId(chapter.number), chapter.reviewQuestions);
     }
     this.storage = storage ?? null;
     this.today = this.demo?.plan.today ?? DEMO_PLAN.today;
@@ -218,7 +338,7 @@ export class DemoDataSource implements DataSource {
     } catch {
       raw = null;
     }
-    const parsed = raw === null ? null : parseState(raw, this.subchapters, this.startMs);
+    const parsed = raw === null ? null : parseState(raw, this.subchapters, this.reviewQuestions, this.startMs);
     this.loaded = parsed ?? emptyState();
     return this.loaded;
   }
@@ -241,7 +361,12 @@ export class DemoDataSource implements DataSource {
   /** En ny ID med `prefix` som ikke er brukt. */
   private newId(prefix: string): string {
     const state = this.state();
-    const taken = new Set([...state.quizzes.flatMap((q) => [q.id, q.sessionId]), ...state.items.map((i) => i.id)]);
+    const taken = new Set([
+      ...state.quizzes.flatMap((q) => [q.id, q.sessionId]),
+      ...state.items.map((i) => i.id),
+      ...state.reviews.flatMap((r) => [r.id, r.sessionId]),
+      ...state.answers.map((a) => a.id),
+    ]);
     let id: string;
     do id = `demo-${prefix}${state.nextId++}`;
     while (taken.has(id));
@@ -324,7 +449,7 @@ export class DemoDataSource implements DataSource {
     if (courseId !== this.demo.course.id) return ok([]);
     return ok(
       this.demo.chapters.map((chapter) => ({
-        id: `demo-kapittel-${chapter.number}`,
+        id: chapterId(chapter.number),
         number: chapter.number,
         title: chapter.title,
         ...noGoals,
@@ -430,19 +555,75 @@ export class DemoDataSource implements DataSource {
     return this.demo ? ok([]) : unavailable;
   }
 
-  /** Demofila har ingen gjennomgangsspørsmål ennå (4.6). */
-  async listReviewQuestions() {
-    return this.demo ? ok([]) : unavailable;
+  /** Gjennomgangsspørsmålene i kapittelet fra fila, alle aktive og fra notatfila, på plass 1, 2 og så videre. */
+  async listReviewQuestions(id: string): Promise<ReadResult<ReviewQuestion[]>> {
+    if (!this.demo) return unavailable;
+    return ok(
+      (this.reviewQuestions.get(id) ?? []).map((q, i) => ({
+        id: q.id,
+        chapterId: id,
+        position: i + 1,
+        text: q.text,
+        status: "aktiv",
+        source: "notatfil",
+      })),
+    );
   }
 
-  /** Demoen har ingen kapittelgjennomgang ennå (4.6). */
-  async listChapterReviews() {
-    return this.demo ? ok([]) : unavailable;
+  /** Spørsmålet med ID-en i fila, med kapittel-ID-en. */
+  private reviewQuestion(questionId: string): { chapterId: string; question: DemoReviewQuestion } | undefined {
+    for (const [id, questions] of this.reviewQuestions) {
+      const question = questions.find((q) => q.id === questionId);
+      if (question) return { chapterId: id, question };
+    }
+    return undefined;
   }
 
-  /** Demofila har ingen modellsvar ennå (4.6). */
-  async listModelAnswers() {
-    return this.demo ? ok([]) : unavailable;
+  private toChapterReview(stored: StoredChapterReview): ChapterReview {
+    const state = this.state();
+    return {
+      ...stored,
+      answers: state.answers
+        .filter((a) => a.reviewId === stored.id)
+        .sort((a, b) => a.answeredAt.localeCompare(b.answeredAt))
+        .map((a) => ({ ...a })),
+      skips: state.skips
+        .filter((k) => k.reviewId === stored.id)
+        .map(({ questionId, skippedAt }) => ({ questionId, skippedAt })),
+    };
+  }
+
+  async listChapterReviews(id: string): Promise<ReadResult<ChapterReview[]>> {
+    if (!this.demo) return unavailable;
+    return ok(
+      this.state()
+        .reviews.filter((r) => r.chapterId === id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((r) => this.toChapterReview(r)),
+    );
+  }
+
+  /** Modellsvaret fra fila for hvert spørsmål som har et. Det har tidspunktet versjonene i fila har. */
+  async listModelAnswers(questionIds: string[]): Promise<ReadResult<ModelAnswer[]>> {
+    if (!this.demo) return unavailable;
+    return ok(
+      questionIds.flatMap((questionId) => {
+        const found = this.reviewQuestion(questionId);
+        if (!found) return [];
+        return [
+          {
+            id: modelAnswerId(questionId),
+            questionId,
+            learningOutcomes: [...found.question.learningOutcomes],
+            points: [...found.question.points],
+            inputHash: "",
+            modelId: DEMO_MODEL_ID,
+            promptVersion: DEMO_PROMPT_VERSION,
+            createdAt: this.createdAt,
+          },
+        ];
+      }),
+    );
   }
 
   /**
@@ -545,8 +726,98 @@ export class DemoDataSource implements DataSource {
     return { status: "ok", value: true };
   }
 
+  /** Som `create_chapter_review`: økt og gjennomgang sammen, og én i gang per kapittel. */
+  async createChapterReview(id: string): Promise<WriteResult<ChapterReview>> {
+    if (!this.demo) return unavailable;
+    // Et ukjent kapittel ville brutt fremmednøkkelen i databasen.
+    if (!this.reviewQuestions.has(id)) return unavailable;
+    const state = this.state();
+    if (state.reviews.some((r) => r.chapterId === id && r.status === "pågår")) return { status: "duplicate" };
+    const review: StoredChapterReview = {
+      id: this.newId("r"),
+      sessionId: this.newId("o"),
+      chapterId: id,
+      status: "pågår",
+      createdAt: this.now(),
+      finishedAt: null,
+    };
+    state.reviews.push(review);
+    this.save();
+    return { status: "ok", value: this.toChapterReview(review) };
+  }
+
+  /** Som triggeren på svar og overhopp: bare i en gjennomgang som pågår, og for kapittelets spørsmål. */
+  private reviewAccepts(reviewId: string, questionId: string): StoredChapterReview | null {
+    const review = this.state().reviews.find((r) => r.id === reviewId);
+    if (!review || review.status !== "pågår") return null;
+    return this.reviewQuestion(questionId)?.chapterId === review.chapterId ? review : null;
+  }
+
+  /** Som `insert … on conflict do nothing`: første svar gjelder. */
+  async saveWrittenAnswer({ reviewId, sessionId, questionId, text }: NewWrittenAnswer): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    const review = this.reviewAccepts(reviewId, questionId);
+    if (!review) return { status: "ok", value: false };
+    // Som den sammensatte fremmednøkkelen: svaret hører til gjennomgangens økt.
+    if (review.sessionId !== sessionId) return unavailable;
+    const state = this.state();
+    if (state.answers.some((a) => a.reviewId === reviewId && a.questionId === questionId)) {
+      return { status: "ok", value: false };
+    }
+    state.answers.push({
+      id: this.newId("w"),
+      sessionId,
+      reviewId,
+      questionId,
+      text,
+      answeredAt: this.now(),
+      selfAssessment: null,
+      modelAnswerId: null,
+    });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
+  /** Som `upsert`: et nytt overhopp flytter tidspunktet. */
+  async skipReviewQuestion(reviewId: string, questionId: string): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    if (!this.reviewAccepts(reviewId, questionId)) return { status: "ok", value: false };
+    const state = this.state();
+    const skippedAt = this.now();
+    const existing = state.skips.find((k) => k.reviewId === reviewId && k.questionId === questionId);
+    if (existing) existing.skippedAt = skippedAt;
+    else state.skips.push({ reviewId, questionId, skippedAt });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
+  async finishChapterReview(reviewId: string): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    const review = this.state().reviews.find((r) => r.id === reviewId);
+    if (!review || review.status !== "pågår") return { status: "ok", value: false };
+    Object.assign(review, { status: "ferdig", finishedAt: this.now() });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
+  /** Som `update … where self_assessment is null`: første vurdering gjelder. */
+  async saveSelfAssessment(
+    answerId: string,
+    assessment: SelfAssessment,
+    shownModelAnswerId: string,
+  ): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    const answer = this.state().answers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok", value: false };
+    // Som den sammensatte fremmednøkkelen: modellsvaret hører til samme spørsmål.
+    if (shownModelAnswerId !== modelAnswerId(answer.questionId)) return unavailable;
+    Object.assign(answer, { selfAssessment: assessment, modelAnswerId: shownModelAnswerId });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
   // Demoen lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner,
-  // gjennomgangsspørsmål eller kapittelgjennomganger (4.6).
+  // gjennomgangsspørsmål eller modellsvar.
   async createCourse() {
     return unavailable;
   }
@@ -580,22 +851,7 @@ export class DemoDataSource implements DataSource {
   async syncReviewQuestions() {
     return unavailable;
   }
-  async createChapterReview() {
-    return unavailable;
-  }
-  async saveWrittenAnswer() {
-    return unavailable;
-  }
-  async skipReviewQuestion() {
-    return unavailable;
-  }
-  async finishChapterReview() {
-    return unavailable;
-  }
   async addModelAnswer() {
-    return unavailable;
-  }
-  async saveSelfAssessment() {
     return unavailable;
   }
 }

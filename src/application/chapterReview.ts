@@ -6,6 +6,7 @@
 import {
   isChapterReviewOpen,
   nextReviewQuestion,
+  type ChapterReviewInput,
   reviewAnswer,
   type ReviewProgress,
   type ReviewQuestionRef,
@@ -23,7 +24,10 @@ import type {
 
 /** Status for gjennomgangen i et kapittel, slik kapittellisten og startsiden viser den. */
 export type ChapterReviewState = {
-  /** Regelen i domenet (`isChapterReviewOpen`): alle aktive delkapitler gjennomført, og minst ett spørsmål. */
+  /**
+   * Regelen i domenet (`isChapterReviewOpen`): alle aktive delkapitler gjennomført, og minst ett
+   * spørsmål. I demoen (`DataSource.reviewAlwaysOpen`) holder det med minst ett spørsmål.
+   */
   open: boolean;
   /** En gjennomgang pågår. */
   inProgress: boolean;
@@ -31,14 +35,26 @@ export type ChapterReviewState = {
   finished: boolean;
 };
 
-/** Statusen fra delkapitlene (om hvert er gjennomført), antallet aktive spørsmål og gjennomgangene. */
+/**
+ * Om gjennomgangen er åpen: regelen i domenet, eller i demoen (`alwaysOpen`, fra
+ * `DataSource.reviewAlwaysOpen`) bare at kapittelet har aktive spørsmål.
+ */
+export function reviewOpen(input: ChapterReviewInput, alwaysOpen = false): boolean {
+  return alwaysOpen ? input.activeQuestionCount > 0 : isChapterReviewOpen(input);
+}
+
+/**
+ * Statusen fra delkapitlene (om hvert er gjennomført), antallet aktive spørsmål og gjennomgangene.
+ * `alwaysOpen` er `DataSource.reviewAlwaysOpen`.
+ */
 export function chapterReviewState(
   subchapters: readonly { completed: boolean }[],
   activeQuestionCount: number,
   reviews: readonly ChapterReview[],
+  alwaysOpen = false,
 ): ChapterReviewState {
   return {
-    open: isChapterReviewOpen({ subchapters, activeQuestionCount }),
+    open: reviewOpen({ subchapters, activeQuestionCount }, alwaysOpen),
     inProgress: reviews.some((r) => r.status === "pågår"),
     finished: reviews.some((r) => r.status === "ferdig"),
   };
@@ -79,6 +95,7 @@ async function locate(
     chapter.subchapters.map((s) => ({ completed: completed.has(s.id) })),
     questions.length,
     reviews.value,
+    data.reviewAlwaysOpen === true,
   );
   return { status: "ok", chapter, questions, reviews: reviews.value, open };
 }

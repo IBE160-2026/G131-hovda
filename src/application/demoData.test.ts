@@ -1,23 +1,37 @@
 /// <reference types="vite/client" />
-// Demodataene (story 2.1): skjemaet og brukstilfellet som bygger dem fra datakilden.
+// Demodataene (story 2.1, 4.6): skjemaet og brukstilfellet som bygger dem fra datakilden.
 import { describe, expect, it } from "vitest";
+import demoFile from "../../demo-data/demo.json";
 import innhold1 from "../../G131-hovda/notater/IBE430/kapittel-1.innhold.md?raw";
 import kapittel1 from "../../G131-hovda/notater/IBE430/kapittel-1.md?raw";
 import innhold2 from "../../G131-hovda/notater/IBE430/kapittel-2.innhold.md?raw";
 import kapittel2 from "../../G131-hovda/notater/IBE430/kapittel-2.md?raw";
+import innhold3 from "../../G131-hovda/notater/IBE430/kapittel-3.innhold.md?raw";
+import kapittel3 from "../../G131-hovda/notater/IBE430/kapittel-3.md?raw";
 import kapittel5 from "../../G131-hovda/notater/IBE430/kapittel-5.md?raw";
-import { buildDemoData, DEMO_PLAN, demoMessages, serializeDemoData, validateDemoData, type DemoData } from "./demoData";
+import {
+  buildDemoData,
+  DEMO_PLAN,
+  demoMessages,
+  serializeDemoData,
+  validateDemoData,
+  type DemoData,
+  type DemoReviewQuestion,
+} from "./demoData";
 import { studyPlanMessages } from "@/domain/studyPlan";
 import { importChapter } from "./importChapter";
 import { subchapterInputHash } from "./summaryHash";
 import { MemoryDataSource } from "./testing/MemoryDataSource";
+
+/** Emnets læringsutbytte, så importen godtar ordlyden i modellsvarene. */
+const learningOutcomes = demoFile.course.learningOutcomes;
 
 async function setup() {
   const data = new MemoryDataSource();
   await data.createCourse({
     code: "IBE430",
     name: "Virksomhetssystemer",
-    learningOutcomes: "Studenten kan forklare forretningsprosesser.",
+    learningOutcomes,
     examForm: "Skriftlig eksamen, 4 timer.",
   });
   return data;
@@ -28,13 +42,19 @@ async function importFile(data: MemoryDataSource, chapterNumber: number, notes: 
   if (result.status !== "ok") throw new Error(JSON.stringify(result));
 }
 
-/** IBE430 med kapittel 1 (alle klare) og kapittel 2 (2.1 klar, 2.2 og 2.4 uten bank). */
+/**
+ * IBE430 med kapittel 1 (alle klare), kapittel 2 (2.1 klar, 2.2 og 2.4 uten bank) og kapittel 3
+ * (ingen klare delkapitler), alle med gjennomgangsspørsmål og modellsvar.
+ */
 async function withChapters() {
   const data = await setup();
   await importFile(data, 1, kapittel1, innhold1);
   await importFile(data, 2, kapittel2, innhold2);
+  await importFile(data, 3, kapittel3, innhold3);
   return data;
 }
+
+const chapterNumber = (data: MemoryDataSource, n: number) => data.chapters.find((c) => c.number === n)!;
 
 const sub = (data: MemoryDataSource, number: string) =>
   data.chapters.flatMap((c) => c.subchapters).find((s) => s.number === number)!;
@@ -88,10 +108,19 @@ async function build(data: MemoryDataSource) {
 
 const numbers = (demo: DemoData) => demo.chapters.flatMap((c) => c.subchapters.map((s) => s.number));
 
-/** En gyldig minstefil som testene av skjemaet endrer på. */
+/** Fem gjennomgangsspørsmål med modellsvar for kapittelet. */
+const reviewQuestions = (chapter: number): DemoReviewQuestion[] =>
+  Array.from({ length: 5 }, (_, i) => ({
+    id: `demo-k${chapter}-r0${i + 1}`,
+    text: `Gjennomgang ${i + 1}?`,
+    learningOutcomes: ["kunne noe"],
+    points: ["Et punkt."],
+  }));
+
+/** En gyldig minstefil som testene av skjemaet endrer på. Kapittel 2 og 3 har bare gjennomgangen. */
 function validDemo(): DemoData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     course: { id: "demo-ibe430", code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" },
     plan: { examDate: "2026-12-10", planStart: "2026-11-30", today: "2026-12-01" },
     chapters: [
@@ -115,26 +144,32 @@ function validDemo(): DemoData {
             })),
           },
         ],
+        reviewQuestions: reviewQuestions(1),
       },
+      { number: 2, title: "Kapittel to", subchapters: [], reviewQuestions: reviewQuestions(2) },
+      { number: 3, title: "Kapittel tre", subchapters: [], reviewQuestions: reviewQuestions(3) },
     ],
   };
 }
 
 describe("buildDemoData", () => {
-  it("tar med de klare delkapitlene i kapittel 1 og 2 og lister 2.2 og 2.4 med årsak", async () => {
+  it("tar med de klare delkapitlene i kapittel 1 og 2 og lister 2.2, 2.4, 3.1 og 3.2 med årsak", async () => {
     const data = await withChapters();
     const result = await build(data);
     expect(numbers(result.data)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "2.1"]);
     expect(result.written).toBe(7);
+    expect(result.reviewQuestions).toBe(15);
     expect(result.skipped.map((s) => [s.number, s.reason])).toEqual([
       ["2.2", demoMessages.notReady("mangler innhold")],
       ["2.4", demoMessages.notReady("mangler innhold")],
+      ["3.1", demoMessages.notReady("mangler innhold")],
+      ["3.2", demoMessages.notReady("mangler innhold")],
     ]);
     expect(result.data.course).toEqual({
       id: "demo-ibe430",
       code: "IBE430",
       name: "Virksomhetssystemer",
-      learningOutcomes: "Studenten kan forklare forretningsprosesser.",
+      learningOutcomes,
       examForm: "Skriftlig eksamen, 4 timer.",
     });
     expect(result.data.plan).toEqual({ examDate: "2026-12-10", planStart: "2026-11-30", today: "2026-12-01" });
@@ -160,6 +195,80 @@ describe("buildDemoData", () => {
     expect(firstUse[0]).toBe("demo-1.1-t1");
   });
 
+  it("tar med de 5 første gjennomgangsspørsmålene etter plass med siste modellsvar for kapittel 1–3", async () => {
+    const data = await withChapters();
+    const k1 = chapterNumber(data, 1);
+    const all = await data.listReviewQuestions(k1.id);
+    expect(all.status === "ok" && all.value.length).toBe(29);
+    // En ny versjon av modellsvaret til spørsmål 2 gjelder.
+    const second = data.reviewQuestions.find((q) => q.chapterId === k1.id && q.position === 2)!;
+    const old = data.modelAnswers.find((m) => m.questionId === second.id)!;
+    await data.addModelAnswer({ ...old, points: ["Ny versjon."] });
+
+    const result = await build(data);
+    expect(result.data.chapters.map((c) => [c.number, c.subchapters.length, c.reviewQuestions.length])).toEqual([
+      [1, 6, 5],
+      [2, 1, 5],
+      [3, 0, 5],
+    ]);
+    const [r1, r2] = result.data.chapters[0].reviewQuestions;
+    expect(r1.id).toBe("demo-k1-r01");
+    expect(r1.text).toBe(all.status === "ok" ? all.value[0].text : "");
+    expect(r1.learningOutcomes.length).toBeGreaterThan(0);
+    expect(r1.points.length).toBeGreaterThan(0);
+    expect(r2.points).toEqual(["Ny versjon."]);
+    expect(Object.keys(r1)).toEqual(["id", "text", "learningOutcomes", "points"]);
+    expect(result.data.chapters[2].reviewQuestions.map((q) => q.id)).toEqual(
+      [1, 2, 3, 4, 5].map((n) => `demo-k3-r0${n}`),
+    );
+  });
+
+  it("sier hvor mange delkapitler og gjennomgangsspørsmål som er skrevet", () => {
+    expect(demoMessages.written(7, "demo-data/demo.json", 15)).toBe(
+      "Skrev 7 delkapitler og 15 gjennomgangsspørsmål til demo-data/demo.json.",
+    );
+    expect(demoMessages.written(1, "demo-data/demo.json")).toBe("Skrev 1 delkapittel til demo-data/demo.json.");
+  });
+
+  it("gir «reviewMissing» og skriver ingenting når kapittel 3 mangler modellsvar", async () => {
+    const data = await setup();
+    await importFile(data, 1, kapittel1, innhold1);
+    await importFile(data, 2, kapittel2, innhold2);
+    await importFile(data, 3, kapittel3);
+    const result = await buildDemoData(data, "IBE430");
+    expect(result).toEqual({ status: "reviewMissing", errors: ["kapittel 3: mangler modellsvar til spørsmål 1, 2, 3, 4, 5"] });
+    expect(demoMessages.reviewMissing).toBe(
+      "Kapittel 1, 2, 3 må hvert ha minst 5 gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.",
+    );
+  });
+
+  it("gir «reviewMissing» når kapittel 3 ikke finnes, eller har færre enn 5 spørsmål fra notatfila", async () => {
+    const data = await setup();
+    await importFile(data, 1, kapittel1, innhold1);
+    await importFile(data, 2, kapittel2, innhold2);
+    expect(await buildDemoData(data, "IBE430")).toEqual({
+      status: "reviewMissing",
+      errors: ["kapittel 3: finnes ikke i emnet"],
+    });
+    await importFile(data, 3, kapittel3, innhold3);
+    const k2 = chapterNumber(data, 2);
+    data.reviewQuestions.find((q) => q.chapterId === k2.id && q.position === 4)!.status = "trukket";
+    expect(await buildDemoData(data, "IBE430")).toEqual({
+      status: "reviewMissing",
+      errors: ["kapittel 2: har 4 gjennomgangsspørsmål fra notatfila, færre enn 5"],
+    });
+  });
+
+  it("tar ikke med KI-lagde gjennomgangsspørsmål", async () => {
+    const data = await withChapters();
+    const k3 = chapterNumber(data, 3);
+    for (const q of data.reviewQuestions.filter((x) => x.chapterId === k3.id)) q.source = "ki";
+    expect(await buildDemoData(data, "IBE430")).toEqual({
+      status: "reviewMissing",
+      errors: ["kapittel 3: har 0 gjennomgangsspørsmål fra notatfila, færre enn 5"],
+    });
+  });
+
   it("har ingen ID-er, notater, hasher eller tidspunkter fra datakilden", async () => {
     const data = await withChapters();
     const json = serializeDemoData((await build(data)).data);
@@ -168,9 +277,11 @@ describe("buildDemoData", () => {
       ...data.chapters.flatMap((c) => [c.id, ...c.subchapters.map((s) => s.id)]),
       ...data.themes.map((t) => t.id),
       ...data.quizQuestions.map((q) => q.id),
+      ...data.reviewQuestions.map((q) => q.id),
+      ...data.modelAnswers.map((m) => m.id),
     ];
     for (const id of dbIds) expect(json).not.toContain(`"${id}"`);
-    for (const key of ["noteText", "learningGoals", "keyConcepts", "inputHash", "createdAt", "modelId", "status"]) {
+    for (const key of ["noteText", "learningGoals", "keyConcepts", "inputHash", "createdAt", "modelId", "status", "source"]) {
       expect(json).not.toContain(`"${key}"`);
     }
     expect(json).not.toContain(data.summaryVersions[0].inputHash);
@@ -201,8 +312,8 @@ describe("buildDemoData", () => {
     await importFile(data, 5, kapittel5);
     await makeReady(data, "5.1");
     const result = await build(data);
-    expect(result.data.chapters.map((c) => c.number)).toEqual([1, 2]);
-    expect(result.skipped.map((s) => s.number)).toEqual(["2.2", "2.4"]);
+    expect(result.data.chapters.map((c) => c.number)).toEqual([1, 2, 3]);
+    expect(result.skipped.map((s) => s.number)).toEqual(["2.2", "2.4", "3.1", "3.2"]);
   });
 
   it("tar ikke med kapitler uten klare delkapitler", async () => {
@@ -254,7 +365,7 @@ describe("buildDemoData", () => {
     const second = serializeDemoData((await build(data)).data);
     expect(second).toBe(first);
     expect(first.endsWith("}\n")).toBe(true);
-    expect(first.split("\n")[1]).toBe('  "schemaVersion": 2,');
+    expect(first.split("\n")[1]).toBe('  "schemaVersion": 3,');
   });
 });
 
@@ -286,7 +397,7 @@ describe("validateDemoData", () => {
     expect(result).toEqual({
       ok: false,
       errors: [
-        "schemaVersion: skal være 2",
+        "schemaVersion: skal være 3",
         "chapters[0].subchapters[0].title: skal ikke være tom",
         "chapters[0].subchapters[0].questions[0].explanation: mangler",
         "chapters[0].subchapters[0].questions[0].options: skal ha fire alternativer",
@@ -338,17 +449,63 @@ describe("validateDemoData", () => {
 
   it("avviser et kapittel utenfor kapittel 1–4", () => {
     const demo = validDemo();
-    demo.chapters[0].number = 5;
-    demo.chapters[0].subchapters[0].number = "5.1";
-    demo.chapters[0].subchapters[0].id = "demo-5.1";
-    demo.chapters[0].subchapters[0].themes = [{ id: "demo-5.1-t1" }, { id: "demo-5.1-t2" }];
-    demo.chapters[0].subchapters[0].questions.forEach((q, i) => {
+    demo.chapters.push(structuredClone(demo.chapters[0]));
+    demo.chapters.splice(0, 1);
+    demo.chapters[2].reviewQuestions = [];
+    demo.chapters[2].number = 5;
+    demo.chapters[2].subchapters[0].number = "5.1";
+    demo.chapters[2].subchapters[0].id = "demo-5.1";
+    demo.chapters[2].subchapters[0].themes = [{ id: "demo-5.1-t1" }, { id: "demo-5.1-t2" }];
+    demo.chapters[2].subchapters[0].questions.forEach((q, i) => {
       q.id = `demo-5.1-q${String(i + 1).padStart(2, "0")}`;
       q.themeId = i % 2 === 0 ? "demo-5.1-t1" : "demo-5.1-t2";
     });
     expect(validateDemoData(demo)).toEqual({
       ok: false,
-      errors: ["chapters[0].number: skal være et av kapitlene 1, 2, 3, 4"],
+      errors: [
+        "chapters: mangler kapittel 1, som skal ha gjennomgangsspørsmål med modellsvar",
+        "chapters[2].number: skal være et av kapitlene 1, 2, 3, 4",
+      ],
+    });
+  });
+
+  it("avviser feil antall gjennomgangsspørsmål, ID-er som ikke følger strukturen og modellsvar uten punkter", () => {
+    const demo = validDemo();
+    demo.chapters[1].reviewQuestions.pop();
+    demo.chapters[2].reviewQuestions[1].id = "demo-k2-r02";
+    demo.chapters[2].reviewQuestions[3].points = [];
+    demo.chapters[2].reviewQuestions[2].learningOutcomes = [];
+    demo.chapters[2].reviewQuestions[4].learningOutcomes = [" "];
+    demo.chapters.push({ number: 4, title: "Kapittel fire", subchapters: [], reviewQuestions: reviewQuestions(4) });
+    expect(validateDemoData(demo)).toEqual({
+      ok: false,
+      errors: [
+        "chapters[1].reviewQuestions: har 4 gjennomgangsspørsmål, skal ha 5",
+        "chapters[2].reviewQuestions[1].id: skal være «demo-k3-r02»",
+        "chapters[2].reviewQuestions[2].learningOutcomes: skal ha minst ett læringsutbytte fra modellsvaret",
+        "chapters[2].reviewQuestions[3].points: skal ha minst ett punkt fra modellsvaret",
+        "chapters[2].reviewQuestions[4].learningOutcomes[0]: skal ikke være tom",
+        "chapters[3].reviewQuestions: har 5 gjennomgangsspørsmål, skal ha 0",
+      ],
+    });
+  });
+
+  it("avviser et kapittel uten delkapitler og uten gjennomgangsspørsmål, og en fil uten kapittel 3", () => {
+    const demo = validDemo();
+    demo.chapters.pop();
+    demo.chapters.push({ number: 4, title: "Kapittel fire", subchapters: [], reviewQuestions: [] });
+    expect(validateDemoData(demo)).toEqual({
+      ok: false,
+      errors: [
+        "chapters: mangler kapittel 3, som skal ha gjennomgangsspørsmål med modellsvar",
+        "chapters[2].subchapters: skal ha minst ett delkapittel når kapittelet ikke har gjennomgangsspørsmål",
+      ],
+    });
+    const withSource = validDemo() as unknown as { chapters: { reviewQuestions: Record<string, unknown>[] }[] };
+    withSource.chapters[0].reviewQuestions[0].source = "ki";
+    expect(validateDemoData(withSource)).toEqual({
+      ok: false,
+      errors: ["chapters[0].reviewQuestions[0].source: ukjent felt"],
     });
   });
 
@@ -386,7 +543,7 @@ describe("validateDemoData", () => {
   it("avviser feil rekkefølge på kapitler og temaer, og delkapitler i feil kapittel", () => {
     const demo = validDemo();
     const second = structuredClone(demo.chapters[0]);
-    demo.chapters.unshift({ ...second, number: 2 });
+    demo.chapters.unshift({ ...second, number: 2, reviewQuestions: reviewQuestions(2) });
     demo.chapters[1].subchapters[0].themes.reverse();
     const result = validateDemoData(demo);
     expect(result.ok).toBe(false);

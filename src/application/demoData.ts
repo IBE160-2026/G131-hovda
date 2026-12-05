@@ -4,15 +4,22 @@
 //
 // Fila har bare innhold: ingen e-post, bruker-ID, database-ID-er, notater, læringsmål, nøkkelbegreper,
 // hasher, tidspunkter, svar, framdrift eller rapporter. ID-ene lages av strukturen. Planinndataene er
-// faste datoer, ikke tidspunkter.
+// faste datoer, ikke tidspunkter. Gjennomgangsspørsmålene (4.6) har teksten og siste modellsvar, uten
+// kilden, og bare spørsmål fra notatfila tas med, så demoen har ingen KI-lagde spørsmål.
 import { isValidDate, validateStudyPlanDates } from "@/domain/studyPlan";
 import { listChapterOverview } from "./chapterOverview";
-import type { DataSource, Unavailable } from "./dataSource";
+import type { DataSource, ReadResult, Unavailable } from "./dataSource";
 
-export const DEMO_SCHEMA_VERSION = 2;
+export const DEMO_SCHEMA_VERSION = 3;
 
 /** Kapitlene demoen kan ha. */
 export const DEMO_CHAPTERS: readonly number[] = [1, 2, 3, 4];
+
+/** Kapitlene som skal ha gjennomgangsspørsmål med modellsvar i demoen (4.6). */
+export const DEMO_REVIEW_CHAPTERS: readonly number[] = [1, 2, 3];
+
+/** Så mange gjennomgangsspørsmål tas med per kapittel i `DEMO_REVIEW_CHAPTERS`, de første etter plass. */
+export const DEMO_REVIEW_QUESTIONS = 5;
 
 /** Minst så mange aktive spørsmål per delkapittel og per tema (NFR-8). */
 export const DEMO_MIN_QUESTIONS = 20;
@@ -68,7 +75,28 @@ export type DemoSubchapter = {
   questions: DemoQuestion[];
 };
 
-export type DemoChapter = { number: number; title: string; subchapters: DemoSubchapter[] };
+/** Et gjennomgangsspørsmål med siste modellsvar (4.6). */
+export type DemoReviewQuestion = {
+  /** `demo-k<n>-r01`, `demo-k<n>-r02` og så videre i rekkefølgen etter plass. */
+  id: string;
+  text: string;
+  /** Ordlyden fra emnets læringsutbytte som modellsvaret måles mot. */
+  learningOutcomes: string[];
+  /** Hovedpunktene i modellsvaret. */
+  points: string[];
+};
+
+/**
+ * Et kapittel i demoen. Kapitlene i `DEMO_REVIEW_CHAPTERS` har `DEMO_REVIEW_QUESTIONS`
+ * gjennomgangsspørsmål, de andre ingen. Et kapittel uten klare delkapitler er med når det har
+ * gjennomgangsspørsmål.
+ */
+export type DemoChapter = {
+  number: number;
+  title: string;
+  subchapters: DemoSubchapter[];
+  reviewQuestions: DemoReviewQuestion[];
+};
 
 export type DemoData = {
   schemaVersion: typeof DEMO_SCHEMA_VERSION;
@@ -79,11 +107,12 @@ export type DemoData = {
 
 export type DemoValidation = { ok: true; value: DemoData } | { ok: false; errors: string[] };
 
-const demoId = {
+export const demoId = {
   course: (code: string) => `demo-${code.toLowerCase()}`,
   subchapter: (number: string) => `demo-${number}`,
   question: (number: string, index: number) => `demo-${number}-q${String(index + 1).padStart(2, "0")}`,
   theme: (number: string, index: number) => `demo-${number}-t${index + 1}`,
+  reviewQuestion: (chapter: number, index: number) => `demo-k${chapter}-r${String(index + 1).padStart(2, "0")}`,
 };
 
 type Obj = Record<string, unknown>;
@@ -172,12 +201,48 @@ export function validateDemoData(input: unknown): DemoValidation {
     }
   }
 
+  /** Gjennomgangsspørsmålene i kapittelet `chapterNumber`. Gir antallet, eller 0 når feltet ikke er en liste. */
+  function validateReviewQuestions(value: unknown, cPath: string, chapterNumber: number | null): number {
+    const path = `${cPath}.reviewQuestions`;
+    if (!list(value, path)) return 0;
+    if (chapterNumber !== null) {
+      const wanted = DEMO_REVIEW_CHAPTERS.includes(chapterNumber) ? DEMO_REVIEW_QUESTIONS : 0;
+      if (value.length !== wanted) fail(path, `har ${value.length} gjennomgangsspørsmål, skal ha ${wanted}`);
+    }
+    value.forEach((question, r) => {
+      const rPath = `${path}[${r}]`;
+      if (!object(question, rPath, ["id", "text", "learningOutcomes", "points"])) return;
+      if (text(question.id, `${rPath}.id`) && chapterNumber !== null) {
+        equals(question.id, demoId.reviewQuestion(chapterNumber, r), `${rPath}.id`);
+      }
+      text(question.text, `${rPath}.text`);
+      for (const key of ["learningOutcomes", "points"] as const) {
+        const items = question[key];
+        if (!list(items, `${rPath}.${key}`)) continue;
+        if (items.length === 0) {
+          fail(
+            `${rPath}.${key}`,
+            key === "points"
+              ? "skal ha minst ett punkt fra modellsvaret"
+              : "skal ha minst ett læringsutbytte fra modellsvaret",
+          );
+        }
+        items.forEach((item, i) => text(item, `${rPath}.${key}[${i}]`));
+      }
+    });
+    return value.length;
+  }
+
   if (list(input.chapters, "chapters")) {
     if (input.chapters.length === 0) fail("chapters", "skal ha minst ett kapittel");
+    const present = new Set(input.chapters.flatMap((c) => (isObj(c) && typeof c.number === "number" ? [c.number] : [])));
+    for (const n of DEMO_REVIEW_CHAPTERS) {
+      if (!present.has(n)) fail("chapters", `mangler kapittel ${n}, som skal ha gjennomgangsspørsmål med modellsvar`);
+    }
     let previousChapter = 0;
     input.chapters.forEach((chapter, c) => {
       const cPath = `chapters[${c}]`;
-      if (!object(chapter, cPath, ["number", "title", "subchapters"])) return;
+      if (!object(chapter, cPath, ["number", "title", "subchapters", "reviewQuestions"])) return;
       const number = chapter.number;
       if (typeof number !== "number" || !Number.isInteger(number) || number < 1) {
         if (number !== undefined) fail(`${cPath}.number`, "skal være et positivt heltall");
@@ -189,8 +254,12 @@ export function validateDemoData(input: unknown): DemoValidation {
         previousChapter = number;
       }
       text(chapter.title, `${cPath}.title`);
+      const validNumber = typeof number === "number" && Number.isInteger(number) ? number : null;
+      const reviewCount = validateReviewQuestions(chapter.reviewQuestions, cPath, validNumber);
       if (!list(chapter.subchapters, `${cPath}.subchapters`)) return;
-      if (chapter.subchapters.length === 0) fail(`${cPath}.subchapters`, "skal ha minst ett delkapittel");
+      if (chapter.subchapters.length === 0 && reviewCount === 0) {
+        fail(`${cPath}.subchapters`, "skal ha minst ett delkapittel når kapittelet ikke har gjennomgangsspørsmål");
+      }
       const seenNumbers = new Set<string>();
       chapter.subchapters.forEach((sub, s) => {
         const sPath = `${cPath}.subchapters[${s}]`;
@@ -274,9 +343,11 @@ export function serializeDemoData(data: DemoData): string {
 export type SkippedSubchapter = { number: string; title: string; reason: string };
 
 export type BuildDemoResult =
-  | { status: "ok"; data: DemoData; written: number; skipped: SkippedSubchapter[] }
+  | { status: "ok"; data: DemoData; written: number; reviewQuestions: number; skipped: SkippedSubchapter[] }
   | { status: "courseNotFound"; courseCode: string }
   | { status: "noReadySubchapters"; skipped: SkippedSubchapter[] }
+  /** Et av kapitlene i `DEMO_REVIEW_CHAPTERS` mangler gjennomgangsspørsmål eller modellsvar. */
+  | { status: "reviewMissing"; errors: string[] }
   | { status: "invalid"; errors: string[] }
   | Unavailable;
 
@@ -286,20 +357,65 @@ export const demoMessages = {
   noReadySubchapters: (code: string) =>
     `Ingen delkapitler i ${code} kapittel ${DEMO_CHAPTERS[0]}–${DEMO_CHAPTERS[DEMO_CHAPTERS.length - 1]} er klare. Ingenting er skrevet.`,
   invalid: "Demodataene følger ikke skjemaet. Ingenting er skrevet.",
+  reviewMissing: `Kapittel ${DEMO_REVIEW_CHAPTERS.join(", ")} må hvert ha minst ${DEMO_REVIEW_QUESTIONS} gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.`,
+  chapterMissing: (n: number) => `kapittel ${n}: finnes ikke i emnet`,
+  tooFewReviewQuestions: (n: number, count: number) =>
+    `kapittel ${n}: har ${count} gjennomgangsspørsmål fra notatfila, færre enn ${DEMO_REVIEW_QUESTIONS}`,
+  modelAnswersMissing: (n: number, positions: number[]) =>
+    `kapittel ${n}: mangler modellsvar til spørsmål ${positions.join(", ")}`,
   notReady: (status: string) => `status «${status}»`,
   noSummary: "mangler klart sammendrag",
   tooFewQuestions: `færre enn ${DEMO_MIN_QUESTIONS} spørsmål`,
   tooFewPerTheme: `temaet har færre enn ${DEMO_MIN_PER_THEME} spørsmål`,
   skippedHeading: "Hoppet over:",
   skipped: (s: SkippedSubchapter) => `  ${s.number} ${s.title}: ${s.reason}`,
-  written: (count: number, file: string) =>
-    `Skrev ${count} ${count === 1 ? "delkapittel" : "delkapitler"} til ${file}.`,
+  written: (count: number, file: string, reviewCount = 0) =>
+    `Skrev ${count} ${count === 1 ? "delkapittel" : "delkapitler"}${
+      reviewCount > 0 ? ` og ${reviewCount} gjennomgangsspørsmål` : ""
+    } til ${file}.`,
 } as const;
+
+/**
+ * De første `DEMO_REVIEW_QUESTIONS` aktive gjennomgangsspørsmålene fra notatfila i kapittelet, etter
+ * plass, med siste modellsvar. `errors` når det er færre, eller når et av dem mangler modellsvar.
+ */
+async function demoReviewQuestions(
+  data: DataSource,
+  chapterId: string,
+  chapterNumber: number,
+): Promise<ReadResult<{ questions: DemoReviewQuestion[]; errors: string[] }>> {
+  const listed = await data.listReviewQuestions(chapterId);
+  if (listed.status !== "ok") return listed;
+  const chosen = listed.value
+    .filter((q) => q.status === "aktiv" && q.source === "notatfil")
+    .sort((a, b) => a.position - b.position)
+    .slice(0, DEMO_REVIEW_QUESTIONS);
+  const none = (error: string) => ({ status: "ok" as const, value: { questions: [], errors: [error] } });
+  if (chosen.length < DEMO_REVIEW_QUESTIONS) return none(demoMessages.tooFewReviewQuestions(chapterNumber, chosen.length));
+  const models = await data.listModelAnswers(chosen.map((q) => q.id));
+  if (models.status !== "ok") return models;
+  const byQuestion = new Map(models.value.map((m) => [m.questionId, m]));
+  const missing = chosen.filter((q) => !byQuestion.has(q.id)).map((q) => q.position);
+  if (missing.length > 0) return none(demoMessages.modelAnswersMissing(chapterNumber, missing));
+  const questions = chosen.map((q, i) => {
+    const model = byQuestion.get(q.id)!;
+    return {
+      id: demoId.reviewQuestion(chapterNumber, i),
+      text: q.text,
+      learningOutcomes: [...model.learningOutcomes],
+      points: [...model.points],
+    };
+  });
+  return { status: "ok", value: { questions, errors: [] } };
+}
 
 /**
  * Bygger demodataene for emnet `courseCode` fra datakilden: kapittel 1–4 med de delkapitlene som er
  * `klart` i `listChapterOverview` og har minst 20 aktive spørsmål og minst 2 per tema (NFR-8).
- * Delkapitler som hoppes over, står i `skipped` med årsak. Resultatet er validert mot skjemaet.
+ * Delkapitler som hoppes over, står i `skipped` med årsak. Kapittel 1–3 får de 5 første
+ * gjennomgangsspørsmålene fra notatfila med siste modellsvar. Mangler et av dem spørsmål eller
+ * modellsvar, er svaret `reviewMissing`. Et kapittel uten klare delkapitler er med når det har
+ * gjennomgangsspørsmål. Resultatet er validert mot skjemaet.
  */
 export async function buildDemoData(data: DataSource, courseCode: string): Promise<BuildDemoResult> {
   const courses = await data.listCourses();
@@ -316,9 +432,19 @@ export async function buildDemoData(data: DataSource, courseCode: string): Promi
   if (summaries.status !== "ok") return summaries;
   const summaryById = new Map(summaries.value.map((s) => [s.subchapterId, s.latestReady?.text ?? null]));
 
+  const reviewErrors = DEMO_REVIEW_CHAPTERS.filter((n) => !chapters.some((c) => c.number === n)).map(
+    demoMessages.chapterMissing,
+  );
   const skipped: SkippedSubchapter[] = [];
   const demoChapters: DemoChapter[] = [];
   for (const chapter of chapters) {
+    let reviewQuestions: DemoReviewQuestion[] = [];
+    if (DEMO_REVIEW_CHAPTERS.includes(chapter.number)) {
+      const review = await demoReviewQuestions(data, chapter.id, chapter.number);
+      if (review.status !== "ok") return review;
+      reviewQuestions = review.value.questions;
+      reviewErrors.push(...review.value.errors);
+    }
     const subchapters: DemoSubchapter[] = [];
     for (const sub of chapter.subchapters) {
       const skip = (reason: string) => skipped.push({ number: sub.number, title: sub.title, reason });
@@ -363,10 +489,13 @@ export async function buildDemoData(data: DataSource, courseCode: string): Promi
         })),
       });
     }
-    if (subchapters.length > 0) demoChapters.push({ number: chapter.number, title: chapter.title, subchapters });
+    if (subchapters.length > 0 || reviewQuestions.length > 0) {
+      demoChapters.push({ number: chapter.number, title: chapter.title, subchapters, reviewQuestions });
+    }
   }
 
-  if (demoChapters.length === 0) return { status: "noReadySubchapters", skipped };
+  if (demoChapters.every((c) => c.subchapters.length === 0)) return { status: "noReadySubchapters", skipped };
+  if (reviewErrors.length > 0) return { status: "reviewMissing", errors: reviewErrors };
 
   const demo: DemoData = {
     schemaVersion: DEMO_SCHEMA_VERSION,
@@ -383,5 +512,6 @@ export async function buildDemoData(data: DataSource, courseCode: string): Promi
   const validation = validateDemoData(demo);
   if (!validation.ok) return { status: "invalid", errors: validation.errors };
   const written = demoChapters.reduce((sum, c) => sum + c.subchapters.length, 0);
-  return { status: "ok", data: demo, written, skipped };
+  const reviewQuestions = demoChapters.reduce((sum, c) => sum + c.reviewQuestions.length, 0);
+  return { status: "ok", data: demo, written, reviewQuestions, skipped };
 }

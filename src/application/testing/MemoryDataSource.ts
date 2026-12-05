@@ -125,6 +125,8 @@ export class MemoryDataSource implements DataSource {
   reviewQuestions: StoredReviewQuestion[] = [];
   /** Feiler lesingen av gjennomgangsspørsmålene. */
   reviewReadsDown = false;
+  /** Som demo-adapteren: gjennomgangen er åpen uten avkrysning (4.6). Av som standard, som i appen. */
+  reviewAlwaysOpen?: boolean;
   /** Feiler synkroniseringen av gjennomgangsspørsmålene, og da er ingenting endret. */
   reviewWritesDown = false;
   /** Antall kall til `syncReviewQuestions`. */
