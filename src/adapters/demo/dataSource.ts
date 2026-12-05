@@ -21,6 +21,7 @@ import type {
   ChapterReview,
   Course,
   DataSource,
+  ExplanationQuestion,
   ModelAnswer,
   NewQuiz,
   NewWrittenAnswer,
@@ -817,7 +818,7 @@ export class DemoDataSource implements DataSource {
   }
 
   // Demoen lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner,
-  // gjennomgangsspørsmål eller modellsvar.
+  // gjennomgangsspørsmål, modellsvar eller forklaringsspørsmål.
   async createCourse() {
     return unavailable;
   }
@@ -853,5 +854,14 @@ export class DemoDataSource implements DataSource {
   }
   async addModelAnswer() {
     return unavailable;
+  }
+  async replaceExplanationQuestions() {
+    return unavailable;
+  }
+
+  /** Demofila har ingen forklaringsspørsmål ennå (5.6). */
+  async listExplanationQuestions(): Promise<ReadResult<ExplanationQuestion[]>> {
+    if (!this.demo) return unavailable;
+    return { status: "ok", value: [] };
   }
 }

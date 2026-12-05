@@ -8,6 +8,7 @@ import {
   type StoredSubchapter,
 } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import { normalizeExplanationQuestion } from "@/domain/explanationQuestions";
 import type { SelfAssessment } from "@/domain/modelAnswer";
 import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type {
@@ -15,7 +16,9 @@ import type {
   ChapterReview,
   Course,
   DataSource,
+  ExplanationQuestion,
   ModelAnswer,
+  NewExplanationQuestion,
   NewModelAnswer,
   NewQuestionBank,
   NewQuiz,
@@ -66,6 +69,8 @@ type StoredReviewQuestion = ReviewQuestion & { normalizedText: string; retiredAt
 type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
 
 type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
+
+type StoredExplanationQuestion = ExplanationQuestion & { normalizedText: string };
 
 export class MemoryDataSource implements DataSource {
   courses: Course[] = [];
@@ -150,6 +155,14 @@ export class MemoryDataSource implements DataSource {
   modelAnswerWritesDown = false;
   /** Feiler lagringen av selvvurderingen, og da er ingenting endret. */
   assessmentWritesDown = false;
+  /** Forklaringsspørsmålene i rekkefølgen de ble laget, også de tilbaketrukne. */
+  explanationQuestions: StoredExplanationQuestion[] = [];
+  /** Feiler lesingen av forklaringsspørsmålene. */
+  explanationReadsDown = false;
+  /** Feiler erstatningen av forklaringsspørsmålene, og da er ingenting endret. */
+  explanationWritesDown = false;
+  /** Antall kall til `replaceExplanationQuestions` som lyktes. */
+  explanationReplaces = 0;
   private nextId = 1;
 
   private unavailable() {
@@ -211,6 +224,7 @@ export class MemoryDataSource implements DataSource {
     this.quizzes = this.quizzes.filter((q) => !removedQuizIds.has(q.id));
     this.quizItems = this.quizItems.filter((i) => !removedQuizIds.has(i.quizId));
     this.completions = this.completions.filter((c) => !removedSubIds.has(c.subchapterId));
+    this.explanationQuestions = this.explanationQuestions.filter((q) => !removedSubIds.has(q.subchapterId));
     this.studyPlans = this.studyPlans.filter((p) => p.courseId !== id);
     const keptQuestions = new Set(this.quizQuestions.map((q) => q.id));
     this.questionReports = this.questionReports.filter((r) => keptQuestions.has(r.questionId));
@@ -812,5 +826,66 @@ export class MemoryDataSource implements DataSource {
     if (model?.questionId !== answer.questionId) return this.unavailable();
     Object.assign(answer, { selfAssessment: assessment, modelAnswerId });
     return { status: "ok" as const, value: true };
+  }
+
+  /** De aktive i rekkefølge, og så de tilbaketrukne, nyeste først, som i adapteren. */
+  async listExplanationQuestions(subchapterId: string) {
+    if (this.down || this.explanationReadsDown) return this.unavailable();
+    const own = this.explanationQuestions.filter((q) => q.subchapterId === subchapterId);
+    const active = own.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
+    // Som adapteren: sist trukket tilbake først, og så på plassen.
+    const retired = own
+      .filter((q) => q.status === "trukket")
+      .sort((a, b) => (b.retiredAt ?? "").localeCompare(a.retiredAt ?? "") || a.position - b.position);
+    const value: ExplanationQuestion[] = [...active, ...retired].map((q) => ({
+      id: q.id,
+      subchapterId: q.subchapterId,
+      position: q.position,
+      text: q.text,
+      learningOutcomes: [...q.learningOutcomes],
+      points: [...q.points],
+      inputHash: q.inputHash,
+      modelId: q.modelId,
+      promptVersion: q.promptVersion,
+      status: q.status,
+      createdAt: q.createdAt,
+      retiredAt: q.retiredAt,
+    }));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `replace_explanation_questions`: alt eller ingenting, og tilbaketrekking med status. */
+  async replaceExplanationQuestions(subchapterId: string, questions: NewExplanationQuestion[]) {
+    if (this.down || this.explanationWritesDown) return this.unavailable();
+    // Som FK-en: delkapittelet må finnes.
+    if (!this.chapters.some((c) => c.subchapters.some((s) => s.id === subchapterId))) return this.unavailable();
+    const normalized = questions.map((q) => normalizeExplanationQuestion(q.text));
+    // Som den unike indeksen på aktive spørsmål: doble gir en feil, og ingenting er endret.
+    if (questions.length === 0 || new Set(normalized).size !== normalized.length) return this.unavailable();
+    this.explanationReplaces++;
+    // Egen klokke, så quizenes tidspunkter ikke flytter seg når importen kjører.
+    const now = new Date(Date.UTC(2026, 11, 5, 0, 0, this.explanationReplaces)).toISOString();
+    let retired = 0;
+    for (const q of this.explanationQuestions) {
+      if (q.subchapterId === subchapterId && q.status === "aktiv") {
+        Object.assign(q, { status: "trukket", retiredAt: now });
+        retired++;
+      }
+    }
+    questions.forEach((q, i) => {
+      this.explanationQuestions.push({
+        ...q,
+        learningOutcomes: [...q.learningOutcomes],
+        points: [...q.points],
+        id: `f${this.nextId++}`,
+        subchapterId,
+        position: i + 1,
+        status: "aktiv",
+        createdAt: now,
+        retiredAt: null,
+        normalizedText: normalized[i],
+      });
+    });
+    return { status: "ok" as const, value: { added: questions.length, retired } };
   }
 }

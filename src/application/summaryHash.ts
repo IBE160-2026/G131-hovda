@@ -3,6 +3,7 @@
 import { AI_REVIEW_INSTRUCTION_VERSION, aiReviewHashSource } from "@/domain/aiReviewQuestions";
 import type { ChapterInput } from "@/domain/chapter";
 import { CONTENT_INSTRUCTION_VERSION } from "@/domain/contentFile";
+import { EXPLANATION_INSTRUCTION_VERSION, explanationHashSource } from "@/domain/explanationQuestions";
 import { hasNotes } from "@/domain/hasNotes";
 import { MODEL_ANSWER_INSTRUCTION_VERSION, modelAnswerHashSource } from "@/domain/modelAnswer";
 import { checkNotesFileTarget, parseNotesFile } from "@/domain/notesFile";
@@ -61,6 +62,17 @@ export function aiReviewInputHash(
   return sha256Hex(aiReviewHashSource({ chapter, instructionVersion: AI_REVIEW_INSTRUCTION_VERSION }));
 }
 
+/**
+ * Hashen for forklaringsspørsmålene i ett delkapittel slik den er nå: notatene i delkapittelet,
+ * kapittelets læringsmål og nøkkelbegreper og instruksjonsversjonen for forklaringsspørsmål.
+ */
+export function explanationInputHash(
+  chapter: Pick<ChapterInput, "learningGoals" | "keyConcepts">,
+  noteText: string,
+): Promise<string> {
+  return sha256Hex(explanationHashSource({ chapter, noteText, instructionVersion: EXPLANATION_INSTRUCTION_VERSION }));
+}
+
 export type ContentHashesResult =
   | {
       ok: true;
@@ -69,12 +81,14 @@ export type ContentHashesResult =
       modelAnswers: { number: number; inputHash: string }[];
       /** Hashen for `## Gjennomgangsspørsmål (laget med KI)`. */
       aiReview: string;
+      /** Én per delkapittel med notater, for `## Forklaringsspørsmål`. */
+      explanations: { number: string; inputHash: string }[];
     }
   | { ok: false; errors: string[] };
 
 /**
  * Hashene innholdsfilen skal ha, for delkapitlene med notater, gjennomgangsspørsmålene i notatfilen
- * og seksjonen med KI-spørsmål.
+ * og seksjonen med KI-spørsmål, og forklaringsspørsmålene for delkapitlene med notater.
  * Leser ingen database.
  * Brukes av `npm run innhold:hash` når innholdet lages i Claude Code.
  */
@@ -88,14 +102,16 @@ export async function contentHashes(
   if (errors.length > 0) return { ok: false, errors };
   const { chapter, reviewQuestions } = parsed.value;
   const hashes: { number: string; inputHash: string }[] = [];
+  const explanations: { number: string; inputHash: string }[] = [];
   for (const sub of chapter.subchapters) {
     if (hasNotes(sub.noteText)) {
       hashes.push({ number: sub.number, inputHash: await subchapterInputHash(chapter, sub.noteText) });
+      explanations.push({ number: sub.number, inputHash: await explanationInputHash(chapter, sub.noteText) });
     }
   }
   const modelAnswers: { number: number; inputHash: string }[] = [];
   for (const [i, question] of (reviewQuestions ?? []).entries()) {
     modelAnswers.push({ number: i + 1, inputHash: await modelAnswerInputHash(chapter, question.text) });
   }
-  return { ok: true, hashes, modelAnswers, aiReview: await aiReviewInputHash(chapter) };
+  return { ok: true, hashes, modelAnswers, aiReview: await aiReviewInputHash(chapter), explanations };
 }

@@ -271,6 +271,45 @@ export type ModelAnswer = {
 
 export type NewModelAnswer = Omit<ModelAnswer, "id" | "createdAt">;
 
+/**
+ * Et forklaringsspørsmål for et delkapittel med modellsvaret (story 5.1, FR-17, FR-18, AD-7), laget i
+ * Claude Code og lagt inn av importen. ID-en er stabil, og spørsmålet trekkes tilbake med status i
+ * stedet for å slettes, også når det er besvart.
+ */
+export type ExplanationQuestion = {
+  id: string;
+  subchapterId: string;
+  /** Plassen i innholdsfila (`#### n`), fra 1. */
+  position: number;
+  text: string;
+  /** Ordlyden fra emnets læringsutbytte som svaret måles mot. */
+  learningOutcomes: string[];
+  /** Hovedpunktene et godt svar tar med. */
+  points: string[];
+  inputHash: string;
+  modelId: string;
+  promptVersion: string;
+  status: "aktiv" | "trukket";
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Når spørsmålet ble trukket tilbake, ellers `null`. */
+  retiredAt: string | null;
+};
+
+/** Et nytt forklaringsspørsmål fra importen. Plassen er rekkefølgen i lista. */
+export type NewExplanationQuestion = Pick<
+  ExplanationQuestion,
+  "text" | "learningOutcomes" | "points" | "inputHash" | "modelId" | "promptVersion"
+>;
+
+/** Hva `replaceExplanationQuestions` gjorde. */
+export type ExplanationQuestionReplace = {
+  /** Nye aktive spørsmål. */
+  added: number;
+  /** Tidligere aktive spørsmål som ble trukket tilbake. */
+  retired: number;
+};
+
 /** At et spørsmål ble hoppet over i gjennomgangen, og når sist (ISO-tidspunkt i UTC). */
 export type ReviewSkip = { questionId: string; skippedAt: string };
 
@@ -468,4 +507,20 @@ export interface DataSource {
    * `assessReviewAnswer` i src/application/chapterReview.ts kaller denne.
    */
   saveSelfAssessment(answerId: string, assessment: SelfAssessment, modelAnswerId: string): Promise<WriteResult<boolean>>;
+  /**
+   * Alle forklaringsspørsmålene i delkapittelet: de aktive i rekkefølge, og så de tilbaketrukne, nyeste
+   * først. Tom når delkapittelet ikke har noen eller ikke er eierens.
+   */
+  listExplanationQuestions(subchapterId: string): Promise<ReadResult<ExplanationQuestion[]>>;
+  /**
+   * Gjør `questions` (i filens rekkefølge, uten doble) til delkapittelets aktive forklaringsspørsmål, i
+   * én transaksjon: de nye legges inn som aktive på plass 1, 2 og så videre, og alle som var aktive,
+   * også besvarte, får status `trukket` og `retiredAt`. Ingenting slettes. `unavailable` når
+   * delkapittelet ikke finnes eller ikke er eierens, og da er ingenting endret. Bare `importChapter`
+   * kaller denne.
+   */
+  replaceExplanationQuestions(
+    subchapterId: string,
+    questions: NewExplanationQuestion[],
+  ): Promise<WriteResult<ExplanationQuestionReplace>>;
 }

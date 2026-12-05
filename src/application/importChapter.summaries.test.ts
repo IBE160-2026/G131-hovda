@@ -12,7 +12,7 @@ import {
   reportImport,
   type ImportOptions,
 } from "./importChapter";
-import { contentHashes, subchapterInputHash } from "./summaryHash";
+import { contentHashes, explanationInputHash, subchapterInputHash } from "./summaryHash";
 import { MemoryDataSource } from "./testing/MemoryDataSource";
 
 type Sub = [number: string, title: string, note: string];
@@ -374,6 +374,7 @@ describe("contentHashes", () => {
       hashes: [{ number: "1.1", inputHash: await hashOf("Notat en") }],
       modelAnswers: [],
       aiReview: expect.stringMatching(/^[0-9a-f]{64}$/),
+      explanations: [{ number: "1.1", inputHash: await explanationInputHash({ learningGoals: "- mål", keyConcepts: "" }, "Notat en") }],
     });
   });
 
