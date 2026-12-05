@@ -39,6 +39,7 @@ import type {
   SummaryVersion,
   WrittenAnswer,
 } from "../dataSource";
+import { subchapterInputHash } from "../summaryHash";
 
 type StoredChapter = Omit<Chapter, "subchapters"> & { courseId: string; subchapters: StoredSubchapter[] };
 
@@ -327,6 +328,29 @@ export class MemoryDataSource implements DataSource {
     };
     this.summaryVersions.push(version);
     return { status: "ok" as const, value: version };
+  }
+
+  /**
+   * Bare for tester: gir delkapitlene et klart sammendrag og en klar spørsmålsbank med hashen notatet
+   * har nå, så den samlede statusen blir «klart» og quizen kan tas.
+   */
+  async makeQuizReady(subchapterIds: readonly string[]) {
+    for (const chapter of this.chapters) {
+      for (const sub of chapter.subchapters.filter((s) => subchapterIds.includes(s.id))) {
+        const inputHash = await subchapterInputHash(chapter, sub.noteText);
+        const common = { subchapterId: sub.id, modelId: "claude-code/test", promptVersion: "innhold.v2", inputHash };
+        const summary = await this.addSummaryVersion({ ...common, status: "klart", text: `Sammendrag av ${sub.number}.` });
+        if (summary.status !== "ok") throw new Error("makeQuizReady: sammendraget ble ikke lagret");
+        this.questionBankVersions.push({
+          ...common,
+          id: `b${this.nextId++}`,
+          status: "klart",
+          contentHash: "c".repeat(64),
+          error: null,
+          createdAt: new Date(Date.UTC(2026, 10, 20, 0, 0, this.questionBankVersions.length)).toISOString(),
+        });
+      }
+    }
   }
 
   async listQuestionBanks(subchapterIds: string[]) {

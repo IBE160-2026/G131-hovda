@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChapterOverview, ChapterReviewTimes } from "@/application/chapterOverview";
+import type { SubchapterStatus } from "@/domain/summary";
 import { reviewCandidates, todaysSuggestion } from "./todaysSuggestion";
 
 // Torsdag 3.12.2026. 23:00 UTC 2.12 er midnatt i Oslo, altså i dag.
@@ -47,6 +48,16 @@ describe("reviewCandidates", () => {
     ]);
     expect(reviewCandidates([chapter(1, [yesterday, yesterday], 0)], today)[0].open).toBe(false);
     expect(reviewCandidates([chapter(1, [yesterday, null], 29)], today)[0].open).toBe(false);
+  });
+
+  it("holdes ikke igjen av et delkapittel uten quiz, men av ett med quiz som ble krysset av i dag (retro 4, A1)", () => {
+    const withStatus = (completedAt: (string | null)[], status: SubchapterStatus) => {
+      const c = chapter(2, completedAt, 5);
+      return { ...c, subchapters: c.subchapters.map((s, i) => (i === 1 ? { ...s, status } : s)) } as ChapterOverview;
+    };
+    expect(reviewCandidates([withStatus([yesterday, null], "mangler innhold")], today)[0].open).toBe(true);
+    expect(reviewCandidates([withStatus([yesterday, null], "mangler notater")], today)[0].open).toBe(true);
+    expect(reviewCandidates([withStatus([yesterday, tonight], "klart")], today)[0].open).toBe(false);
   });
 
   it("er klar uten avkrysning i demoen (`reviewAlwaysOpen`), men ikke uten spørsmål", () => {

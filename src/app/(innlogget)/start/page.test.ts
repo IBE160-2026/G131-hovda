@@ -742,9 +742,11 @@ describe("kapittelgjennomgangen på startsiden", () => {
   };
   const href = '/emner/c1/kapitler/1/gjennomgang';
 
-  it("viser ingen gjennomgang før alle delkapitlene er gjennomført", async () => {
+  it("viser ingen gjennomgang før alle delkapitlene med quiz er gjennomført", async () => {
     reviewCounts = { k1: 29 };
-    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1"]);
+    // 1.2 har klar quiz, så den holder gjennomgangen igjen til den er krysset av.
+    const hash = await subchapterInputHash({ learningGoals: "", keyConcepts: "" }, "Notat");
+    const html = await render(ok(course), ok([course]), ok(chapters), { d2: hash }, { d2: hash }, ["d1"]);
     expect(html).not.toContain(chapterReviewReadyBadge);
     expect(html).not.toContain(chapterReviewReadyText(1));
     expect(html).not.toContain(href);
@@ -798,7 +800,8 @@ describe("kapittelgjennomgangen på startsiden", () => {
   it("lenker til en gjennomgang i gang også når kapittelet ikke er åpent lenger", async () => {
     reviewCounts = { k1: 29 };
     chapterReviews = { k1: ["pågår"] };
-    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, ["d1"]);
+    const hash = await subchapterInputHash({ learningGoals: "", keyConcepts: "" }, "Notat");
+    const html = await render(ok(course), ok([course]), ok(chapters), { d2: hash }, { d2: hash }, ["d1"]);
     expect(html).not.toContain(chapterReviewReadyBadge);
     const link = html.match(new RegExp(`<a [^>]*href="${href}"[^>]*>([^<]*)`));
     expect(link?.[1]).toBe(continueChapterReviewLabel);

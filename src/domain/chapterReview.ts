@@ -9,18 +9,23 @@ export const REVIEW_ANSWER_MAX = 5000;
 
 /** Det regelen for åpning trenger å vite om kapittelet. */
 export type ChapterReviewInput = {
-  /** De aktive delkapitlene, og om hvert har `subchapter_completion`. */
-  subchapters: readonly { completed: boolean }[];
+  /**
+   * De aktive delkapitlene, om hvert har `subchapter_completion`, og om quizen kan tas nå
+   * (`quizReady` i `summary.ts`), så det kan krysses av.
+   */
+  subchapters: readonly { completed: boolean; quizReady: boolean }[];
   /** Antall aktive gjennomgangsspørsmål i kapittelet. */
   activeQuestionCount: number;
 };
 
 /**
- * Om kapittelgjennomgangen er åpen: kapittelet har minst ett aktivt delkapittel, alle de aktive
- * delkapitlene er gjennomført, og kapittelet har minst ett aktivt gjennomgangsspørsmål.
+ * Om kapittelgjennomgangen er åpen: hvert delkapittel med klar quiz er gjennomført, minst ett
+ * delkapittel er gjennomført, og kapittelet har minst ett aktivt gjennomgangsspørsmål. Delkapitler
+ * uten notater eller uten klar spørsmålsbank holder ikke gjennomgangen igjen (retro 4, A1).
  */
 export function isChapterReviewOpen({ subchapters, activeQuestionCount }: ChapterReviewInput): boolean {
-  return subchapters.length > 0 && subchapters.every((s) => s.completed) && activeQuestionCount > 0;
+  const counted = subchapters.filter((s) => s.completed || s.quizReady);
+  return counted.length > 0 && counted.every((s) => s.completed) && activeQuestionCount > 0;
 }
 
 /** Et aktivt gjennomgangsspørsmål, med plassen i notatfila. */

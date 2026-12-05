@@ -91,7 +91,7 @@ export const continueChapterReviewLabel = "Fortsett kapittelgjennomgangen";
 export const retakeChapterReviewLabel = "Ta kapittelgjennomgangen på nytt";
 export const chapterNotFoundMessage = "Fant ikke kapittelet.";
 export const chapterReviewNotReadyMessage =
-  "Kapittelgjennomgangen er ikke klar ennå. Den åpnes når alle delkapitlene i kapittelet er gjennomført.";
+  "Kapittelgjennomgangen er ikke klar ennå. Den åpnes når du har tatt quizen i hvert delkapittel i kapittelet som har quiz. Har ingen av dem quiz ennå, må innholdet lages først.";
 export const chapterReviewIntroMessage =
   "Svar med egne ord på spørsmålene, ett om gangen. Svarene lagres underveis, og du kan stoppe når du vil.";
 export const chapterReviewFinishedMessage = "Kapittelgjennomgangen er fullført.";
