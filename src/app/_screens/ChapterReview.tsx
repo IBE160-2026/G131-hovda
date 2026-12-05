@@ -5,6 +5,7 @@ import {
   answerLabel,
   answerSavedMessage,
   answerTooLongMessage,
+  chapterReviewPartDoneText,
   chapterNotFoundMessage,
   chapterReviewFinishedMessage,
   chapterReviewIntroMessage,
@@ -47,6 +48,11 @@ export type ChapterReviewScreenProps = {
   modelAnswerMissing?: boolean;
   /** Siden selv, som «Neste spørsmål» går til. */
   reviewHref: string;
+  /**
+   * Antallet spørsmål i dagens del av forslaget for kapittelet når delen er gjort. Da står «Du har svart
+   * på dagens N spørsmål.» over neste spørsmål, og eieren kan svare videre. Demoen sender den ikke.
+   */
+  todaysPartDone?: number | null;
   /** Startsiden, som «Stopp» og tilbakelenken går til. */
   home: { href: string; backLabel: string };
   /** Starter, fortsetter eller tar gjennomgangen på nytt. */
@@ -81,6 +87,7 @@ export function ChapterReviewScreen({
   saved,
   assessed,
   modelAnswerMissing,
+  todaysPartDone,
   reviewHref,
   home,
   startAction,
@@ -135,6 +142,17 @@ export function ChapterReviewScreen({
           <p role="status" className="rounded-2xl bg-card px-5 py-3 text-lg font-semibold">
             {saved ? answerSavedMessage : selfAssessmentSavedMessage}
           </p>
+        )}
+
+        {result.stage === "question" && todaysPartDone != null && (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 rounded-2xl bg-mint px-5 py-3">
+            <p role="status" className="text-lg font-semibold">
+              {chapterReviewPartDoneText(todaysPartDone)}
+            </p>
+            <Link href={home.href} className={textLink}>
+              {home.backLabel}
+            </Link>
+          </div>
         )}
 
         {missingNotice && (

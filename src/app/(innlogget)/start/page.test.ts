@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const getDataSourceForRender = vi.fn();
@@ -10,6 +11,9 @@ vi.mock("./actions", () => ({ logOut: async () => {} }));
 const { ActiveCourse } = await import("./page");
 const {
   chapterReviewFinishedBadge,
+  chapterReviewPartDoneBadge,
+  chapterReviewSuggestionText,
+  chapterReviewsOnlyText,
   chapterReviewReadyBadge,
   chapterReviewReadyText,
   continueChapterReviewLabel,
@@ -49,10 +53,16 @@ const listChapterReviews = vi.fn();
 /** Antall aktive gjennomgangsspørsmål per kapittel-ID (ingen når den ikke er med), eller at de ikke kan leses. */
 let reviewCounts: Record<string, number> | { status: "unavailable" } = {};
 /** Statusen på kapittelgjennomgangene per kapittel-ID (ingen når den ikke er med), eller at de ikke kan leses. */
-let chapterReviews: Record<string, ("pågår" | "ferdig")[]> | { status: "unavailable" } = {};
+let chapterReviews: Record<string, ("pågår" | "ferdig" | ReviewFields)[]> | { status: "unavailable" } = {};
+/** En gjennomgang med egne tidspunkter. `answeredAt` gir ett svar på spørsmål g0, g1, … per tidspunkt. */
+type ReviewFields = { status: "pågår" | "ferdig"; createdAt: string; finishedAt: string | null; answeredAt: string[] };
+/** Når quizene på hvert delkapittel (per ID) ble fullført, eller at quizene ikke kan leses. */
+let quizzesFinished: Record<string, string[]> | { status: "unavailable" } = {};
+const listQuizzes = vi.fn();
 beforeEach(() => {
   reviewCounts = {};
   chapterReviews = {};
+  quizzesFinished = {};
 });
 
 /** Siste klare versjon per delkapittel-ID, med `inputHash`. Delkapitler som ikke er med, har ingen. */
@@ -100,15 +110,46 @@ async function render(
     listChapterReviews: listChapterReviews.mockReset().mockImplementation(async (chapterId: string) => {
       if ("status" in chapterReviews) return chapterReviews;
       return ok(
-        (chapterReviews[chapterId] ?? []).map((status, i) => ({
-          id: `r${i}`,
-          sessionId: `o${i}`,
-          chapterId,
-          status,
-          createdAt: "2026-11-29T10:00:00Z",
-          finishedAt: status === "ferdig" ? "2026-11-29T11:00:00Z" : null,
-          answers: [],
-          skips: [],
+        (chapterReviews[chapterId] ?? []).map((entry, i) => {
+          const review: ReviewFields =
+            typeof entry === "string"
+              ? {
+                  status: entry,
+                  createdAt: "2026-11-29T10:00:00Z",
+                  finishedAt: entry === "ferdig" ? "2026-11-29T11:00:00Z" : null,
+                  answeredAt: [],
+                }
+              : entry;
+          return {
+            id: `r${i}`,
+            sessionId: `o${i}`,
+            chapterId,
+            status: review.status,
+            createdAt: review.createdAt,
+            finishedAt: review.finishedAt,
+            answers: review.answeredAt.map((answeredAt, n) => ({
+              id: `w${i}-${n}`,
+              sessionId: `o${i}`,
+              reviewId: `r${i}`,
+              questionId: `g${n}`,
+              text: "Svar",
+              answeredAt,
+              selfAssessment: null,
+              modelAnswerId: null,
+            })),
+            skips: [],
+          };
+        }),
+      );
+    }),
+    listQuizzes: listQuizzes.mockReset().mockImplementation(async (subchapterId: string) => {
+      if ("status" in quizzesFinished) return quizzesFinished;
+      return ok(
+        (quizzesFinished[subchapterId] ?? []).map((finishedAt, i) => ({
+          id: `q-${subchapterId}-${i}`,
+          subchapterId,
+          status: "ferdig",
+          finishedAt,
         })),
       );
     }),
@@ -756,5 +797,191 @@ describe("kapittelgjennomgangen på startsiden", () => {
     const html = await ready();
     expect(html).toContain(unavailableMessage);
     expect(html).not.toContain(chapterReviewReadyText(1));
+  });
+});
+
+describe("gjennomgangsspørsmål i dagens forslag på startsiden", () => {
+  // Planstart tor 26.11.2026, eksamen tor 10.12: G₀ = 0, R₀ = 3, D = 10. Tor 3.12 er eieren i rute med ett delkapittel.
+  const plan = ok({ courseId: "c1", examDate: "2026-12-10", planStart: "2026-11-26", g0: 0, r0: 3, d: 10 });
+  const reviewLink = "/emner/c1/kapitler/1/gjennomgang";
+  const subchapterLink = "/emner/c1/delkapitler/2.2";
+  let ready: ReadyHashes;
+  /** Kapittel 1 klart for gjennomgang fra 21.11 med 29 spørsmål. 2.2 er klart, og `done` er avkrysningene. */
+  const show = (done: Record<string, string> = {}, readyHashes: ReadyHashes = ready) => {
+    today = "2026-12-03";
+    reviewCounts = { k1: 29 };
+    const completed = { d1: "2026-11-21T10:00:00Z", d2: "2026-11-21T10:00:00Z", ...done };
+    return render(ok(course), ok([course]), ok(chapters), readyHashes, readyHashes, completed, plan);
+  };
+  const suggestionOf = (html: string) => html.match(/<section aria-labelledby="dagens-forslag"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const textOf = (html: string) => suggestionOf(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const startHref = (html: string) => suggestionOf(html).match(/<a [^>]*href="([^"]*)"[^>]*>Start økta<\/a>/)?.[1] ?? null;
+  const tonight = "2026-12-03T17:00:00Z";
+
+  beforeEach(async () => {
+    getDataSourceForRender.mockReset();
+    ready = { d3: await subchapterInputHash({ learningGoals: "", keyConcepts: "" }, "Notat") };
+  });
+
+  it("viser «10 gjennomgangsspørsmål fra kapittel 1» med lenke etter delkapittelet", async () => {
+    const html = await show();
+    const text = textOf(html);
+    expect(text).toContain("I kveld: delkapittel 2.2, deretter quiz.");
+    expect(text).toContain(chapterReviewSuggestionText(10, 1));
+    expect(text.indexOf("2.2")).toBeLessThan(text.indexOf(chapterReviewSuggestionText(10, 1)));
+    expect(suggestionOf(html)).toMatch(new RegExp(`href="${reviewLink}"[^>]*>${chapterReviewSuggestionText(10, 1)}<`));
+    expect(startHref(html)).toBe(subchapterLink);
+  });
+
+  it("lar «Start økta» gå til gjennomgangen når delkapittelet er gjort", async () => {
+    const html = await show({ d3: tonight });
+    expect(textOf(html)).toContain(chapterReviewSuggestionText(10, 1));
+    expect(startHref(html)).toBe(reviewLink);
+  });
+
+  it("merker delen som gjort etter 10 svar i dag, og sier «Dagens økt er gjort.» når delkapittelet også er gjort", async () => {
+    chapterReviews = {
+      k1: [{ status: "pågår", createdAt: "2026-12-02T18:00:00Z", finishedAt: null, answeredAt: Array(10).fill(tonight) }],
+    };
+    const html = await show({ d3: tonight });
+    expect(textOf(html)).toContain(chapterReviewPartDoneBadge);
+    expect(textOf(html)).toContain(sessionDoneMessage);
+    expect(startHref(html)).toBeNull();
+  });
+
+  it("merker ikke delen før 10 er besvart i dag, og trekker fra svar fra før i dag", async () => {
+    chapterReviews = {
+      k1: [
+        {
+          status: "pågår",
+          createdAt: "2026-12-01T18:00:00Z",
+          finishedAt: null,
+          answeredAt: [...Array(25).fill("2026-12-01T19:00:00Z"), ...Array(2).fill(tonight)],
+        },
+      ],
+    };
+    const html = await show({ d3: tonight });
+    // 29 − 25 = 4 ubesvarte ved dagens start, og 2 av dem er besvart i dag.
+    expect(textOf(html)).toContain(chapterReviewSuggestionText(4, 1));
+    expect(textOf(html)).not.toContain(chapterReviewPartDoneBadge);
+    expect(startHref(html)).toBe(reviewLink);
+  });
+
+  it("foreslår bare gjennomgangsspørsmålene når ingen delkapitler er klare", async () => {
+    const html = await show({}, {});
+    expect(textOf(html)).toContain(chapterReviewsOnlyText);
+    expect(textOf(html)).toContain(chapterReviewSuggestionText(10, 1));
+    expect(textOf(html)).not.toContain(nothingReadyMessage);
+    expect(startHref(html)).toBe(reviewLink);
+  });
+
+  it("tar ikke med en gjennomgang som ble fullført før i dag", async () => {
+    chapterReviews = { k1: ["ferdig"] };
+    const html = await show();
+    expect(textOf(html)).not.toContain("gjennomgangsspørsmål fra kapittel");
+    expect(startHref(html)).toBe(subchapterLink);
+  });
+
+  it("merker bare den gjorte delen med to klare kapitler, og lar «Start økta» gå til det andre", async () => {
+    reviewCounts = { k1: 29, k2: 12 };
+    chapterReviews = {
+      k1: [
+        {
+          status: "pågår",
+          createdAt: "2026-12-01T18:00:00Z",
+          finishedAt: null,
+          answeredAt: [...Array(25).fill("2026-12-01T19:00:00Z"), ...Array(4).fill(tonight)],
+        },
+      ],
+    };
+    today = "2026-12-03";
+    // Alle delkapitlene er krysset av før i dag, og ingen er klare, så forslaget er bare gjennomgangsspørsmål.
+    const completed = Object.fromEntries(["d1", "d2", "d3", "d4", "d5"].map((id) => [id, "2026-11-21T10:00:00Z"]));
+    const html = await render(ok(course), ok([course]), ok(chapters), {}, {}, completed, plan);
+    const lines = suggestionOf(html).split("<li").slice(1);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain(chapterReviewSuggestionText(4, 1));
+    expect(lines[0]).toContain(chapterReviewPartDoneBadge);
+    expect(lines[1]).toContain(chapterReviewSuggestionText(6, 2));
+    expect(lines[1]).not.toContain(chapterReviewPartDoneBadge);
+    expect(startHref(html)).toBe("/emner/c1/kapitler/2/gjennomgang");
+    expect(textOf(html)).not.toContain(sessionDoneMessage);
+  });
+
+  describe("på en repetisjonsdag", () => {
+    // Bare 1.1 og 1.2 er klare, og begge er gjennomført, så forslaget er repetisjon av 1.1 og 10 fra kapittel 1.
+    const showReview = async () => {
+      const hash = await subchapterInputHash({ learningGoals: "", keyConcepts: "" }, "Notat");
+      return show({}, { d1: hash, d2: hash });
+    };
+
+    it("merker bare det repeterte delkapittelet med quiz i dag når to repeteres, og lar «Start økta» gå til det andre", async () => {
+      // R₀ = 20 gir to om dagen. 1.2 ble gjennomført for lengst siden, så repetisjonen er 1.2 og 1.1.
+      today = "2026-12-03";
+      reviewCounts = { k1: 29 };
+      quizzesFinished = { d2: [tonight] };
+      const hash = await subchapterInputHash({ learningGoals: "", keyConcepts: "" }, "Notat");
+      const twoADay = ok({ courseId: "c1", examDate: "2026-12-10", planStart: "2026-11-26", g0: 0, r0: 20, d: 10 });
+      const completed = { d1: "2026-11-21T10:00:00Z", d2: "2026-11-20T10:00:00Z" };
+      const html = await render(ok(course), ok([course]), ok(chapters), { d1: hash, d2: hash }, { d1: hash, d2: hash }, completed, twoADay);
+      expect(textOf(html)).toContain(reviewText(["1.2", "1.1"]));
+      const lines = suggestionOf(html).split("<li").slice(1);
+      const marked = lines.filter((li) => li.includes(completedBadge));
+      expect(marked).toHaveLength(1);
+      expect(marked[0]).toContain("1.2");
+      expect(startHref(html)).toBe("/emner/c1/delkapitler/1.1");
+    });
+
+    it("merker repetisjonen «gjennomført» når en quiz på den ble fullført i dag, og går videre til gjennomgangen", async () => {
+      quizzesFinished = { d1: ["2026-11-21T10:00:00Z", tonight] };
+      const html = await showReview();
+      expect(textOf(html)).toContain(reviewText(["1.1"]));
+      expect(textOf(html)).toContain(chapterReviewSuggestionText(10, 1));
+      expect(textOf(html)).toContain(completedBadge);
+      expect(startHref(html)).toBe(reviewLink);
+      expect(listQuizzes).toHaveBeenCalledWith("d1");
+    });
+
+    it("regner repetisjonen som ikke gjort uten quiz i dag, eller når quizene ikke kan leses", async () => {
+      const cases: (typeof quizzesFinished)[] = [{ d1: ["2026-11-21T10:00:00Z"] }, { status: "unavailable" }];
+      for (const finished of cases) {
+        quizzesFinished = finished;
+        const html = await showReview();
+        expect(textOf(html)).not.toContain(completedBadge);
+        expect(startHref(html)).toBe("/emner/c1/delkapitler/1.1");
+      }
+    });
+
+    it("sier «Dagens økt er gjort.» når repetisjonen og gjennomgangsspørsmålene er gjort", async () => {
+      quizzesFinished = { d1: [tonight] };
+      chapterReviews = {
+        k1: [{ status: "pågår", createdAt: "2026-12-02T18:00:00Z", finishedAt: null, answeredAt: Array(10).fill(tonight) }],
+      };
+      const html = await showReview();
+      expect(textOf(html)).toContain(sessionDoneMessage);
+      expect(startHref(html)).toBeNull();
+    });
+  });
+
+  it("sier ikke «Dagens økt er gjort.» under en del som ikke er gjort, uten lenke til gjennomgangen (demoen)", async () => {
+    const { DailySuggestion } = await import("../../_screens/DailySuggestion");
+    const { listChapterOverview } = await import("@/application/chapterOverview");
+    today = "2026-12-03";
+    reviewCounts = { k1: 29 };
+    const completed = { d1: "2026-11-21T10:00:00Z", d2: "2026-11-21T10:00:00Z", d3: tonight };
+    await render(ok(course), ok([course]), ok(chapters), ready, ready, completed, plan);
+    const data = await getDataSourceForRender.mock.results[0].value;
+    const overview = await listChapterOverview(data, "c1");
+    const html = renderToStaticMarkup(
+      createElement(DailySuggestion, {
+        chapters: overview,
+        plan: plan.value,
+        today,
+        subchapterHref: (n: string) => `/emner/c1/delkapitler/${n}`,
+      }),
+    );
+    expect(textOf(html)).toContain(chapterReviewSuggestionText(10, 1));
+    expect(textOf(html)).not.toContain(sessionDoneMessage);
+    expect(startHref(html)).toBeNull();
   });
 });

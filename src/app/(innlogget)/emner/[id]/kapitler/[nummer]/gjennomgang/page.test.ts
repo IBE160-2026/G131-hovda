@@ -10,7 +10,13 @@ import { importChapter } from "@/application/importChapter";
 import { MemoryDataSource } from "@/application/testing/MemoryDataSource";
 
 const getDataSourceForRender = vi.fn();
-vi.mock("@/composition/server", () => ({ getDataSourceForRender, getDataSource: vi.fn() }));
+// Dagens dato i Oslo for dagens forslag.
+let today = "2026-12-01";
+vi.mock("@/composition/server", () => ({
+  getDataSourceForRender,
+  getDataSource: vi.fn(),
+  getClock: () => ({ today: () => today }),
+}));
 
 const { ChapterReviewContent } = await import("./page");
 const {
@@ -19,6 +25,7 @@ const {
   chapterNotFoundMessage,
   chapterReviewFinishedMessage,
   chapterReviewNotReadyMessage,
+  chapterReviewPartDoneText,
   emptyAnswerMessage,
   modelAnswerMissingMessage,
   nextQuestionLabel,
@@ -212,5 +219,104 @@ describe("siden for kapittelgjennomgangen", () => {
     const { data, courseId } = await setup();
     expect(await render(data, courseId, "9")).toContain(chapterNotFoundMessage);
     expect(await render(data, courseId, "x")).toContain(chapterNotFoundMessage);
+  });
+});
+
+describe("dagens del av forslaget på siden for kapittelgjennomgangen", () => {
+  beforeEach(() => {
+    getDataSourceForRender.mockReset();
+    today = "2026-12-01";
+  });
+
+  // Tolv spørsmål, så det er flere igjen når dagens 10 er besvart.
+  const twelve = `---\nemne: IBE430\nkapittel: 1\ntittel: "Kapittel én"\n---\n\n## Fordelt på delkapitler\n\n### 1.1 En\n\nNotat\n\n### 1.2 To\n\nNotat\n\n## Gjennomgangsspørsmål\n\n${Array.from({ length: 12 }, (_, i) => `${i + 1}. Spørsmål nummer ${i + 1}?`).join("\n")}\n`;
+  // Planstart man 23.11.2026, eksamen tor 10.12. Begge delkapitlene er gjennomført, så eieren ligger foran.
+  const plan = { examDate: "2026-12-10", planStart: "2026-11-23", g0: 0, r0: 2, d: 13 };
+
+  /** Kapittel 1 klart fra lør 28.11, gjennomgangen startet i går, og `answered` svar i dag (tir 1.12). */
+  async function answeredToday(answered: number, withPlan = true) {
+    const data = new MemoryDataSource();
+    const created = await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
+    if (created.status !== "ok") throw new Error("emnet ble ikke opprettet");
+    const courseId = created.value.id;
+    await importChapter(data, twelve, { courseCode: "IBE430", chapterNumber: 1 });
+    for (const sub of data.chapters[0].subchapters) {
+      data.completions.push({ subchapterId: sub.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    }
+    if (withPlan) await data.saveStudyPlan({ courseId, ...plan });
+    await startChapterReview(data, courseId, "1");
+    data.chapterReviews[0].createdAt = "2026-11-30T18:00:00.000Z";
+    for (let i = 0; i < answered; i++) {
+      const { reviewId, questionId } = current(data);
+      await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    }
+    for (const a of data.writtenAnswers) a.answeredAt = "2026-12-01T18:00:00.000Z";
+    return { data, courseId };
+  }
+
+  it("sier «Du har svart på dagens 10 spørsmål.» over neste spørsmål, med lenke til startsiden", async () => {
+    const { data, courseId } = await answeredToday(10);
+    const html = await render(data, courseId);
+    expect(html).toContain(chapterReviewPartDoneText(10));
+    // Bare teksten er i det levende området, og lenken står rett ved siden av, i samme boks.
+    const status = html.match(/<p role="status"[^>]*>([^<]*)<\/p>/g)?.find((p) => p.includes("Du har svart på dagens")) ?? "";
+    expect(status).toContain(chapterReviewPartDoneText(10));
+    expect(html).toMatch(
+      new RegExp(`<div [^>]*>${status.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<a [^>]*href="/start"[^>]*>Til startsiden</a></div>`),
+    );
+    expect(html).toContain("Spørsmål 11 av 12");
+    expect(html.indexOf(chapterReviewPartDoneText(10))).toBeLessThan(html.indexOf("Spørsmål 11 av 12"));
+    expect(html).toContain(`${saveAnswerLabel}</button>`);
+  });
+
+  it("sier ingenting før dagens del er gjort, eller uten plan", async () => {
+    const early = await answeredToday(9);
+    expect(await render(early.data, early.courseId)).not.toContain("Du har svart på dagens");
+    const noPlan = await answeredToday(10, false);
+    expect(await render(noPlan.data, noPlan.courseId)).not.toContain("Du har svart på dagens");
+  });
+
+  it("sier ingenting når kapittelet ikke har noen del i dagens forslag", async () => {
+    // Lør 5.12 er en fleksibel dag, og eieren ligger ikke bak.
+    today = "2026-12-05";
+    const { data, courseId } = await answeredToday(10);
+    for (const a of data.writtenAnswers) a.answeredAt = "2026-12-05T10:00:00.000Z";
+    expect(await render(data, courseId)).not.toContain("Du har svart på dagens");
+  });
+
+  it("viser beskjeden bare på kapittelet med gjort del når to kapitler har del", async () => {
+    const data = new MemoryDataSource();
+    const created = await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
+    if (created.status !== "ok") throw new Error("emnet ble ikke opprettet");
+    const courseId = created.value.id;
+    const chapter2 = twelve.replace("kapittel: 1", "kapittel: 2").replace("### 1.1", "### 2.1").replace("### 1.2", "### 2.2");
+    await importChapter(data, twelve, { courseCode: "IBE430", chapterNumber: 1 });
+    await importChapter(data, chapter2, { courseCode: "IBE430", chapterNumber: 2 });
+    for (const sub of data.chapters.flatMap((c) => c.subchapters)) {
+      data.completions.push({ subchapterId: sub.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    }
+    await data.saveStudyPlan({ courseId, ...plan, r0: 4 });
+
+    /** Starter gjennomgangen i går og svarer på `count` spørsmål på tidspunktet. */
+    async function answer(nummer: string, count: number, at: string) {
+      const chapterId = data.chapters.find((c) => c.number === Number(nummer))!.id;
+      await startChapterReview(data, courseId, nummer);
+      const review = data.chapterReviews.find((r) => r.chapterId === chapterId)!;
+      review.createdAt = "2026-11-30T18:00:00.000Z";
+      const questions = data.reviewQuestions.filter((q) => q.chapterId === chapterId && q.status === "aktiv");
+      for (const q of questions.slice(0, count)) {
+        await answerReviewQuestion(data, courseId, nummer, review.id, q.id, "Svar.");
+      }
+      for (const a of data.writtenAnswers.filter((w) => w.reviewId === review.id)) a.answeredAt = at;
+    }
+    // Kapittel 1 har 4 ubesvarte ved dagens start og får 4. Kapittel 2 får 6, og alle 6 er besvart i dag.
+    await answer("1", 8, "2026-11-30T19:00:00.000Z");
+    await answer("2", 6, "2026-12-01T18:00:00.000Z");
+
+    const html2 = await render(data, courseId, "2");
+    expect(html2).toContain(chapterReviewPartDoneText(6));
+    const html1 = await render(data, courseId, "1");
+    expect(html1).toContain("Spørsmål 9 av 12");
+    expect(html1).not.toContain("Du har svart på dagens");
   });
 });

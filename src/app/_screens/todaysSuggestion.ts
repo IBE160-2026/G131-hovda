@@ -1,7 +1,15 @@
-import type { SubchapterOverview } from "@/application/chapterOverview";
+import type { ChapterOverview, SubchapterOverview } from "@/application/chapterOverview";
 import type { StudyPlan } from "@/application/dataSource";
+import { isChapterReviewOpen } from "@/domain/chapterReview";
 import { hasNotes } from "@/domain/hasNotes";
-import { type DailySuggestion, type SuggestionCandidate, dailySuggestion } from "@/domain/studyPlan";
+import {
+  type DailySuggestion,
+  chapterReviewPartDone,
+  type ReviewCandidate,
+  type SuggestionCandidate,
+  dailySuggestion,
+  osloDate,
+} from "@/domain/studyPlan";
 
 /** Delkapitlene slik dagens forslag trenger dem. «Klart» er samlet status «klart» eller «utdatert». */
 export function suggestionCandidates(subchapters: readonly SubchapterOverview[]): SuggestionCandidate[] {
@@ -14,13 +22,56 @@ export function suggestionCandidates(subchapters: readonly SubchapterOverview[])
 }
 
 /**
- * Dagens forslag for delkapitlene på siden. Både forslaget og framdriften bruker denne, så de regner
- * forslaget likt, med samme inndata.
+ * Kapittelgjennomgangene slik dagens forslag trenger dem, ved starten av `today` i Oslo (AD-15):
+ * klar når alle aktive delkapitler var krysset av før i dag og kapittelet har aktive spørsmål, og
+ * ikke fullført når ingen gjennomgang ble satt ferdig før i dag. Ubesvarte er de aktive spørsmålene
+ * minus dem som var besvart før i dag i gjennomgangen som var i gang ved dagens start.
  */
-export function todaysSuggestion(
+export function reviewCandidates(chapters: readonly ChapterOverview[], today: string): ReviewCandidate[] {
+  const before = (at: string) => osloDate(at) < today;
+  const onToday = (at: string) => osloDate(at) === today;
+  return chapters.map((chapter) => {
+    const history = chapter.reviewHistory;
+    const readyAtStart = isChapterReviewOpen({
+      subchapters: chapter.subchapters.map((s) => ({ completed: s.completedAt !== null && before(s.completedAt) })),
+      activeQuestionCount: chapter.reviewQuestionCount,
+    });
+    const finishedBefore = history.some((r) => r.finishedAt !== null && before(r.finishedAt));
+    const running = history.find((r) => before(r.createdAt) && (r.finishedAt === null || !before(r.finishedAt)));
+    const answeredBefore = running ? running.answeredAt.filter(before).length : 0;
+    return {
+      chapter: chapter.number,
+      open: readyAtStart && !finishedBefore,
+      unanswered: Math.max(0, chapter.reviewQuestionCount - answeredBefore),
+      answeredToday: history.flatMap((r) => r.answeredAt).filter(onToday).length,
+      finishedToday: history.some((r) => r.finishedAt !== null && onToday(r.finishedAt)),
+    };
+  });
+}
+
+/**
+ * Dagens forslag for kapitlene på siden. Både forslaget, framdriften og gjennomgangssiden bruker
+ * denne, så de regner forslaget likt, med samme inndata.
+ */
+export function todaysSuggestion(plan: StudyPlan, chapters: readonly ChapterOverview[], today: string): DailySuggestion {
+  const subchapters = chapters.flatMap((c) => c.subchapters);
+  return dailySuggestion(plan, suggestionCandidates(subchapters), reviewCandidates(chapters, today), today);
+}
+
+/**
+ * Antallet gjennomgangsspørsmål i dagens del for kapittelet når delen er gjort, ellers `null`: uten
+ * del for kapittelet i dagens forslag, eller når den ikke er gjort ennå.
+ */
+export function chapterReviewPartDoneToday(
   plan: StudyPlan,
-  subchapters: readonly SubchapterOverview[],
+  chapters: readonly ChapterOverview[],
+  chapterNumber: number,
   today: string,
-): DailySuggestion {
-  return dailySuggestion(plan, suggestionCandidates(subchapters), today);
+): number | null {
+  const suggestion = todaysSuggestion(plan, chapters, today);
+  if (!("chapterReviews" in suggestion)) return null;
+  const part = suggestion.chapterReviews.find((p) => p.chapter === chapterNumber);
+  if (!part) return null;
+  const candidate = reviewCandidates(chapters, today).find((c) => c.chapter === chapterNumber);
+  return chapterReviewPartDone(part, candidate) ? part.count : null;
 }

@@ -25,6 +25,16 @@ export type ChapterOverview = Omit<Chapter, "subchapters"> & {
   reviewQuestionCount: number;
   /** Kapittelgjennomgangen (FR-28): om den er åpen, om én pågår, og om én er fullført. */
   review: ChapterReviewState;
+  /** Tidspunktene for gjennomgangene i kapittelet, slik dagens forslag trenger dem (FR-10 del 2). */
+  reviewHistory: ChapterReviewTimes[];
+};
+
+/** Når en kapittelgjennomgang ble startet og satt ferdig, og når svarene i den ble lagret (ISO-tidspunkter i UTC). */
+export type ChapterReviewTimes = {
+  createdAt: string;
+  finishedAt: string | null;
+  /** Svarene på spørsmål som er aktive nå. Svar på tilbaketrukne spørsmål er ikke med. */
+  answeredAt: string[];
 };
 
 /**
@@ -65,11 +75,12 @@ export async function listChapterOverview(
   if (summaries.status !== "ok") return summaries;
   if (banks.status !== "ok") return banks;
   if (completions.status !== "ok") return completions;
-  const reviewCounts: number[] = [];
+  const activeQuestions: Set<string>[] = [];
   for (const listed of reviewQuestions) {
     if (listed.status !== "ok") return listed;
-    reviewCounts.push(listed.value.filter((q) => q.status === "aktiv").length);
+    activeQuestions.push(new Set(listed.value.filter((q) => q.status === "aktiv").map((q) => q.id)));
   }
+  const reviewCounts = activeQuestions.map((active) => active.size);
   const reviewsByChapter: ChapterReview[][] = [];
   for (const listed of chapterReviews) {
     if (listed.status !== "ok") return listed;
@@ -88,6 +99,11 @@ export async function listChapterOverview(
         reviewCounts[i],
         reviewsByChapter[i],
       ),
+      reviewHistory: reviewsByChapter[i].map((r) => ({
+        createdAt: r.createdAt,
+        finishedAt: r.finishedAt,
+        answeredAt: r.answers.filter((a) => activeQuestions[i].has(a.questionId)).map((a) => a.answeredAt),
+      })),
       subchapters: await Promise.all(
         chapter.subchapters.map(async (sub) => {
           const summary = summaryById.get(sub.id) ?? null;

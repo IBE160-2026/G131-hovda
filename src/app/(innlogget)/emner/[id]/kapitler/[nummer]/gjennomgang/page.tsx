@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { listChapterOverview } from "@/application/chapterOverview";
 import { getChapterReview } from "@/application/chapterReview";
-import { getDataSourceForRender } from "@/composition/server";
+import type { DataSource } from "@/application/dataSource";
+import { getClock, getDataSourceForRender } from "@/composition/server";
 import { ChapterReviewScreen } from "../../../../../../_screens/ChapterReview";
+import { chapterReviewPartDoneToday } from "../../../../../../_screens/todaysSuggestion";
 import { OwnerOnly } from "../../../../../OwnerOnly";
 import { pageMain } from "../../../../styles";
 import {
@@ -33,13 +36,24 @@ export default function ChapterReviewPage({ params, searchParams }: Props) {
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+/**
+ * Antallet spørsmål i dagens del av forslaget for kapittelet når den er gjort, regnet som på
+ * startsiden. `null` uten plan, uten del for kapittelet, eller når forslaget ikke kan regnes.
+ */
+async function todaysPartDone(data: DataSource, courseId: string, nummer: string): Promise<number | null> {
+  if (!/^\d+$/.test(nummer)) return null;
+  const [chapters, plan] = await Promise.all([listChapterOverview(data, courseId), data.getStudyPlan(courseId)]);
+  if (chapters.status !== "ok" || plan.status !== "ok" || !plan.value) return null;
+  return chapterReviewPartDoneToday(plan.value, chapters.value, Number(nummer), getClock().today());
+}
+
 export async function ChapterReviewContent({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { id, nummer } = await params;
   const query = await searchParams;
 
   const data = await getDataSourceForRender();
   if (!data) return null;
-  const result = await getChapterReview(data, id, nummer);
+  const [result, partDone] = await Promise.all([getChapterReview(data, id, nummer), todaysPartDone(data, id, nummer)]);
 
   return (
     <ChapterReviewScreen
@@ -48,6 +62,7 @@ export async function ChapterReviewContent({ params, searchParams }: Pick<Props,
       saved={first(query.lagret) === "1"}
       assessed={first(query.vurdert) === "1"}
       modelAnswerMissing={first(query.modellsvar) === "mangler"}
+      todaysPartDone={partDone}
       reviewHref={`/emner/${encodeURIComponent(id)}/kapitler/${encodeURIComponent(nummer)}/gjennomgang`}
       home={{ href: "/start", backLabel: "Til startsiden" }}
       startAction={startChapterReviewAction.bind(null, id, nummer)}
