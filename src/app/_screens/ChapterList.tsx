@@ -63,7 +63,7 @@ export function chapterReviewLinkLabel(review: ChapterOverview["review"]): strin
  * Gjennomførte delkapitler har merket «gjennomført» ved siden av statusen. Under kapitteltittelen
  * står antallet aktive gjennomgangsspørsmål, og ingenting når kapittelet ikke har noen, og merket
  * og lenken for kapittelgjennomgangen (FR-28). Lenken går til `reviewHref(kapittelnummer)` og vises
- * ikke uten den (demoen).
+ * ikke uten den. Et kapittel uten delkapitler (i demoen) vises med bare gjennomgangen.
  */
 export function ChapterList({
   chapters,
@@ -117,33 +117,35 @@ export function ChapterList({
                     </div>
                   )}
                 </div>
-                <ol className="flex flex-col gap-2">
-                  {chapter.subchapters.map((sub) => (
-                    <li
-                      key={sub.id}
-                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-sky px-4 py-3"
-                    >
-                      {canRead(sub.summaryStatus) ? (
-                        <Link href={subchapterHref(sub.number)} className={`min-w-0 break-words ${textLink}`}>
-                          <span>{sub.number}</span> <span className="font-normal">{sub.title}</span>
-                        </Link>
-                      ) : (
-                        <span className="min-w-0 break-words">
-                          <span className="font-semibold">{sub.number}</span> {sub.title}
+                {chapter.subchapters.length > 0 && (
+                  <ol className="flex flex-col gap-2">
+                    {chapter.subchapters.map((sub) => (
+                      <li
+                        key={sub.id}
+                        className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-sky px-4 py-3"
+                      >
+                        {canRead(sub.summaryStatus) ? (
+                          <Link href={subchapterHref(sub.number)} className={`min-w-0 break-words ${textLink}`}>
+                            <span>{sub.number}</span> <span className="font-normal">{sub.title}</span>
+                          </Link>
+                        ) : (
+                          <span className="min-w-0 break-words">
+                            <span className="font-semibold">{sub.number}</span> {sub.title}
+                          </span>
+                        )}
+                        <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${statusColors[sub.status]}`}>
+                          {sub.status}
                         </span>
-                      )}
-                      <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${statusColors[sub.status]}`}>
-                        {sub.status}
-                      </span>
-                      {sub.completed && (
-                        <span className="rounded-full bg-accent px-3 py-0.5 text-sm font-semibold text-accent-contrast">
-                          <span aria-hidden="true">✓ </span>
-                          {completedBadge}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                        {sub.completed && (
+                          <span className="rounded-full bg-accent px-3 py-0.5 text-sm font-semibold text-accent-contrast">
+                            <span aria-hidden="true">✓ </span>
+                            {completedBadge}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </li>
             );
           })}

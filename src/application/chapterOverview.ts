@@ -29,6 +29,8 @@ export type ChapterOverview = Omit<Chapter, "subchapters"> & {
   review: ChapterReviewState;
   /** Tidspunktene for gjennomgangene i kapittelet, slik dagens forslag trenger dem (FR-10 del 2). */
   reviewHistory: ChapterReviewTimes[];
+  /** Satt bare i demoen (`DataSource.reviewAlwaysOpen`): gjennomgangen er åpen uten avkrysning. */
+  reviewAlwaysOpen?: true;
 };
 
 /** Når en kapittelgjennomgang ble startet og satt ferdig, og når svarene i den ble lagret (ISO-tidspunkter i UTC). */
@@ -57,7 +59,7 @@ async function statusOf(chapter: Chapter, sub: Subchapter, readyInputHashes: (st
  * spørsmålsbanken har en klar versjon med hashen notatet har nå (AD-8). Henter alle
  * sammendragsversjonene, alle bankversjonene og alle avkrysningene med ett kall hver, og
  * gjennomgangsspørsmålene og kapittelgjennomgangene med ett kall per kapittel. Om gjennomgangen er
- * åpen, avgjøres av domeneregelen (`isChapterReviewOpen`).
+ * åpen, avgjøres av domeneregelen (`isChapterReviewOpen`), eller i demoen av `reviewAlwaysOpen`.
  */
 export async function listChapterOverview(
   data: DataSource,
@@ -91,6 +93,7 @@ export async function listChapterOverview(
     if (listed.status !== "ok") return listed;
     reviewsByChapter.push(listed.value);
   }
+  const alwaysOpen = data.reviewAlwaysOpen === true;
   const completedAtById = new Map(completions.value.map((c) => [c.subchapterId, c.completedAt]));
   const summaryById = new Map(summaries.value.map((s) => [s.subchapterId, s.latestReady?.inputHash ?? null]));
   const bankById = new Map(banks.value.map((b) => [b.subchapterId, b.latestReady?.inputHash ?? null]));
@@ -104,7 +107,9 @@ export async function listChapterOverview(
         chapter.subchapters.map((s) => ({ completed: completedAtById.has(s.id) })),
         reviewCounts[i],
         reviewsByChapter[i],
+        alwaysOpen,
       ),
+      ...(alwaysOpen ? { reviewAlwaysOpen: true as const } : {}),
       reviewHistory: reviewsByChapter[i].map((r) => ({
         createdAt: r.createdAt,
         finishedAt: r.finishedAt,

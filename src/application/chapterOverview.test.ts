@@ -194,6 +194,21 @@ Notat
     expect(await listChapterOverview(data, courseId)).toEqual({ status: "unavailable" });
   });
 
+  it("viser gjennomgangen åpen uten avkrysning bare når datakilden sier det (demoen, 4.6)", async () => {
+    const { data, courseId } = await smallChapter();
+    await data.syncReviewQuestions(data.chapters[0].id, ["En?", "To?"], "notatfil");
+    const app = await listChapterOverview(data, courseId);
+    if (app.status !== "ok") throw new Error("utilgjengelig");
+    expect(app.value[0].review.open).toBe(false);
+    expect("reviewAlwaysOpen" in app.value[0]).toBe(false);
+
+    data.reviewAlwaysOpen = true;
+    const demo = await listChapterOverview(data, courseId);
+    if (demo.status !== "ok") throw new Error("utilgjengelig");
+    expect(demo.value[0].review).toEqual({ open: true, inProgress: false, finished: false });
+    expect(demo.value[0].reviewAlwaysOpen).toBe(true);
+  });
+
   it("gir «klart» bare med både sammendrag og bank, ellers «mangler innhold» eller «mangler notater»", async () => {
     const { data, courseId } = await smallChapter();
     const overview = await listChapterOverview(data, courseId);

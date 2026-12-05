@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "course": {
     "id": "demo-ibe430",
     "code": "IBE430",
@@ -1706,6 +1706,71 @@
             }
           ]
         }
+      ],
+      "reviewQuestions": [
+        {
+          "id": "demo-k1-r01",
+          "text": "Hva er årsaken til økt global konkurranse?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Globalisering: organisasjoner har flyttet deler av virksomheten ut av hjemlandet for å dra nytte av unike forretningseffektiviteter, for eksempel billigere arbeidskraft eller mange høyt utdannede forskere og ingeniører.",
+            "Det er mange grunner til skiftet, blant annet nasjonal og internasjonal politikk og retningslinjer.",
+            "Informasjonsrevolusjonen: IKT gjør det mulig å koordinere forretningsprosesser over hele verden, og muliggjør, støtter og oppmuntrer dermed globalisering."
+          ]
+        },
+        {
+          "id": "demo-k1-r02",
+          "text": "Hva er konsekvensen av global konkurranse for organisasjoner?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Produktene lages sjelden i ett land: designet ett sted, delene produsert et annet, montert et tredje og service levert fra et fjerde.",
+            "Prosessene blir vidt spredt, så organisasjonene må utveksle og dele informasjon effektivt og nøyaktig.",
+            "De blir kritisk avhengige av IKT for å fungere, være produktive og forbli konkurransedyktige. Fungerer ikke IKT, kan ikke hele organisasjonen fungere.",
+            "Arbeid innenfor funksjoner (siloer) har begrensninger som ikke kan tolereres i dagens globale konkurranseklima."
+          ]
+        },
+        {
+          "id": "demo-k1-r03",
+          "text": "Begrepet «informasjonsrevolusjon»: hva menes med det?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Økt bruk av informasjons- og kommunikasjonsteknologi (IKT) for å opprette, levere og bruke informasjon.",
+            "IKT omfatter blant annet internett, e-post og forretningsprosesser som støtter organisasjonens arbeid.",
+            "Den spiller en viktig rolle i det globale konkurransemiljøet, fordi spredte organisasjoner må dele informasjon effektivt og nøyaktig."
+          ]
+        },
+        {
+          "id": "demo-k1-r04",
+          "text": "Hva forårsaket informasjonsrevolusjonen?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Økt bruk av IKT, som internett og e-post, til å opprette, levere og bruke informasjon.",
+            "Muligheten til å kommunisere umiddelbart via dokumenter, data, tale og video, så ikke alle trenger å være på samme sted til samme tid.",
+            "Organisasjoner som ekspanderer og sprer prosessene sine, trenger å utveksle informasjon effektivt og nøyaktig.",
+            "Notatene sier ikke direkte hva som startet revolusjonen. De beskriver mest hva den er og hva den betyr."
+          ]
+        },
+        {
+          "id": "demo-k1-r05",
+          "text": "Hva er implikasjonene av informasjonsrevolusjonen for deg?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Folk i moderne organisasjoner er i økende grad avhengige av informasjon for å gjøre jobben sin, og blir omtalt som kunnskapsarbeidere.",
+            "Du må analysere informasjon kontinuerlig og ta mange beslutninger, ofte med både strukturert og ustrukturert informasjon.",
+            "Bedrifter ser etter evnen til å tenke strategisk, informasjonskompetanse og evnen til å kommunisere og samarbeide godt.",
+            "Notatene sier ikke noe om deg personlig, bare om folk i moderne organisasjoner generelt."
+          ]
+        }
       ]
     },
     {
@@ -2001,6 +2066,143 @@
               "correctIndex": 1,
               "explanation": "Notatet sier at nisjeapplikasjoner leveres av mindre ISV-er som bygger oppå eller mellom programpakker og de beste applikasjonene."
             }
+          ]
+        }
+      ],
+      "reviewQuestions": [
+        {
+          "id": "demo-k2-r01",
+          "text": "Beskriv forskjellene mellom de tre generasjonene av bedriftssystemer: stormaskinarkitektur, klient-server-arkitektur og tjenesteorientert arkitektur.",
+          "learningOutcomes": [
+            "vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system"
+          ],
+          "points": [
+            "Stormaskinarkitektur: de tidlige systemene var frittstående og kjørte på store, dyre datamaskiner (stormaskiner).",
+            "Klient-server-arkitektur: paradigmeskiftet ga kostnadseffektive og skalerbare trelags klient-server-applikasjoner på billigere, mindre systemer.",
+            "Tjenesteorientert arkitektur (SOA): dagens systemer er SOA-baserte. Programvaren består fortsatt av de tre modultypene brukergrensesnitt, applikasjonslogikk og datahåndtering.",
+            "Notatene beskriver ikke i detalj hvordan lagene er fordelt i hver generasjon, så her er det lite mer å hente."
+          ]
+        },
+        {
+          "id": "demo-k2-r02",
+          "text": "Forklar funksjonen til de ulike systemene i en applikasjonssuite. Hvordan er de relatert?",
+          "learningOutcomes": [
+            "vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system"
+          ],
+          "points": [
+            "ERP-systemet er hjertet og sjelen i ES-landskapet: det støtter de interne prosessene, som produksjon, personal, økonomi og regnskap, salg og distribusjon og innkjøp.",
+            "CRM, SCM, SRM og PLM utvider og kompletterer ERP-prosessene, så bedriften kan samarbeide med kunder og leverandører. PLM tar nye produktideer fra tegnebrettet til produksjonsanlegget.",
+            "Samlingen av systemene kalles en applikasjonspakke. Suiteleverandører som SAP og Oracle dekker de fleste standard forretningsprosessene i et selskap.",
+            "Notatene sier lite om hva CRM, SCM og SRM gjør hver for seg, utover at de kobler bedriften til kunder og leverandører."
+          ]
+        },
+        {
+          "id": "demo-k2-r03",
+          "text": "Hva er rollene til organisasjonsdata, masterdata og transaksjonsdata i et ES?",
+          "learningOutcomes": [
+            "vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system"
+          ],
+          "points": [
+            "Et ERP-system har tre typer data: organisasjonsdata, masterdata og transaksjonsdata.",
+            "Organisasjonsdata beskriver hvordan bedriften er bygd opp, for eksempel avdelingsnavn.",
+            "Masterdata beskriver faste enheter bedriften jobber med, for eksempel leverandørnavn.",
+            "Transaksjonsdata gjelder den enkelte hendelsen i en prosess, for eksempel antall varer bestilt."
+          ]
+        },
+        {
+          "id": "demo-k2-r04",
+          "text": "Hvilke funksjonsområder er inkludert i SSBs organisasjonsstruktur? Er dette en vanlig organisasjonsstruktur?",
+          "learningOutcomes": [
+            "kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser"
+          ],
+          "points": [
+            "Notatene har ikke stoff om SSB (Super Skateboard Builders), så de sier ikke hvilke funksjonsområder SSB har.",
+            "Det notatene har: typiske ERP-systemer dekker funksjonsområdene produksjon, personaladministrasjon, økonomi og regnskap, salg og distribusjon og innkjøp. Det kan være et utgangspunkt for svaret.",
+            "Om dette er en vanlig organisasjonsstruktur, må du hente fra læreboka. Notatene sier det ikke."
+          ]
+        },
+        {
+          "id": "demo-k2-r05",
+          "text": "Beskriv de viktigste problemene SSB møtte med bruken av teknologi for å administrere driften før de implementerte et bedriftssystem. Hvordan kan ES forbedre SSBs drift?",
+          "learningOutcomes": [
+            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
+          ],
+          "points": [
+            "Notatene har ikke stoff om SSB, så de sier ikke hvilke problemer SSB møtte.",
+            "Generelt fra notatene: et ES administrerer og utfører forretningsprosesser, og ERP-systemet integrerer funksjonelle og tverrfunksjonelle prosesser og deler data i hele organisasjonen.",
+            "Programpakker har fordelen av å samle de fleste prosessene i en tett integrert pakke, mens beste løsninger koster ekstra å integrere med andre systemer."
+          ]
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Innkjøpsprosessen",
+      "subchapters": [],
+      "reviewQuestions": [
+        {
+          "id": "demo-k3-r01",
+          "text": "På hvilke måter er bedrift-til-forbruker-kjøp forskjellig fra bedrift-til-bedrift-kjøp?",
+          "learningOutcomes": [
+            "kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser"
+          ],
+          "points": [
+            "Innkjøp i bedrift-til-bedrift-handel er betydelig mer komplekst enn i en forbrukerkontekst.",
+            "Grunnen er høyere risiko og høyere verdi i forholdet mellom leverandør og kunde.",
+            "I bedriften går kjøpet gjennom trinn i en bestemt rekkefølge, utført av flere avdelinger (innkjøp, lager og regnskap), med formelle dokumenter som innkjøpsordre og faktura."
+          ]
+        },
+        {
+          "id": "demo-k3-r02",
+          "text": "Forklar de viktigste trinnene i en grunnleggende anskaffelsesprosess.",
+          "learningOutcomes": [
+            "kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser"
+          ],
+          "points": [
+            "Behovsmelding (innkjøpsrekvisisjon): lageravdelingen melder behov for mer materiale.",
+            "Innkjøpsordre: innkjøpsavdelingen gjennomgår rekvisisjonen og sender en bestillingsordre til en passende leverandør.",
+            "Mottak av varer: lageravdelingen tar imot forsendelsen mot pakklisten og lager et varemottaksdokument.",
+            "Faktura og betaling: økonomiavdelingen mottar fakturaen, gjør en treveis matching og sender betaling."
+          ]
+        },
+        {
+          "id": "demo-k3-r03",
+          "text": "Beskriv kort nøkkeldokumentene i en anskaffelsesprosess med tanke på deres rolle i prosessen.",
+          "learningOutcomes": [
+            "kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system"
+          ],
+          "points": [
+            "Innkjøpsrekvisisjonen formaliserer behovet for mer materiale.",
+            "Innkjøpsordren (bestillingsordren) er en juridisk forpliktelse til å kjøpe bestemte materialer til en bestemt pris og på bestemte vilkår.",
+            "Pakklisten følger forsendelsen og brukes til å lage varemottaksdokumentet på lageret.",
+            "Fakturaen fra leverandøren matches mot innkjøpsordren og varemottaksdokumentet før betaling."
+          ]
+        },
+        {
+          "id": "demo-k3-r04",
+          "text": "Beskriv treveismatch i et manuelt system. Forklar hvordan den skiller seg fra den automatiserte treveismatchen i et bedriftssystem.",
+          "learningOutcomes": [
+            "kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system"
+          ],
+          "points": [
+            "Treveismatch sammenligner innkjøpsordren, varemottaksdokumentet og fakturaen før betaling.",
+            "Manuelt (allmennkunnskap, ikke fra notatene): en ansatt i økonomiavdelingen henter papirkopier av de tre dokumentene fra ulike avdelinger og sjekker vare, mengde og pris linje for linje. Avvik må følges opp med innkjøp og lager før betaling.",
+            "I et bedriftssystem (allmennkunnskap, ikke fra notatene): dokumentene er koblet sammen i systemet, så det sammenligner dem selv og stopper bare fakturaer med avvik til manuell behandling.",
+            "Fra notatene: med et bedriftssystem går oppgavene raskere og med færre feil, og papirarbeid og manuelle trinn faller bort. I svært automatiserte miljøer kan systemet gjøre visse oppgaver selv."
+          ]
+        },
+        {
+          "id": "demo-k3-r05",
+          "text": "Definer følgende begreper:\n   - a) FOB (free on board)\n   - b) Betalingsbetingelser\n   - c) Mengderabatt\n   - d) Restbestilt antall\n   - e) Treveismatch",
+          "learningOutcomes": [
+            "kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser"
+          ],
+          "points": [
+            "FOB (free on board, allmennkunnskap): leveringsbetingelse som sier hvor ansvaret og risikoen går over til kjøper. Ved FOB avsendersted overtar kjøper når varene sendes fra leverandøren, og ved FOB bestemmelsessted først når de kommer fram.",
+            "Betalingsbetingelser (allmennkunnskap): avtalen om når fakturaen skal betales, for eksempel «2/10 netto 30»: 2 % rabatt ved betaling innen 10 dager, ellers fullt beløp innen 30 dager.",
+            "Mengderabatt (allmennkunnskap): lavere pris per enhet når kunden kjøper et større antall.",
+            "Restbestilt antall (allmennkunnskap): den delen av en bestilling som ikke kunne leveres ennå, og som sendes senere.",
+            "Treveismatch (fra notatene): innkjøpsordren, varemottaksdokumentet og fakturaen sammenlignes før betaling."
           ]
         }
       ]

@@ -49,6 +49,15 @@ describe("reviewCandidates", () => {
     expect(reviewCandidates([chapter(1, [yesterday, null], 29)], today)[0].open).toBe(false);
   });
 
+  it("er klar uten avkrysning i demoen (`reviewAlwaysOpen`), men ikke uten spørsmål", () => {
+    const demo = (count: number) => ({ ...chapter(3, [null, null], count), reviewAlwaysOpen: true as const });
+    expect(reviewCandidates([demo(5)], today)).toEqual([
+      { chapter: 3, open: true, unanswered: 5, answeredToday: 0, finishedToday: false },
+    ]);
+    expect(reviewCandidates([{ ...demo(5), subchapters: [] }], today)[0].open).toBe(true);
+    expect(reviewCandidates([demo(0)], today)[0].open).toBe(false);
+  });
+
   it("er ikke klar før i morgen når siste delkapittel ble krysset av i dag", () => {
     expect(reviewCandidates([chapter(1, [yesterday, tonight], 29)], today)[0].open).toBe(false);
     // Rett etter midnatt i Oslo er i dag.

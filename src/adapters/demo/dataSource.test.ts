@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { getSubchapterSummary, listChapterOverview } from "@/application/chapterOverview";
 import demoFile from "../../../demo-data/demo.json";
+import {
+  answerReviewQuestion,
+  assessReviewAnswer,
+  getChapterReview,
+  skipReviewQuestion,
+  startChapterReview,
+} from "@/application/chapterReview";
 import { answerQuiz, getQuiz, startQuiz } from "@/application/quiz";
 import { DEMO_STATE_KEY, DemoDataSource } from "./dataSource";
 
@@ -19,13 +26,14 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(await data.getCourse("x")).toEqual({ status: "ok", value: null });
   });
 
-  it("gir kapittel 1 (1.1–1.6) og 2 (2.1), alle «klart» og ikke gjennomført", async () => {
+  it("gir kapittel 1 (1.1–1.6), 2 (2.1) og 3 (bare gjennomgangen), alle «klart» og ikke gjennomført", async () => {
     const overview = await listChapterOverview(data, courseId);
     expect(overview.status).toBe("ok");
     if (overview.status !== "ok") return;
     expect(overview.value.map((c) => [c.number, c.subchapters.map((s) => s.number)])).toEqual([
       [1, ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]],
       [2, ["2.1"]],
+      [3, []],
     ]);
     const subs = overview.value.flatMap((c) => c.subchapters);
     expect(subs.every((s) => s.status === "klart" && s.summaryStatus === "klart" && !s.completed)).toBe(true);
@@ -56,19 +64,32 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(bank.status === "ok" && bank.value.length).toBeGreaterThanOrEqual(20);
   });
 
-  it("har ingen gjennomgangsspørsmål ennå, så kapittellisten viser ingen antall", async () => {
-    expect(await data.listReviewQuestions()).toEqual({ status: "ok", value: [] });
-    const overview = await listChapterOverview(data, courseId);
-    expect(overview.status === "ok" && overview.value.every((c) => c.reviewQuestionCount === 0)).toBe(true);
+  it("gir 5 gjennomgangsspørsmål fra notatfila per kapittel 1–3, med modellsvaret fra fila", async () => {
+    const listed = await data.listReviewQuestions("demo-kapittel-3");
+    if (listed.status !== "ok") throw new Error(listed.status);
+    expect(listed.value.map((q) => [q.id, q.position, q.status, q.source])).toEqual(
+      [1, 2, 3, 4, 5].map((n) => [`demo-k3-r0${n}`, n, "aktiv", "notatfil"]),
+    );
+    expect(listed.value[0].text).toBe(demoFile.chapters[2].reviewQuestions[0].text);
+    const models = await data.listModelAnswers(["demo-k3-r02", "ukjent"]);
+    expect(models.status === "ok" && models.value.map((m) => [m.questionId, m.points])).toEqual([
+      ["demo-k3-r02", demoFile.chapters[2].reviewQuestions[1].points],
+    ]);
+    expect(await data.listReviewQuestions("ukjent")).toEqual({ status: "ok", value: [] });
   });
 
-  it("har ingen kapittelgjennomgang ennå, så ingen er åpen (4.6)", async () => {
-    expect(await data.listChapterReviews()).toEqual({ status: "ok", value: [] });
+  it("viser antall og åpen gjennomgang uten avkrysning for kapittel 1–3 (4.6)", async () => {
     const overview = await listChapterOverview(data, courseId);
-    expect(overview.status === "ok" && overview.value.every((c) => !c.review.open && !c.review.inProgress && !c.review.finished)).toBe(true);
+    if (overview.status !== "ok") throw new Error(overview.status);
+    expect(overview.value.map((c) => [c.number, c.reviewQuestionCount, c.review.open, c.reviewAlwaysOpen])).toEqual([
+      [1, 5, true, true],
+      [2, 5, true, true],
+      [3, 5, true, true],
+    ]);
+    expect(overview.value.every((c) => !c.review.inProgress && !c.review.finished)).toBe(true);
   });
 
-  it("lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner, gjennomgangsspørsmål eller gjennomganger", async () => {
+  it("lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner, gjennomgangsspørsmål eller modellsvar", async () => {
     expect(await data.createCourse()).toEqual({ status: "unavailable" });
     expect(await data.setActiveCourse()).toEqual({ status: "unavailable" });
     expect(await data.saveChapter()).toEqual({ status: "unavailable" });
@@ -78,10 +99,7 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(await data.reportQuizItem()).toEqual({ status: "unavailable" });
     expect(await data.saveStudyPlan()).toEqual({ status: "unavailable" });
     expect(await data.syncReviewQuestions()).toEqual({ status: "unavailable" });
-    expect(await data.createChapterReview()).toEqual({ status: "unavailable" });
-    expect(await data.saveWrittenAnswer()).toEqual({ status: "unavailable" });
-    expect(await data.skipReviewQuestion()).toEqual({ status: "unavailable" });
-    expect(await data.finishChapterReview()).toEqual({ status: "unavailable" });
+    expect(await data.addModelAnswer()).toEqual({ status: "unavailable" });
     expect(await data.listCourses()).toEqual({ status: "ok", value: [expect.objectContaining({ code: "IBE430" })] });
   });
 
@@ -119,6 +137,9 @@ class MemoryStorage {
     this.values.set(key, value);
   }
 }
+
+/** En tom tilstand slik den lagres. */
+const emptyStored = { version: 2, tick: 0, nextId: 1, quizzes: [], items: [], completions: [], reviews: [], answers: [], skips: [] };
 
 /** Et fast, stokkende `random`, så testene er deterministiske. */
 function seeded(seed = 7) {
@@ -261,8 +282,9 @@ describe("quizen i demoen", () => {
 
   it.each([
     ["ugyldig JSON", "{ikke json"],
-    ["en annen versjon", JSON.stringify({ version: 2, tick: 0, nextId: 1, quizzes: [], items: [], completions: [] })],
-    ["feil form", JSON.stringify({ version: 1, tick: 0, nextId: 1, quizzes: {}, items: [], completions: [] })],
+    ["en eldre versjon", JSON.stringify({ version: 1, tick: 0, nextId: 1, quizzes: [], items: [], completions: [] })],
+    ["feil form", JSON.stringify({ ...emptyStored, quizzes: {} })],
+    ["gjennomganger i feil form", JSON.stringify({ ...emptyStored, reviews: {} })],
     ["null", "null"],
   ])("gir en ny, tom tilstand for %s i lageret", async (_name, raw) => {
     const storage = new MemoryStorage();
@@ -332,6 +354,149 @@ describe("quizen i demoen", () => {
   });
 });
 
+/** Svarer på spørsmålet gjennomgangen viser nå, og gir ID-en og svaret. */
+async function answerReview(data: DemoDataSource, nummer: string, text: string) {
+  const view = await getChapterReview(data, courseId, nummer);
+  if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+  const result = await answerReviewQuestion(data, courseId, nummer, view.reviewId, view.question.questionId, text);
+  return { questionId: view.question.questionId, reviewId: view.reviewId, result };
+}
+
+describe("kapittelgjennomgangen i demoen (4.6)", () => {
+  it("kan startes uten avkrysning, og viser modellsvaret og de tre valgene etter svaret", async () => {
+    const storage = new MemoryStorage();
+    const data = new DemoDataSource(demoFile, storage);
+    expect(await getChapterReview(data, courseId, "3")).toMatchObject({ status: "ok", stage: "start", total: 5 });
+    const started = await startChapterReview(data, courseId, "3");
+    expect(started).toMatchObject({ status: "ok", finished: false });
+
+    const { questionId, result } = await answerReview(data, "3", "Mitt svar.");
+    expect(questionId).toBe("demo-k3-r01");
+    expect(result).toEqual({ status: "ok", finished: false, saved: true, modelAnswer: true });
+    const feedback = await getChapterReview(data, courseId, "3");
+    if (feedback.status !== "ok" || feedback.stage !== "feedback") throw new Error("ingen modellsvar");
+    expect(feedback.feedback.answerText).toBe("Mitt svar.");
+    expect(feedback.feedback.modelAnswer.points).toEqual(demoFile.chapters[2].reviewQuestions[0].points);
+
+    const assessed = await assessReviewAnswer(data, courseId, "3", feedback.feedback.answerId, "noe", feedback.feedback.modelAnswer.id);
+    expect(assessed).toEqual({ status: "ok", saved: true });
+    const next = await getChapterReview(data, courseId, "3");
+    expect(next.status === "ok" && next.stage === "question" && [next.question.questionId, next.question.number]).toEqual([
+      "demo-k3-r02",
+      2,
+    ]);
+    // Lagret i besøket.
+    const reviews = await new DemoDataSource(demoFile, storage).listChapterReviews("demo-kapittel-3");
+    expect(reviews.status === "ok" && reviews.value[0].answers.map((a) => [a.text, a.selfAssessment])).toEqual([
+      ["Mitt svar.", "noe"],
+    ]);
+  });
+
+  it("lar et overhoppet spørsmål komme sist, og fullfører etter alle fem", async () => {
+    const data = new DemoDataSource(demoFile);
+    await startChapterReview(data, courseId, "1");
+    const first = await getChapterReview(data, courseId, "1");
+    if (first.status !== "ok" || first.stage !== "question") throw new Error("ingen spørsmål");
+    expect(await skipReviewQuestion(data, courseId, "1", first.reviewId, "demo-k1-r01")).toEqual({ status: "ok" });
+    const order: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const { questionId, result } = await answerReview(data, "1", `Svar ${i + 1}.`);
+      order.push(questionId);
+      const view = await getChapterReview(data, courseId, "1");
+      if (view.status === "ok" && view.stage === "feedback") {
+        await assessReviewAnswer(data, courseId, "1", view.feedback.answerId, "det meste");
+      }
+      if (i === 4) expect(result).toMatchObject({ status: "ok", finished: true });
+    }
+    expect(order).toEqual(["demo-k1-r02", "demo-k1-r03", "demo-k1-r04", "demo-k1-r05", "demo-k1-r01"]);
+    const overview = await listChapterOverview(data, courseId);
+    expect(overview.status === "ok" && overview.value[0].review).toEqual({ open: true, inProgress: false, finished: true });
+  });
+
+  it("følger reglene i `MemoryDataSource`: `duplicate`, første svar og første vurdering gjelder", async () => {
+    const data = new DemoDataSource(demoFile);
+    const created = await data.createChapterReview("demo-kapittel-2");
+    if (created.status !== "ok") throw new Error(created.status);
+    expect(await data.createChapterReview("demo-kapittel-2")).toEqual({ status: "duplicate" });
+    expect(await data.createChapterReview("demo-kapittel-9")).toEqual({ status: "unavailable" });
+    const { id: reviewId, sessionId } = created.value;
+    const answer = { reviewId, sessionId, questionId: "demo-k2-r01", text: "Svar." };
+    expect(await data.saveWrittenAnswer(answer)).toEqual({ status: "ok", value: true });
+    expect(await data.saveWrittenAnswer({ ...answer, text: "Nytt." })).toEqual({ status: "ok", value: false });
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: "demo-k1-r01" })).toEqual({ status: "ok", value: false });
+    expect(await data.saveWrittenAnswer({ ...answer, questionId: "demo-k2-r02", sessionId: "x" })).toEqual({
+      status: "unavailable",
+    });
+    const reviews = await data.listChapterReviews("demo-kapittel-2");
+    if (reviews.status !== "ok") throw new Error(reviews.status);
+    const answerId = reviews.value[0].answers[0].id;
+    expect(await data.saveSelfAssessment(answerId, "lite", "demo-k1-r01-modellsvar")).toEqual({ status: "unavailable" });
+    expect(await data.saveSelfAssessment(answerId, "lite", "demo-k2-r01-modellsvar")).toEqual({ status: "ok", value: true });
+    expect(await data.saveSelfAssessment(answerId, "noe", "demo-k2-r01-modellsvar")).toEqual({ status: "ok", value: false });
+    expect(await data.finishChapterReview(reviewId)).toEqual({ status: "ok", value: true });
+    expect(await data.finishChapterReview(reviewId)).toEqual({ status: "ok", value: false });
+    expect(await data.skipReviewQuestion(reviewId, "demo-k2-r02")).toEqual({ status: "ok", value: false });
+  });
+
+  it("starter uten svar i en ny fane", async () => {
+    const storage = new MemoryStorage();
+    const before = new DemoDataSource(demoFile, storage);
+    await startChapterReview(before, courseId, "2");
+    await answerReview(before, "2", "Svar.");
+    const fresh = new DemoDataSource(demoFile, new MemoryStorage());
+    expect(await fresh.listChapterReviews("demo-kapittel-2")).toEqual({ status: "ok", value: [] });
+    expect(await getChapterReview(fresh, courseId, "2")).toMatchObject({ status: "ok", stage: "start", finished: false });
+  });
+
+  it("gir en ny, tom tilstand når lageret har en ødelagt gjennomgang", async () => {
+    const storage = new MemoryStorage();
+    const before = new DemoDataSource(demoFile, storage);
+    await startChapterReview(before, courseId, "2");
+    await answerReview(before, "2", "Svar.");
+    const saved = storage.getItem(DEMO_STATE_KEY)!;
+    for (const raw of [
+      saved.replaceAll("demo-k2-r01", "ukjent-r01"),
+      saved.replaceAll('"demo-kapittel-2"', '"demo-kapittel-9"'),
+      saved.replace('"selfAssessment":null', '"selfAssessment":"alt"'),
+      saved.replace(/"text":"Svar\."/, '"text":"  "'),
+      saved.replace(/"sessionId":"[^"]+","reviewId"/, '"reviewId"'),
+    ]) {
+      expect(raw).not.toBe(saved);
+      storage.setItem(DEMO_STATE_KEY, raw);
+      const data = new DemoDataSource(demoFile, storage);
+      expect(await data.listChapterReviews("demo-kapittel-2")).toEqual({ status: "ok", value: [] });
+    }
+  });
+
+  it("tar gjennomgangen på nytt etter fullføring, med den nye først og de gamle svarene igjen etter omlasting", async () => {
+    const storage = new MemoryStorage();
+    const before = new DemoDataSource(demoFile, storage);
+    await startChapterReview(before, courseId, "1");
+    for (let i = 0; i < 5; i++) {
+      await answerReview(before, "1", `Svar ${i + 1}.`);
+      const view = await getChapterReview(before, courseId, "1");
+      if (view.status === "ok" && view.stage === "feedback") {
+        await assessReviewAnswer(before, courseId, "1", view.feedback.answerId, "noe");
+      }
+    }
+    const first = await before.listChapterReviews("demo-kapittel-1");
+    if (first.status !== "ok") throw new Error(first.status);
+    expect(first.value.map((r) => r.status)).toEqual(["ferdig"]);
+    const again = await startChapterReview(before, courseId, "1");
+    if (again.status !== "ok") throw new Error(again.status);
+
+    const after = new DemoDataSource(demoFile, storage);
+    const reviews = await after.listChapterReviews("demo-kapittel-1");
+    if (reviews.status !== "ok") throw new Error(reviews.status);
+    expect(reviews.value.map((r) => [r.id, r.status])).toEqual([
+      [again.reviewId, "pågår"],
+      [first.value[0].id, "ferdig"],
+    ]);
+    expect(reviews.value[0].answers).toEqual([]);
+    expect(reviews.value[1].answers.map((a) => a.text)).toEqual(["Svar 1.", "Svar 2.", "Svar 3.", "Svar 4.", "Svar 5."]);
+  });
+});
+
 describe("DemoDataSource med en ugyldig fil", () => {
   const data = new DemoDataSource({ ...demoFile, schemaVersion: 99 });
 
@@ -345,6 +510,10 @@ describe("DemoDataSource med en ugyldig fil", () => {
     expect(await data.listQuestionBanks(["demo-1.2"])).toEqual(unavailable);
     expect(await data.listQuizBank("demo-1.2")).toEqual(unavailable);
     expect(await data.getStudyPlan(courseId)).toEqual(unavailable);
+    expect(await data.listReviewQuestions("demo-kapittel-1")).toEqual(unavailable);
+    expect(await data.listChapterReviews("demo-kapittel-1")).toEqual(unavailable);
+    expect(await data.listModelAnswers(["demo-k1-r01"])).toEqual(unavailable);
+    expect(await data.createChapterReview("demo-kapittel-1")).toEqual(unavailable);
     expect(await listChapterOverview(data, courseId)).toEqual(unavailable);
     expect(await getSubchapterSummary(data, courseId, "1.2")).toEqual(unavailable);
   });

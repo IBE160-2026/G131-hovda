@@ -219,3 +219,53 @@ Tema: Programpakker og nisjeapplikasjoner
 - [ ] Leverandørene av stormaskiner
 Forklaring: Notatet sier at nisjeapplikasjoner leveres av mindre ISV-er som bygger oppå eller mellom programpakker og de beste applikasjonene.
 Tema: Programpakker og nisjeapplikasjoner
+
+## Modellsvar
+
+### 1 Forskjellene mellom de tre generasjonene av bedriftssystemer
+<!-- inputHash: 520f99507b6be99bd18fe5c3e0b2a2d9cfb031d36e7ec218ea059f955685a7f9 -->
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Stormaskinarkitektur: de tidlige systemene var frittstående og kjørte på store, dyre datamaskiner (stormaskiner).
+- Klient-server-arkitektur: paradigmeskiftet ga kostnadseffektive og skalerbare trelags klient-server-applikasjoner på billigere, mindre systemer.
+- Tjenesteorientert arkitektur (SOA): dagens systemer er SOA-baserte. Programvaren består fortsatt av de tre modultypene brukergrensesnitt, applikasjonslogikk og datahåndtering.
+- Notatene beskriver ikke i detalj hvordan lagene er fordelt i hver generasjon, så her er det lite mer å hente.
+
+### 2 Funksjonen til systemene i en applikasjonssuite, og hvordan de er relatert
+<!-- inputHash: 99a3d0efecad4278f9a0fb0d7029d2a8519c9c9ebf9f6595134c54639abffbac -->
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- ERP-systemet er hjertet og sjelen i ES-landskapet: det støtter de interne prosessene, som produksjon, personal, økonomi og regnskap, salg og distribusjon og innkjøp.
+- CRM, SCM, SRM og PLM utvider og kompletterer ERP-prosessene, så bedriften kan samarbeide med kunder og leverandører. PLM tar nye produktideer fra tegnebrettet til produksjonsanlegget.
+- Samlingen av systemene kalles en applikasjonspakke. Suiteleverandører som SAP og Oracle dekker de fleste standard forretningsprosessene i et selskap.
+- Notatene sier lite om hva CRM, SCM og SRM gjør hver for seg, utover at de kobler bedriften til kunder og leverandører.
+
+### 3 Rollene til organisasjonsdata, masterdata og transaksjonsdata
+<!-- inputHash: c81317d9a1efd79d59da11f661ad0e281d4c5c08a564007acaa4bd4539397cec -->
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Et ERP-system har tre typer data: organisasjonsdata, masterdata og transaksjonsdata.
+- Organisasjonsdata beskriver hvordan bedriften er bygd opp, for eksempel avdelingsnavn.
+- Masterdata beskriver faste enheter bedriften jobber med, for eksempel leverandørnavn.
+- Transaksjonsdata gjelder den enkelte hendelsen i en prosess, for eksempel antall varer bestilt.
+
+### 4 Funksjonsområdene i SSBs organisasjonsstruktur
+<!-- inputHash: 2f9c3184bd7617428ad6f4dfccfe966aa099c8f66ff49baaf01157c356cf1231 -->
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Notatene har ikke stoff om SSB (Super Skateboard Builders), så de sier ikke hvilke funksjonsområder SSB har.
+- Det notatene har: typiske ERP-systemer dekker funksjonsområdene produksjon, personaladministrasjon, økonomi og regnskap, salg og distribusjon og innkjøp. Det kan være et utgangspunkt for svaret.
+- Om dette er en vanlig organisasjonsstruktur, må du hente fra læreboka. Notatene sier det ikke.
+
+### 5 SSBs problemer før bedriftssystemet, og hvordan ES kan forbedre driften
+<!-- inputHash: db5180387b43896f2c762faab750fcaca70a4f80444676f593044accfa290905 -->
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Notatene har ikke stoff om SSB, så de sier ikke hvilke problemer SSB møtte.
+- Generelt fra notatene: et ES administrerer og utfører forretningsprosesser, og ERP-systemet integrerer funksjonelle og tverrfunksjonelle prosesser og deler data i hele organisasjonen.
+- Programpakker har fordelen av å samle de fleste prosessene i en tett integrert pakke, mens beste løsninger koster ekstra å integrere med andre systemer.

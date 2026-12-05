@@ -85,6 +85,19 @@ describe("åpningen av kapittelgjennomgangen", () => {
     expect(await getChapterReview(data, courseId, "1")).toEqual({ status: "notReady" });
   });
 
+  it("er åpen uten avkrysning når datakilden sier det (demoen, 4.6), men ikke uten spørsmål", async () => {
+    const { data, courseId } = await setup({ completed: 0 });
+    data.reviewAlwaysOpen = true;
+    expect(await getChapterReview(data, courseId, "1")).toMatchObject({ status: "ok", stage: "start", total: 3 });
+    expect(await startChapterReview(data, courseId, "1")).toMatchObject({ status: "ok", finished: false });
+    expect(await shown(data, courseId)).toBe("En?");
+    expect(data.completions).toHaveLength(0);
+
+    const empty = await setup({ notes: notesFile(null), completed: 0 });
+    empty.data.reviewAlwaysOpen = true;
+    expect(await getChapterReview(empty.data, empty.courseId, "1")).toEqual({ status: "notReady" });
+  });
+
   it("gir notFound for ukjent kapittel, ugyldig nummer og ukjent emne", async () => {
     const { data, courseId } = await setup();
     expect(await getChapterReview(data, courseId, "2")).toEqual({ status: "notFound" });

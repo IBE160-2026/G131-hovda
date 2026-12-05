@@ -1,6 +1,6 @@
 import type { ChapterOverview, SubchapterOverview } from "@/application/chapterOverview";
+import { reviewOpen } from "@/application/chapterReview";
 import type { StudyPlan } from "@/application/dataSource";
-import { isChapterReviewOpen } from "@/domain/chapterReview";
 import { hasNotes } from "@/domain/hasNotes";
 import {
   type DailySuggestion,
@@ -32,10 +32,14 @@ export function reviewCandidates(chapters: readonly ChapterOverview[], today: st
   const onToday = (at: string) => osloDate(at) === today;
   return chapters.map((chapter) => {
     const history = chapter.reviewHistory;
-    const readyAtStart = isChapterReviewOpen({
-      subchapters: chapter.subchapters.map((s) => ({ completed: s.completedAt !== null && before(s.completedAt) })),
-      activeQuestionCount: chapter.reviewQuestionCount,
-    });
+    // I demoen er gjennomgangen åpen uten avkrysning (`reviewAlwaysOpen`).
+    const readyAtStart = reviewOpen(
+      {
+        subchapters: chapter.subchapters.map((s) => ({ completed: s.completedAt !== null && before(s.completedAt) })),
+        activeQuestionCount: chapter.reviewQuestionCount,
+      },
+      chapter.reviewAlwaysOpen === true,
+    );
     const finishedBefore = history.some((r) => r.finishedAt !== null && before(r.finishedAt));
     const running = history.find((r) => before(r.createdAt) && (r.finishedAt === null || !before(r.finishedAt)));
     const answeredBefore = running ? running.answeredAt.filter(before).length : 0;

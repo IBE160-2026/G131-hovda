@@ -1,7 +1,8 @@
 // `npm run export-demo`: lager demofila `demo-data/demo.json` med IBE430 kapittel 1–4 fra prod (FR-26,
 // AD-3). Leser alltid fra prod, uten `--target` og uten bekreftelse, fordi den bare leser. Bare
 // delkapitler som er klare og har nok spørsmål (NFR-8), tas med, og utskriften sier hvilke som hoppes
-// over. Dataene valideres mot skjemaet før noe skrives. Ved feil avsluttes med kode 1, og `demo-data/`
+// over. Kapittel 1–3 får de 5 første gjennomgangsspørsmålene med modellsvar (4.6), og mangler et av
+// dem spørsmål eller modellsvar, skrives ingenting. Dataene valideres mot skjemaet før noe skrives. Ved feil avsluttes med kode 1, og `demo-data/`
 // endres ikke. Kjøres aldri automatisk.
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -47,7 +48,7 @@ async function main(): Promise<number> {
       writeFileSync(tmp, json, "utf8");
       renameSync(tmp, file);
       printSkipped(result.skipped);
-      console.log(demoMessages.written(result.written, DEMO_FILE));
+      console.log(demoMessages.written(result.written, DEMO_FILE, result.reviewQuestions));
       return 0;
     }
     case "noReadySubchapters":
@@ -56,6 +57,10 @@ async function main(): Promise<number> {
       return 1;
     case "courseNotFound":
       console.error(demoMessages.courseNotFound(result.courseCode));
+      return 1;
+    case "reviewMissing":
+      console.error(demoMessages.reviewMissing);
+      for (const error of result.errors) console.error(`  ${error}`);
       return 1;
     case "invalid":
       console.error(demoMessages.invalid);

@@ -4,11 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getSubchapterSummary } from "@/application/chapterOverview";
 import { answerQuiz, getQuiz, startQuiz } from "@/application/quiz";
+import { answerReviewQuestion, assessReviewAnswer, getChapterReview, startChapterReview } from "@/application/chapterReview";
 import type { DataSource } from "@/application/dataSource";
 import { createDemo, getDemo } from "@/composition/demo";
 import demoFile from "../../../demo-data/demo.json";
 import {
   aheadText,
+  answerSavedMessage,
   behindText,
   belowThresholdMessage,
   catchUpText,
@@ -16,6 +18,11 @@ import {
   completedBadge,
   completedMessage,
   dailySuggestionHeading,
+  modelAnswerHeading,
+  reviewQuestionNumberText,
+  selfAssessmentLabels,
+  selfAssessmentQuestion,
+  startChapterReviewLabel,
   newQuizLabel,
   onTrackMessage,
   sessionDoneMessage,
@@ -32,6 +39,14 @@ import { dailySuggestionSize, planStatus, relativeDayLabel, studyDaysBetween } f
 import { demoCourseLoader, DemoCourseView, loadDemoCourse } from "./emner/[id]/DemoCourse";
 import { DemoSummaryView } from "./emner/[id]/delkapitler/[nummer]/DemoSummary";
 import { DemoQuizView } from "./emner/[id]/delkapitler/[nummer]/quiz/DemoQuiz";
+import {
+  answerDemoReview,
+  assessDemoReview,
+  DemoChapterReviewView,
+  demoReviewPath,
+  skipDemoReview,
+  startDemoReview,
+} from "./emner/[id]/kapitler/[nummer]/gjennomgang/DemoChapterReview";
 import DemoLayout from "./layout";
 import {
   demoBadgeText,
@@ -316,9 +331,18 @@ describe("dagens forslag og foran/bak i demoen", () => {
     for (const line of planLine(1)) expect(html).toContain(line);
   });
 
+  it("tar med gjennomgangsspørsmål fra kapittel 1 med lenke, uten avkrysning (4.6)", async () => {
+    const part = suggestionPart(await course(createDemo(demoFile).data));
+    expect(part).toMatch(/<a [^>]*href="\/demo\/emner\/demo-ibe430\/kapitler\/1\/gjennomgang"[^>]*>/);
+    expect(part).toContain("gjennomgangsspørsmål fra kapittel 1");
+  });
+
   it("sier at dagens økt er gjort når alle de foreslåtte er fullført", async () => {
     const source = createDemo(demoFile).data;
     for (const nummer of suggested) await takeQuiz(source, nummer, Array(10).fill(true));
+    // Med 2 delkapitler i kveld kommer 5 gjennomgangsspørsmål fra kapittel 1 etter dem (4.4).
+    await startChapterReview(source, id, "1");
+    for (let i = 0; i < 5; i++) await answerShown(source, "1", `Svar ${i + 1}.`);
     const html = await course(source);
     const part = suggestionPart(html);
     expect(part).toContain(suggestionText(suggested));
@@ -344,6 +368,120 @@ describe("dagens forslag og foran/bak i demoen", () => {
     const html = await course(createDemo(old).data);
     expect(html).toContain(unavailableMessage);
     expect(html).not.toContain(dailySuggestionHeading);
+  });
+});
+
+/** Svarer på spørsmålet gjennomgangen viser nå, og vurderer svaret. */
+async function answerShown(source: DataSource, nummer: string, text: string) {
+  const view = await getChapterReview(source, id, nummer);
+  if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+  await answerReviewQuestion(source, id, nummer, view.reviewId, view.question.questionId, text);
+  const feedback = await getChapterReview(source, id, nummer);
+  if (feedback.status === "ok" && feedback.stage === "feedback") {
+    await assessReviewAnswer(source, id, nummer, feedback.feedback.answerId, "noe");
+  }
+}
+
+const review = (source: DataSource, nummer: string, query = new URLSearchParams()) =>
+  getChapterReview(source, id, nummer).then((result) =>
+    renderToStaticMarkup(
+      createElement(DemoChapterReviewView, {
+        id,
+        nummer,
+        result,
+        query,
+        startAction: noop,
+        answerAction: () => noop,
+        skipAction: () => noop,
+        assessAction: () => noop,
+      }),
+    ),
+  );
+
+describe("kapittelgjennomgangen i demoen (4.6)", () => {
+  it("viser antall og lenke til gjennomgangen for kapittel 1–3 i kapittellisten, uten avkrysning", async () => {
+    const html = await course(createDemo(demoFile).data);
+    const list = html.slice(html.indexOf('id="kapitler"'));
+    for (const n of [1, 2, 3]) {
+      expect(list).toMatch(
+        new RegExp(`<a [^>]*href="/demo/emner/demo-ibe430/kapitler/${n}/gjennomgang"[^>]*>${startChapterReviewLabel}`),
+      );
+    }
+    expect(list).toContain("Kapittel 3: ");
+    expect(list.match(/5 gjennomgangsspørsmål/g)).toHaveLength(3);
+  });
+
+  it("kan startes for kapittel 1–3 uten at en quiz er tatt", async () => {
+    const source = createDemo(demoFile).data;
+    for (const n of ["1", "2", "3"]) {
+      const html = await review(source, n);
+      expect(html).toContain("Kapittelgjennomgang");
+      expect(html).toMatch(new RegExp(`<button type="submit"[^>]*>${startChapterReviewLabel}</button>`));
+      expect(await startDemoReview(source, id, n)).toBe(demoReviewPath(id, n));
+    }
+  });
+
+  it("viser modellsvaret og de tre valgene etter et svar, og lagrer valget i besøket", async () => {
+    const source = createDemo(demoFile).data;
+    await startDemoReview(source, id, "2");
+    const question = await review(source, "2");
+    const first = demoFile.chapters[1].reviewQuestions[0];
+    expect(question).toContain(reviewQuestionNumberText(1, 5));
+    expect(question).toContain("<textarea");
+
+    const view = await getChapterReview(source, id, "2");
+    if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+    const form = new FormData();
+    form.set("svar", "Tre generasjoner.");
+    const url = await answerDemoReview(source, id, "2", view.reviewId, view.question.questionId, form);
+    expect(url).toBe(demoReviewPath(id, "2", "?lagret=1"));
+
+    const feedback = await review(source, "2", new URLSearchParams("lagret=1"));
+    expect(feedback).toContain(answerSavedMessage);
+    expect(feedback).toContain(modelAnswerHeading);
+    expect(feedback).toContain("Tre generasjoner.");
+    expect(feedback).toContain(selfAssessmentQuestion);
+    for (const point of first.points) expect(visibleText(feedback)).toContain(point);
+    for (const label of Object.values(selfAssessmentLabels)) expect(feedback).toContain(label);
+
+    const shown = await getChapterReview(source, id, "2");
+    if (shown.status !== "ok" || shown.stage !== "feedback") throw new Error("ingen modellsvar");
+    const choice = new FormData();
+    choice.set("vurdering", "det meste");
+    const assessed = await assessDemoReview(source, id, "2", shown.feedback.answerId, shown.feedback.modelAnswer.id, choice);
+    expect(assessed).toBe(demoReviewPath(id, "2", "?vurdert=1"));
+    expect(await review(source, "2")).toContain(reviewQuestionNumberText(2, 5));
+  });
+
+  it("lar et spørsmål hoppes over, og sier fra om et tomt svar", async () => {
+    const source = createDemo(demoFile).data;
+    await startDemoReview(source, id, "3");
+    const view = await getChapterReview(source, id, "3");
+    if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+    expect(await answerDemoReview(source, id, "3", view.reviewId, view.question.questionId, new FormData())).toBe(
+      demoReviewPath(id, "3", "?feil=tom"),
+    );
+    expect(await skipDemoReview(source, id, "3", view.reviewId, view.question.questionId)).toBe(demoReviewPath(id, "3"));
+    const next = await getChapterReview(source, id, "3");
+    expect(next.status === "ok" && next.stage === "question" && next.question.questionId).toBe("demo-k3-r02");
+  });
+
+  it("viser feilmeldingen når fila er ugyldig, og «Laster …» før gjennomgangen er lest", async () => {
+    expect(await review(broken, "1")).toContain(unavailableMessage);
+    expect(await startDemoReview(broken, id, "1")).toBe(demoReviewPath(id, "1", "?feil=1"));
+    const html = renderToStaticMarkup(
+      createElement(DemoChapterReviewView, {
+        id,
+        nummer: "1",
+        result: null,
+        query: new URLSearchParams(),
+        startAction: noop,
+        answerAction: () => noop,
+        skipAction: () => noop,
+        assessAction: () => noop,
+      }),
+    );
+    expect(html).toContain(demoLoadingMessage);
   });
 });
 

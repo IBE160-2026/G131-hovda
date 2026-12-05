@@ -51,7 +51,7 @@ export function DailySuggestion({
   plan: StudyPlan | null;
   today: string;
   subchapterHref: (number: string) => string;
-  /** Lenken til kapittelgjennomgangen. Demoen har ingen gjennomgangsspørsmål og sender den ikke. */
+  /** Lenken til kapittelgjennomgangen, i appen eller i demoen. */
   reviewHref?: (chapter: number) => string;
   /** Numrene på repeterte delkapitler med en quiz fullført i dag (Oslo). Tomt når quizene ikke kan leses. */
   repeatedToday?: readonly string[];
