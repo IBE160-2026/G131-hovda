@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-09-2026 22:11
-last_updated: 12-05-2026 21:40
+last_updated: 12-05-2026 21:38
 project: G131-hovda
 project_key: NOKEY
 tracking_system: file-system
@@ -60,14 +60,14 @@ development_status:
   3-4-demoen-viser-dagens-forslag-og-foran-bak: done
   epic-3-retrospective: done
 
-  epic-4: in-progress
+  epic-4: done
   4-1-importen-legger-inn-gjennomgangsspørsmålene: done
   4-2-kapittelgjennomgangen-åpnes-og-eieren-svarer-på-spørsmålene: done
   4-3-eieren-ser-modellsvaret-og-vurderer-svaret-sitt: done
   4-4-dagens-forslag-tar-med-gjennomgangsspørsmål: done
   4-5-importen-lager-gjennomgangsspørsmål-når-kapittelet-ikke-har: done
   4-6-demoen-viser-kapittelgjennomgang-med-eksempeltilbakemelding: done
-  epic-4-retrospective: optional
+  epic-4-retrospective: done
 
   epic-5: backlog
   5-1-importen-lager-forklaringsspørsmål: backlog
@@ -97,3 +97,11 @@ action_items:
     owner: "Marte (valg), dev (bmad-build)"
     status: done
     ref: "G131-hovda/implementation-artifacts/epic-3-retro-2026-11-26.md"
+  - id: "epic-4-retro-item-3-når-kapittelgjennomgangen-åpnes-g1-krev"
+    epic: 4
+    action: "Når kapittelgjennomgangen åpnes (G1): krev bare at delkapitlene med notater
+      er krysset av (minst ett), som planen og 4.5, med én felles funksjon, og rett
+      AK for 4.2 i epics.md (Martes valg i S1)"
+    owner: "Marte (valg), dev (bmad-build)"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-4-retro-2026-12-05.md"
