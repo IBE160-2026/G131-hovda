@@ -418,6 +418,9 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 ## 9. Omfang
 
 ### 9.1 Med i denne versjonen
+
+**Endring 05.12.2026:** Før måldatoen 10.12 bygges bare FR-18 (story 5.1 og 5.2) og forklaringsspørsmål i demoen (FR-26 del 3, uten eksempelvurdering, story 5.6) av del 3. FR-21, FR-17 og repetisjon av svake temaer i FR-10 er utsatt. Fra del 2 er FR-1 (tilbakestilling av passord og innlogging som huskes i 30 dager) og FR-2 utsatt. Innlogging og data per bruker finnes. Se `planning-artifacts/sprint-change-proposal-2026-12-05.md`.
+
 - **Må del 1 (levert sammen med del 2 1.11, IBE430 kapittel 1–4):** FR-3 (uten eksamensdato), FR-6, FR-8 (import fra notatfilene), FR-10 (velge selv), FR-11 til FR-16, FR-20 (andel gjennomført), FR-25 og FR-26.
   - **Minimum i del 1:** FR-3, FR-6, FR-8, FR-10, FR-11, FR-13, FR-14, FR-15, FR-20, FR-25 og FR-26. Det er nok til at kveldsøkta fungerer fra start til slutt, både for utvikleren og i demoen. FR-6 er med fordi «den kjenner emnet» skal gjelde fra første dag.
   - **Kan flyttes til del 2 hvis det blir trangt:** FR-12 og FR-16.

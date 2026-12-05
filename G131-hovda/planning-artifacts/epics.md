@@ -111,8 +111,8 @@ Det finnes ikke noe UX-dokument. Krav fra PRD §2.3 og §6 som påvirker stories
 
 | FR | Epic | Kort |
 |---|---|---|
-| FR-1 | Epic 6 | Passord-tilbakestilling, huskes i 30 dager, data per bruker |
-| FR-2 | Epic 6 | Slette konto og data |
+| FR-1 | Epic 6 (utsatt) | Passord-tilbakestilling, huskes i 30 dager, data per bruker |
+| FR-2 | Epic 6 (utsatt) | Slette konto og data |
 | FR-3 | Epic 1 (emne), Epic 3 (eksamensdato, planstart) | Opprette og velge emne |
 | FR-4 | Utsatt [Bør] | Lime inn kapittelstruktur |
 | FR-5 | Utsatt [Bør] | Oversette titler |
@@ -120,23 +120,23 @@ Det finnes ikke noe UX-dokument. Krav fra PRD §2.3 og §6 som påvirker stories
 | FR-7 | Utsatt [Bør] | Hente fra himolde.no |
 | FR-8 | Epic 1 (innliming i appen: utsatt [Bør]) | Import fra notatfilene |
 | FR-9 | Epic 3 | Studieplan |
-| FR-10 | Epic 1 (velge selv), Epic 3 (dagens forslag), Epic 4 (gjennomgangsspørsmål i forslaget), Epic 5 (repetisjon) | Økt og dagens forslag |
+| FR-10 | Epic 1 (velge selv), Epic 3 (dagens forslag), Epic 4 (gjennomgangsspørsmål i forslaget), Epic 5 (repetisjon, utsatt) | Økt og dagens forslag |
 | FR-11 | Epic 1 | Sammendrag |
 | FR-12 | Epic 1 | Feilrapport på sammendrag |
 | FR-13 | Epic 1 | Spørsmålsbank |
 | FR-14 | Epic 1 | Quiz |
 | FR-15 | Epic 1 | Avkrysning ved 80 % |
 | FR-16 | Epic 1 | Feilrapport på quizspørsmål |
-| FR-17 | Epic 5 | Forklaringsspørsmål etter quiz |
+| FR-17 | Epic 5 (utsatt) | Forklaringsspørsmål etter quiz |
 | FR-18 | Epic 5 | Velge forklaringsspørsmål selv |
 | FR-19 | Epic 4 | Svar, modellsvar og selvvurdering |
 | FR-20 | Epic 1 (andel), Epic 3 (foran/bak) | Framdriftsindikator |
-| FR-21 | Epic 5 | Vurdering |
+| FR-21 | Epic 5 (utsatt) | Vurdering |
 | FR-22 | Utsatt [Bør] | Påminnelse |
 | FR-23 | Utsatt [Bør] | Varsel ved etterslep |
 | FR-24 | Utsatt [Strekk] | Tale |
 | FR-25 | Epic 1 | Tilgangslås |
-| FR-26 | Epic 2 (del 1), Epic 3, 4 og 5 (utvidelser) | Demo |
+| FR-26 | Epic 2 (del 1), Epic 3, 4 og 5 (utvidelser, uten eksempelvurdering) | Demo |
 | FR-27 | Epic 4 (innliming i appen: utsatt [Bør]) | Gjennomgangsspørsmål |
 | FR-28 | Epic 4 | Kapittelgjennomgang |
 
@@ -163,15 +163,17 @@ Når et kapittel er gjennomført, svarer eieren på gjennomgangsspørsmålene me
 **FR:** FR-27, FR-28, FR-19, FR-10 (gjennomgangsspørsmål i forslaget), FR-26 (del 2: gjennomgang)
 
 ### Epic 5: Trening til muntlig eksamen og vurdering
-Eieren trener på forklaringsspørsmål, enten valgt selv eller som overraskelse etter quizen, og får etter hver økt en kort, ærlig vurdering. Svake temaer kommer tilbake som repetisjon. Demoen får eksempler.
+Eieren trener på forklaringsspørsmål, enten valgt selv eller som overraskelse etter quizen, og får etter hver økt en kort, ærlig vurdering. Svake temaer kommer tilbake som repetisjon. Demoen får eksempler. Besluttet 05.12.2026: før 10.12 bygges 5.1, 5.2 og 5.6. 5.3, 5.4 og 5.5 er utsatt (`sprint-change-proposal-2026-12-05.md`).
 **FR:** FR-18, FR-21, FR-17, FR-10 (repetisjon), FR-26 (del 3)
 
-### Epic 6: Kontoen din
+### Epic 6: Kontoen din (utsatt 05.12.2026)
 Eieren kan tilbakestille passordet, innloggingen huskes i 30 dager, og kontoen og alle data kan slettes. Registrering forblir av (AD-9).
 **FR:** FR-1, FR-2
 
 ### Utsatt (Bør og strekkmål, ingen stories nå)
 FR-4, FR-5 og FR-7 (nye emner uten notatfiler), innliming av notater og gjennomgangsspørsmål i appen (FR-8, FR-27), FR-22 og FR-23 (push-varsler), FR-24 (tale).
+
+Utsatt 05.12.2026 (`sprint-change-proposal-2026-12-05.md`): FR-21 (story 5.3), FR-17 (5.4), FR-10 del 3 (5.5) og Epic 6 (FR-1, FR-2).
 
 ## Epic 1: Kveldsøkta virker, for eieren
 
@@ -792,7 +794,7 @@ slik at jeg ser at appen trener til muntlig eksamen (FR-26 del 2). *Kan kuttes h
 
 ## Epic 5: Trening til muntlig eksamen og vurdering
 
-Eieren trener på forklaringsspørsmål, enten valgt selv eller som overraskelse etter quizen, og får etter hver økt en kort, ærlig vurdering. Svake temaer kommer tilbake som repetisjon. Demoen får eksempler. Minimum er story 5.1–5.3. Story 5.4–5.6 kan kuttes (PRD §9.1).
+Eieren trener på forklaringsspørsmål, enten valgt selv eller som overraskelse etter quizen, og får etter hver økt en kort, ærlig vurdering. Svake temaer kommer tilbake som repetisjon. Demoen får eksempler. Besluttet 05.12.2026: før 10.12 bygges 5.1, 5.2 og 5.6. 5.3, 5.4 og 5.5 er utsatt (`sprint-change-proposal-2026-12-05.md`).
 
 ### Story 5.1: Importen legger inn forklaringsspørsmål
 
@@ -837,6 +839,8 @@ slik at jeg øver på å forklare med egne ord før muntlig eksamen (FR-18, FR-1
 
 ### Story 5.3: Eieren får en vurdering etter hver økt
 
+*Utsatt 05.12.2026 (`sprint-change-proposal-2026-12-05.md`).*
+
 Som eier
 vil jeg få en kort, ærlig vurdering av hvordan jeg ligger an etter hver økt,
 slik at jeg vet hva jeg kan og hva jeg må jobbe mer med (FR-21, AD-16, UX-4).
@@ -865,6 +869,8 @@ slik at jeg vet hva jeg kan og hva jeg må jobbe mer med (FR-21, AD-16, UX-4).
 
 ### Story 5.4: Appen gir et forklaringsspørsmål etter quizen
 
+*Utsatt 05.12.2026 (`sprint-change-proposal-2026-12-05.md`).*
+
 Som eier
 vil jeg av og til få et overraskende forklaringsspørsmål etter quizen,
 slik at jeg trener på forklaring uten å måtte velge det selv (FR-17). *Kan kuttes.*
@@ -883,6 +889,8 @@ slik at jeg trener på forklaring uten å måtte velge det selv (FR-17). *Kan ku
 
 ### Story 5.5: Dagens forslag tar med repetisjon av svake temaer
 
+*Utsatt 05.12.2026 (`sprint-change-proposal-2026-12-05.md`).*
+
 Som eier
 vil jeg at dagens forslag tar med noen spørsmål om temaene jeg sliter med,
 slik at jeg tetter hullene uten at planen forsinkes (FR-10 del 3). *Kan kuttes.*
@@ -899,19 +907,19 @@ slik at jeg tetter hullene uten at planen forsinkes (FR-10 del 3). *Kan kuttes.*
 **Så** legges opptil 5 quizspørsmål om dem til som repetisjon
 **Og** de teller ikke med i quizresultatet for noe delkapittel og påvirker ikke planen
 
-### Story 5.6: Demoen viser forklaringsspørsmål og en eksempelvurdering
+### Story 5.6: Demoen viser forklaringsspørsmål
 
 Som demobesøkende
-vil jeg se et forklaringsspørsmål med modellsvar og en vurdering,
-slik at jeg ser hele kveldsøkta (FR-26 del 3, SM-6). *Kan kuttes.*
+vil jeg prøve et forklaringsspørsmål og se modellsvaret,
+slik at jeg ser at appen trener til muntlig eksamen (FR-26 del 3, SM-6). Endret 05.12.2026: uten eksempelvurdering, fordi 5.3 og 5.4 er utsatt (`sprint-change-proposal-2026-12-05.md`).
 
 **Akseptansekriterier:**
 
 **Gitt** `export-demo`
 **Når** den kjøres
-**Så** tar den med minst ett forklaringsspørsmål per kapittel med modellsvar, og en eksempelvurdering regnet ut med samme regel fra demodataene
+**Så** tar den med minst ett forklaringsspørsmål med modellsvar for hvert av kapitlene 1–3
 
 **Gitt** demoen
-**Når** den demobesøkende svarer på et forklaringsspørsmål etter quizen
+**Når** den demobesøkende velger «Tren på forklaring» og svarer på et forklaringsspørsmål
 **Så** vises modellsvaret og selvvurderingsvalget, uten KI-kall
-**Og** startsiden viser eksempelvurderingen
+**Og** svaret og valget lagres bare i besøket
