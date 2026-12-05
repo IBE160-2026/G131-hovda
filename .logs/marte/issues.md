@@ -160,6 +160,6 @@
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A5: avgjør hva planen gjør med delkapitler som kom etter planstart (kapittel 3 kom til `prod` 05.12, R₀ er låst)
 - [x] 2026-12-05 [retro-4-a1-bygg](953-2026-12-05-21-56-59-retro-4-a1-bygg.md) — etter deploy av A1: sjekk at kapittellisten i `prod` viser «Kapittelgjennomgang klar» for kapittel 2 når 2.1 er krysset av (løst 2026-12-05: Marte har sjekket i `prod`, alt ok)
 - [ ] 2026-12-05 [omfang-for-10-12](952-2026-12-05-22-18-16-omfang-for-10-12.md) — bygg 5.1, 5.2 og 5.6 med `bmad-build` før 10.12 (5.3–5.5 og Epic 6 er utsatt)
-- [ ] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — kjør migreringen `20261205130000_explanation_questions.sql` mot `prod` før 5.1 merges og deployes
+- [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — kjør migreringen `20261205130000_explanation_questions.sql` mot `prod` før 5.1 merges og deployes (løst 2026-12-05)
 - [ ] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — lag `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` og importer til `dev`, før 5.2
 - [ ] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — 5.2: svar skal peke på `explanation_questions` med `on delete no action`; avklar samspillet med `on delete cascade` fra delkapittel og eier
