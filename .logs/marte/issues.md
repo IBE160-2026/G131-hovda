@@ -152,4 +152,5 @@
 - [x] 2026-12-05 [story-4-5-bygg](956-2026-12-05-20-41-42-story-4-5-bygg.md) — merge PR #28 og sett 4.5 til `done` i sprint-status (løst 2026-12-05)
 - [ ] 2026-12-05 [story-4-6-bygg](955-2026-12-05-21-17-44-story-4-6-bygg.md) — manuell sjekk av `/demo`: gjennomgangen for kapittel 1–3, svar og selvvurdering, dagens forslag, 375 px
 - [ ] 2026-12-05 [story-4-6-bygg](955-2026-12-05-21-17-44-story-4-6-bygg.md) — kapittel 2 svar 4 og 5 (SSB) mangler stoff i notatene og vises slik i demoen: fyll inn notater for 2.3 eller tillat allmennkunnskap
-- [ ] 2026-12-05 [story-4-6-bygg](955-2026-12-05-21-17-44-story-4-6-bygg.md) — merge PR for 4.6 og sett 4.6 til `done` i sprint-status
+- [x] 2026-12-05 [story-4-6-bygg](955-2026-12-05-21-17-44-story-4-6-bygg.md) — merge PR for 4.6 og sett 4.6 til `done` i sprint-status (løst 2026-12-05: PR #29, `2303c42`)
+- [ ] 2026-12-05 [story-4-6-bygg](955-2026-12-05-21-17-44-story-4-6-bygg.md) — avklar omfanget fram til 10.12: hvilke stories i Epic 5 som tas med, og om Epic 6 utsettes (gjerne med `bmad-correct-course`)
