@@ -1,10 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { isChapterReviewOpen, nextReviewQuestion, REVIEW_ANSWER_MAX, reviewAnswer, reviewOrder } from "./chapterReview";
 
-const done = { completed: true };
-const notDone = { completed: false };
+const done = { completed: true, quizReady: true };
+const notDone = { completed: false, quizReady: true };
+/** Uten notater eller uten klar spørsmålsbank: quizen kan ikke tas, så delkapittelet kan ikke krysses av. */
+const noQuiz = { completed: false, quizReady: false };
 
 describe("isChapterReviewOpen", () => {
+  it("er åpen når delkapitlene med quiz er gjennomført, selv om andre mangler spørsmålsbank (kapittel 2: 2.1, 2.2, 2.4)", () => {
+    expect(isChapterReviewOpen({ subchapters: [done, noQuiz, noQuiz], activeQuestionCount: 5 })).toBe(true);
+  });
+
+  it("er ikke åpen når ingen delkapitler har quiz eller er gjennomført (kapittel 3: 3.1 og 3.2 uten innhold)", () => {
+    expect(isChapterReviewOpen({ subchapters: [noQuiz, noQuiz], activeQuestionCount: 5 })).toBe(false);
+  });
+
+  it("er ikke åpen når et delkapittel med quiz ikke er gjennomført", () => {
+    expect(isChapterReviewOpen({ subchapters: [done, notDone, noQuiz], activeQuestionCount: 5 })).toBe(false);
+  });
+
+  it("teller et gjennomført delkapittel der quizen ikke kan tas lenger", () => {
+    expect(isChapterReviewOpen({ subchapters: [{ completed: true, quizReady: false }], activeQuestionCount: 5 })).toBe(true);
+  });
+
   it("er ikke åpen når 2 av 3 delkapitler er gjennomført", () => {
     expect(isChapterReviewOpen({ subchapters: [done, done, notDone], activeQuestionCount: 29 })).toBe(false);
   });

@@ -1,10 +1,9 @@
 // Kapittellisten med status og lesesiden for sammendraget (FR-11, NFR-3, AD-8). Leser bare, skriver ingenting.
-import { hasNotes } from "@/domain/hasNotes";
-import { subchapterStatus, type SubchapterStatus } from "@/domain/summary";
+import { quizReady, type SubchapterStatus } from "@/domain/summary";
 import { chapterReviewState, type ChapterReviewState } from "./chapterReview";
 import type { Chapter, ChapterReview, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
 import { reportComment } from "./quiz";
-import { subchapterInputHash } from "./summaryHash";
+import { statusOf } from "./subchapterStatus";
 
 /**
  * `status` gjelder både sammendraget og spørsmålsbanken. `summaryStatus` gjelder bare sammendraget
@@ -40,19 +39,6 @@ export type ChapterReviewTimes = {
   /** Svarene på spørsmål som er aktive nå. Svar på tilbaketrukne spørsmål er ikke med. */
   answeredAt: string[];
 };
-
-/**
- * Hashen regnes med samme funksjon som importen, så «utdatert» betyr det samme her som i
- * importutskriften. Uten notater trengs ingen hash. `readyInputHashes` har én hash per innholdstype.
- */
-async function statusOf(chapter: Chapter, sub: Subchapter, readyInputHashes: (string | null)[]) {
-  const notes = hasNotes(sub.noteText);
-  return subchapterStatus({
-    hasNotes: notes,
-    readyInputHashes,
-    currentInputHash: notes ? await subchapterInputHash(chapter, sub.noteText) : "",
-  });
-}
 
 /**
  * Kapitlene i emnet med status per delkapittel. Klart betyr at både sammendraget og
@@ -99,23 +85,8 @@ export async function listChapterOverview(
   const bankById = new Map(banks.value.map((b) => [b.subchapterId, b.latestReady?.inputHash ?? null]));
 
   const value = await Promise.all(
-    chapters.value.map(async (chapter, i) => ({
-      ...chapter,
-      reviewQuestionCount: reviewCounts[i],
-      reviewQuestionsByAi: byAi[i],
-      review: chapterReviewState(
-        chapter.subchapters.map((s) => ({ completed: completedAtById.has(s.id) })),
-        reviewCounts[i],
-        reviewsByChapter[i],
-        alwaysOpen,
-      ),
-      ...(alwaysOpen ? { reviewAlwaysOpen: true as const } : {}),
-      reviewHistory: reviewsByChapter[i].map((r) => ({
-        createdAt: r.createdAt,
-        finishedAt: r.finishedAt,
-        answeredAt: r.answers.filter((a) => activeQuestions[i].has(a.questionId)).map((a) => a.answeredAt),
-      })),
-      subchapters: await Promise.all(
+    chapters.value.map(async (chapter, i) => {
+      const subchapters: SubchapterOverview[] = await Promise.all(
         chapter.subchapters.map(async (sub) => {
           const summary = summaryById.get(sub.id) ?? null;
           const [status, summaryStatus] = await Promise.all([
@@ -125,8 +96,26 @@ export async function listChapterOverview(
           const completedAt = completedAtById.get(sub.id) ?? null;
           return { ...sub, status, summaryStatus, completed: completedAt !== null, completedAt };
         }),
-      ),
-    })),
+      );
+      return {
+        ...chapter,
+        reviewQuestionCount: reviewCounts[i],
+        reviewQuestionsByAi: byAi[i],
+        review: chapterReviewState(
+          subchapters.map((s) => ({ completed: s.completed, quizReady: quizReady(s.status) })),
+          reviewCounts[i],
+          reviewsByChapter[i],
+          alwaysOpen,
+        ),
+        ...(alwaysOpen ? { reviewAlwaysOpen: true as const } : {}),
+        reviewHistory: reviewsByChapter[i].map((r) => ({
+          createdAt: r.createdAt,
+          finishedAt: r.finishedAt,
+          answeredAt: r.answers.filter((a) => activeQuestions[i].has(a.questionId)).map((a) => a.answeredAt),
+        })),
+        subchapters,
+      };
+    }),
   );
   return { status: "ok", value };
 }
@@ -189,7 +178,7 @@ export async function getSubchapterSummary(
       subchapter,
       summaryStatus,
       summary,
-      quizReady: status === "klart" || status === "utdatert",
+      quizReady: quizReady(status),
       reported,
     };
   }

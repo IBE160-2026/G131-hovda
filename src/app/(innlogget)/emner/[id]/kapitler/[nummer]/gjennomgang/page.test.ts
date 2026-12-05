@@ -49,6 +49,7 @@ async function setup(completed = 2) {
   const created = await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
   if (created.status !== "ok") throw new Error("emnet ble ikke opprettet");
   await importChapter(data, notes, { courseCode: "IBE430", chapterNumber: 1 });
+  await data.makeQuizReady(data.chapters[0].subchapters.map((s) => s.id));
   for (const sub of data.chapters[0].subchapters.slice(0, completed)) {
     data.completions.push({ subchapterId: sub.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
   }

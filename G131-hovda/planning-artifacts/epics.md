@@ -683,7 +683,7 @@ slik at jeg ser sammenhengen i hele kapittelet, slik muntlig eksamen krever (FR-
 **Akseptansekriterier:**
 
 **Gitt** regelen for når kapittelgjennomgangen åpnes
-**Når** alle delkapitlene i kapittelet har `subchapter_completion`
+**Når** hvert delkapittel med klar quiz i kapittelet har `subchapter_completion`, og minst ett delkapittel har det
 **Så** er gjennomgangen tilgjengelig, og ellers ikke (enhetstest, NFR-8)
 
 **Gitt** at gjennomgangen er blitt tilgjengelig

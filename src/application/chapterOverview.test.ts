@@ -130,13 +130,23 @@ Notat
 
   it("viser kapittelgjennomgangen som åpen først når alle delkapitlene er gjennomført", async () => {
     const { data, courseId } = await setup();
-    await importChapter(data, kapittel1, target);
+    await importChapter(data, kapittel1, target, { content: innhold1 });
     const subs = data.chapters[0].subchapters;
     const complete = (id: string) => data.completions.push({ subchapterId: id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
     subs.slice(0, -1).forEach((s) => complete(s.id));
     const before = await listChapterOverview(data, courseId);
     expect(before.status === "ok" && before.value[0].review).toEqual({ open: false, inProgress: false, finished: false });
     complete(subs.at(-1)!.id);
+    const after = await listChapterOverview(data, courseId);
+    expect(after.status === "ok" && after.value[0].review).toEqual({ open: true, inProgress: false, finished: false });
+  });
+
+  it("åpner gjennomgangen når 1.1 (eneste med quiz) er gjennomført, uten bank i 1.2 og 1.4 og uten notater i 1.3 (retro 4, A1)", async () => {
+    const { data, courseId } = await smallChapter();
+    await data.syncReviewQuestions(data.chapters[0].id, ["En?", "To?"], "notatfil");
+    const before = await listChapterOverview(data, courseId);
+    expect(before.status === "ok" && before.value[0].review.open).toBe(false);
+    data.completions.push({ subchapterId: data.chapters[0].subchapters[0].id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
     const after = await listChapterOverview(data, courseId);
     expect(after.status === "ok" && after.value[0].review).toEqual({ open: true, inProgress: false, finished: false });
   });

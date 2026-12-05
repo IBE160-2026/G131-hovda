@@ -73,3 +73,7 @@
 - source_spec: `G131-hovda/implementation-artifacts/spec-2-3-den-demobesokende-tar-quiz-og-ser-framdriften.md`
   summary: `useDemoNavigate` (reload when the target address equals the current one, `router.push` otherwise) is not covered by any automated test.
   evidence: It needs a DOM environment and a mocked `next/navigation`, which the repo does not have; the tests render only `DemoQuizView`. The manual CDP check in the spec (start, answer, reload) covers it until a DOM test setup exists.
+
+- source_spec: `G131-hovda/implementation-artifacts/spec-retro-4-a1-gjennomgangen-apnes.md`
+  summary: Planen teller 2.2 og 2.4 (notater, men ingen spørsmålsbank) som delkapitler som kan nås, så de gir etterslep som ikke kan tas igjen, mens kapittelgjennomgangen nå ser bort fra dem.
+  evidence: `reachable` i `src/domain/studyPlan.ts` bruker `hasNotes`, porten bruker `quizReady`. Dette er S2 fra retroen for Epic 3 (A3), som ikke er avgjort.

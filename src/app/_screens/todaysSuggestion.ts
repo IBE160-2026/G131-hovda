@@ -2,6 +2,7 @@ import type { ChapterOverview, SubchapterOverview } from "@/application/chapterO
 import { reviewOpen } from "@/application/chapterReview";
 import type { StudyPlan } from "@/application/dataSource";
 import { hasNotes } from "@/domain/hasNotes";
+import { quizReady } from "@/domain/summary";
 import {
   type DailySuggestion,
   chapterReviewPartDone,
@@ -15,7 +16,7 @@ import {
 export function suggestionCandidates(subchapters: readonly SubchapterOverview[]): SuggestionCandidate[] {
   return subchapters.map((s) => ({
     number: s.number,
-    ready: s.status === "klart" || s.status === "utdatert",
+    ready: quizReady(s.status),
     hasNotes: hasNotes(s.noteText),
     completedAt: s.completedAt,
   }));
@@ -23,7 +24,7 @@ export function suggestionCandidates(subchapters: readonly SubchapterOverview[])
 
 /**
  * Kapittelgjennomgangene slik dagens forslag trenger dem, ved starten av `today` i Oslo (AD-15):
- * klar når alle aktive delkapitler var krysset av før i dag og kapittelet har aktive spørsmål, og
+ * klar når hvert delkapittel med klar quiz var krysset av før i dag (`isChapterReviewOpen`) og kapittelet har aktive spørsmål, og
  * ikke fullført når ingen gjennomgang ble satt ferdig før i dag. Ubesvarte er de aktive spørsmålene
  * minus dem som var besvart før i dag i gjennomgangen som var i gang ved dagens start.
  */
@@ -35,7 +36,10 @@ export function reviewCandidates(chapters: readonly ChapterOverview[], today: st
     // I demoen er gjennomgangen åpen uten avkrysning (`reviewAlwaysOpen`).
     const readyAtStart = reviewOpen(
       {
-        subchapters: chapter.subchapters.map((s) => ({ completed: s.completedAt !== null && before(s.completedAt) })),
+        subchapters: chapter.subchapters.map((s) => ({
+          completed: s.completedAt !== null && before(s.completedAt),
+          quizReady: quizReady(s.status),
+        })),
         activeQuestionCount: chapter.reviewQuestionCount,
       },
       chapter.reviewAlwaysOpen === true,

@@ -29,6 +29,8 @@ async function setup({ notes = notesFile(), completed = 3 }: { notes?: string; c
   const result = await importChapter(data, notes, target);
   if (result.status !== "ok") throw new Error(JSON.stringify(result));
   const subs = data.chapters[0].subchapters.filter((s) => !s.removed);
+  // Quizen kan tas i alle, så et delkapittel som ikke er krysset av, holder gjennomgangen igjen.
+  await data.makeQuizReady(subs.map((s) => s.id));
   for (const sub of subs.slice(0, completed)) {
     data.completions.push({ subchapterId: sub.id, quizId: `z-${sub.id}`, completedAt: "2026-11-28T10:00:00.000Z" });
   }
@@ -66,6 +68,19 @@ describe("åpningen av kapittelgjennomgangen", () => {
     expect(await startChapterReview(data, courseId, "1")).toEqual({ status: "notReady" });
     expect(data.chapterReviews).toHaveLength(0);
     expect(data.sessions).toHaveLength(0);
+  });
+
+  it("kan startes når 1.1 er gjennomført og 1.2 og 1.3 ikke har spørsmålsbank (retro 4, A1)", async () => {
+    const data = new MemoryDataSource();
+    const created = await data.createCourse({ code: "IBE430", name: "V", learningOutcomes: "", examForm: "" });
+    if (created.status !== "ok") throw new Error("emnet ble ikke opprettet");
+    await importChapter(data, notesFile(), target);
+    const [sub1] = data.chapters[0].subchapters;
+    await data.makeQuizReady([sub1.id]);
+    expect(await getChapterReview(data, created.value.id, "1")).toEqual({ status: "notReady" });
+    data.completions.push({ subchapterId: sub1.id, quizId: "z", completedAt: "2026-11-28T10:00:00.000Z" });
+    expect(await startChapterReview(data, created.value.id, "1")).toMatchObject({ status: "ok" });
+    expect(data.chapterReviews).toHaveLength(1);
   });
 
   it("er åpen når alle er gjennomført, med 29 spørsmål for kapittel 1", async () => {
@@ -138,6 +153,16 @@ describe("startChapterReview", () => {
     data.chapterReviewReadsDown = true;
     expect(await startChapterReview(data, courseId, "1")).toEqual({ status: "unavailable" });
     expect(await getChapterReview(data, courseId, "1")).toEqual({ status: "unavailable" });
+  });
+
+  it("gir unavailable og lager ingenting når sammendragene eller spørsmålsbankene ikke kan leses", async () => {
+    for (const flag of ["summaryReadsDown", "bankReadsDown"] as const) {
+      const { data, courseId } = await setup({ completed: 1 });
+      data[flag] = true;
+      expect(await getChapterReview(data, courseId, "1")).toEqual({ status: "unavailable" });
+      expect(await startChapterReview(data, courseId, "1")).toEqual({ status: "unavailable" });
+      expect(data.chapterReviews).toHaveLength(0);
+    }
   });
 
   it("endrer ikke avkrysningen, planen eller quizene", async () => {

@@ -21,12 +21,13 @@ import type {
   Unavailable,
   WrittenAnswer,
 } from "./dataSource";
+import { quizReadySubchapterIds } from "./subchapterStatus";
 
 /** Status for gjennomgangen i et kapittel, slik kapittellisten og startsiden viser den. */
 export type ChapterReviewState = {
   /**
-   * Regelen i domenet (`isChapterReviewOpen`): alle aktive delkapitler gjennomført, og minst ett
-   * spørsmål. I demoen (`DataSource.reviewAlwaysOpen`) holder det med minst ett spørsmål.
+   * Regelen i domenet (`isChapterReviewOpen`): hvert delkapittel med klar quiz er gjennomført, minst
+   * ett delkapittel er gjennomført, og minst ett spørsmål. I demoen (`DataSource.reviewAlwaysOpen`) holder det med minst ett spørsmål.
    */
   open: boolean;
   /** En gjennomgang pågår. */
@@ -48,7 +49,7 @@ export function reviewOpen(input: ChapterReviewInput, alwaysOpen = false): boole
  * `alwaysOpen` er `DataSource.reviewAlwaysOpen`.
  */
 export function chapterReviewState(
-  subchapters: readonly { completed: boolean }[],
+  subchapters: ChapterReviewInput["subchapters"],
   activeQuestionCount: number,
   reviews: readonly ChapterReview[],
   alwaysOpen = false,
@@ -81,18 +82,20 @@ async function locate(
   const chapter = chapters.value.find((c) => c.number === Number(number));
   if (!chapter) return { status: "notFound" };
 
-  const [completions, listed, reviews] = await Promise.all([
+  const [completions, ready, listed, reviews] = await Promise.all([
     data.listCompletions(chapter.subchapters.map((s) => s.id)),
+    quizReadySubchapterIds(data, chapter),
     data.listReviewQuestions(chapter.id),
     data.listChapterReviews(chapter.id),
   ]);
   if (completions.status !== "ok") return completions;
+  if (ready.status !== "ok") return ready;
   if (listed.status !== "ok") return listed;
   if (reviews.status !== "ok") return reviews;
   const completed = new Set(completions.value.map((c) => c.subchapterId));
   const questions = listed.value.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
   const { open } = chapterReviewState(
-    chapter.subchapters.map((s) => ({ completed: completed.has(s.id) })),
+    chapter.subchapters.map((s) => ({ completed: completed.has(s.id), quizReady: ready.value.has(s.id) })),
     questions.length,
     reviews.value,
     data.reviewAlwaysOpen === true,
