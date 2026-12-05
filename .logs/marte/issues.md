@@ -158,4 +158,4 @@
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A2 og A3: avvis tom `## Gjennomgangsspørsmål` (trekker tilbake KI-spørsmålene), og sammenlign `skippedAt`/`answeredAt` som tid, ikke med `localeCompare`
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A4: `*.dev.test.ts` for hele kapittelgjennomgangen med `SupabaseDataSource` (flyten hos eieren er aldri kjørt med den ekte adapteren)
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A5: avgjør hva planen gjør med delkapitler som kom etter planstart (kapittel 3 kom til `prod` 05.12, R₀ er låst)
-- [ ] 2026-12-05 [retro-4-a1-bygg](953-2026-12-05-21-56-59-retro-4-a1-bygg.md) — etter deploy av A1: sjekk at kapittellisten i `prod` viser «Kapittelgjennomgang klar» for kapittel 2 når 2.1 er krysset av
+- [x] 2026-12-05 [retro-4-a1-bygg](953-2026-12-05-21-56-59-retro-4-a1-bygg.md) — etter deploy av A1: sjekk at kapittellisten i `prod` viser «Kapittelgjennomgang klar» for kapittel 2 når 2.1 er krysset av (løst 2026-12-05: Marte har sjekket i `prod`, alt ok)
