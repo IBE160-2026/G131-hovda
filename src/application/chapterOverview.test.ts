@@ -96,10 +96,19 @@ Notat
     await importChapter(data, small, { courseCode: "IBE430", chapterNumber: 2 });
     const overview = await listChapterOverview(data, courseId);
     if (overview.status !== "ok") throw new Error("utilgjengelig");
-    expect(overview.value.map((c) => [c.number, c.reviewQuestionCount])).toEqual([
-      [1, 29],
-      [2, 0],
+    expect(overview.value.map((c) => [c.number, c.reviewQuestionCount, c.reviewQuestionsByAi])).toEqual([
+      [1, 29, false],
+      [2, 0, false],
     ]);
+  });
+
+  it("sier at gjennomgangsspørsmålene er laget med KI når alle de aktive har kilden ki", async () => {
+    const { data, courseId } = await setup();
+    await importChapter(data, kapittel1, target);
+    for (const q of data.reviewQuestions) q.source = "ki";
+    const overview = await listChapterOverview(data, courseId);
+    if (overview.status !== "ok") throw new Error("utilgjengelig");
+    expect(overview.value[0]).toMatchObject({ reviewQuestionCount: 29, reviewQuestionsByAi: true });
   });
 
   it("teller ikke tilbaketrukne gjennomgangsspørsmål", async () => {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { GetChapterReviewResult } from "@/application/chapterReview";
 import {
+  aiMadeBadge,
   answerLabel,
   answerSavedMessage,
   answerTooLongMessage,
@@ -176,6 +177,9 @@ export function ChapterReviewScreen({
         {result.stage === "feedback" && (
           <section className="flex flex-col gap-6">
             <p className="text-sm font-semibold text-muted">{reviewQuestionNumberText(result.feedback.number, total)}</p>
+            {result.feedback.byAi && (
+              <p className="self-start rounded-full bg-sky px-3 py-0.5 text-sm font-semibold">{aiMadeBadge}</p>
+            )}
             <h2 className="text-xl font-semibold break-words whitespace-pre-wrap">{result.feedback.questionText}</h2>
             <div className="flex flex-col gap-2">
               <h3 className="font-semibold">{yourAnswerHeading}</h3>
@@ -255,6 +259,9 @@ export function ChapterReviewScreen({
             aria-labelledby="sporsmal"
           >
             <p className="text-sm font-semibold text-muted">{reviewQuestionNumberText(result.question.number, total)}</p>
+            {result.question.byAi && (
+              <p className="self-start rounded-full bg-sky px-3 py-0.5 text-sm font-semibold">{aiMadeBadge}</p>
+            )}
             <h2 id="sporsmal" className="text-xl font-semibold break-words whitespace-pre-wrap">
               {result.question.text}
             </h2>

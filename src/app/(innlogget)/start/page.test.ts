@@ -59,7 +59,10 @@ type ReviewFields = { status: "pågår" | "ferdig"; createdAt: string; finishedA
 /** Når quizene på hvert delkapittel (per ID) ble fullført, eller at quizene ikke kan leses. */
 let quizzesFinished: Record<string, string[]> | { status: "unavailable" } = {};
 const listQuizzes = vi.fn();
+/** Kapittel-ID-ene der de aktive gjennomgangsspørsmålene er laget med KI. */
+let aiChapters: string[] = [];
 beforeEach(() => {
+  aiChapters = [];
   reviewCounts = {};
   chapterReviews = {};
   quizzesFinished = {};
@@ -103,9 +106,10 @@ async function render(
     listReviewQuestions: listReviewQuestions.mockReset().mockImplementation(async (chapterId: string) => {
       if ("status" in reviewCounts) return reviewCounts;
       const count = reviewCounts[chapterId] ?? 0;
-      const active = Array.from({ length: count }, (_, i) => ({ id: `g${i}`, chapterId, position: i + 1, text: `Spørsmål ${i}?`, status: "aktiv" }));
-      // Et tilbaketrukket spørsmål telles ikke.
-      return ok([...active, { id: "gt", chapterId, position: 1, text: "Gammelt?", status: "trukket" }]);
+      const source = aiChapters.includes(chapterId) ? "ki" : "notatfil";
+      const active = Array.from({ length: count }, (_, i) => ({ id: `g${i}`, chapterId, position: i + 1, text: `Spørsmål ${i}?`, status: "aktiv", source }));
+      // Et tilbaketrukket spørsmål telles ikke, og avgjør ikke kilden.
+      return ok([...active, { id: "gt", chapterId, position: 1, text: "Gammelt?", status: "trukket", source: "notatfil" }]);
     }),
     listChapterReviews: listChapterReviews.mockReset().mockImplementation(async (chapterId: string) => {
       if ("status" in chapterReviews) return chapterReviews;
@@ -312,6 +316,14 @@ describe("kapittellisten på startsiden", () => {
     reviewCounts = { k1: 1 };
     const html = await render(ok(course), ok([course]), ok(chapters));
     expect(html).toContain(">1 gjennomgangsspørsmål<");
+  });
+
+  it("viser «laget med KI» etter antallet når spørsmålene er laget med KI", async () => {
+    reviewCounts = { k1: 10, k2: 29 };
+    aiChapters = ["k1"];
+    const html = await render(ok(course), ok([course]), ok(chapters));
+    expect(html).toContain(">10 gjennomgangsspørsmål, laget med KI<");
+    expect(html).toContain(">29 gjennomgangsspørsmål<");
   });
 
   it("viser feilmeldingen når gjennomgangsspørsmålene ikke kan hentes", async () => {

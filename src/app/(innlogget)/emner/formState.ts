@@ -95,6 +95,10 @@ export const chapterReviewNotReadyMessage =
 export const chapterReviewIntroMessage =
   "Svar med egne ord på spørsmålene, ett om gangen. Svarene lagres underveis, og du kan stoppe når du vil.";
 export const chapterReviewFinishedMessage = "Kapittelgjennomgangen er fullført.";
+/** Merket over et gjennomgangsspørsmål laget med KI (story 4.5). */
+export const aiMadeBadge = "Laget med KI";
+/** Etter antallet i kapittellisten: «10 gjennomgangsspørsmål, laget med KI». */
+export const aiMadeSuffix = "laget med KI";
 export const answerLabel = "Svaret ditt";
 export const saveAnswerLabel = "Lagre svaret";
 export const skipQuestionLabel = "Hopp over";

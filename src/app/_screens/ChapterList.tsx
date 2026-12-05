@@ -3,6 +3,7 @@ import type { ChapterOverview } from "@/application/chapterOverview";
 import type { ReadResult } from "@/application/dataSource";
 import type { SubchapterStatus } from "@/domain/summary";
 import {
+  aiMadeSuffix,
   chapterReviewFinishedBadge,
   chapterReviewReadyBadge,
   completedBadge,
@@ -28,9 +29,13 @@ function canRead(summaryStatus: SubchapterStatus): boolean {
   return summaryStatus === "klart" || summaryStatus === "utdatert";
 }
 
-/** «29 gjennomgangsspørsmål», «1 gjennomgangsspørsmål», eller `null` når kapittelet ikke har noen. */
-export function reviewQuestionLabel(count: number): string | null {
-  return count > 0 ? `${count} gjennomgangsspørsmål` : null;
+/**
+ * «29 gjennomgangsspørsmål», «1 gjennomgangsspørsmål», «10 gjennomgangsspørsmål, laget med KI» når
+ * spørsmålene er laget med KI, eller `null` når kapittelet ikke har noen.
+ */
+export function reviewQuestionLabel(count: number, byAi = false): string | null {
+  if (count <= 0) return null;
+  return byAi ? `${count} gjennomgangsspørsmål, ${aiMadeSuffix}` : `${count} gjennomgangsspørsmål`;
 }
 
 /**
@@ -81,7 +86,7 @@ export function ChapterList({
       ) : (
         <ol className="flex flex-col gap-6">
           {chapters.value.map((chapter) => {
-            const reviewLabel = reviewQuestionLabel(chapter.reviewQuestionCount);
+            const reviewLabel = reviewQuestionLabel(chapter.reviewQuestionCount, chapter.reviewQuestionsByAi);
             const badge = chapterReviewBadge(chapter.review);
             const linkLabel = reviewHref ? chapterReviewLinkLabel(chapter.review) : null;
             return (

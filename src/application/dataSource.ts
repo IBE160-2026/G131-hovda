@@ -214,7 +214,15 @@ export type ReviewQuestion = {
   position: number;
   text: string;
   status: "aktiv" | "trukket";
+  /** Hvor spørsmålet kommer fra (story 4.5). */
+  source: ReviewQuestionSource;
 };
+
+/**
+ * `notatfil`: `## Gjennomgangsspørsmål` i notatfila. `ki`: `## Gjennomgangsspørsmål (laget med KI)` i
+ * innholdsfila, laget i Claude Code og merket «Laget med KI» i appen.
+ */
+export type ReviewQuestionSource = "notatfil" | "ki";
 
 /** Hva `syncReviewQuestions` gjorde. */
 export type ReviewQuestionSync = {
@@ -407,11 +415,16 @@ export interface DataSource {
    * Gjør `texts` (i filens rekkefølge, uten doble) til kapittelets aktive gjennomgangsspørsmål, i én
    * transaksjon. Spørsmål gjenkjennes på normalisert tekst (`normalizeReviewQuestion`): et aktivt
    * spørsmål beholder ID-en og får ny plass, et tilbaketrukket blir aktivt igjen, og ellers lages et
-   * nytt. Aktive spørsmål som ikke er med, trekkes tilbake. Ingenting slettes. `unavailable` når
-   * kapittelet ikke finnes eller ikke er eierens, og da er ingenting endret. Bare `importChapter`
-   * kaller denne.
+   * nytt. Alle aktive etterpå får kilden `source`. Aktive spørsmål som ikke er med, trekkes tilbake.
+   * Ingenting slettes. `unavailable` når kapittelet ikke finnes eller ikke er eierens, eller når
+   * `source` er `ki` og kapittelet har aktive spørsmål fra notatfila, og da er ingenting endret. Bare
+   * `importChapter` kaller denne.
    */
-  syncReviewQuestions(chapterId: string, texts: string[]): Promise<WriteResult<ReviewQuestionSync>>;
+  syncReviewQuestions(
+    chapterId: string,
+    texts: string[],
+    source: ReviewQuestionSource,
+  ): Promise<WriteResult<ReviewQuestionSync>>;
   /** Kapittelgjennomgangene i kapittelet med svar og overhopp, nyeste først. */
   listChapterReviews(chapterId: string): Promise<ReadResult<ChapterReview[]>>;
   /**

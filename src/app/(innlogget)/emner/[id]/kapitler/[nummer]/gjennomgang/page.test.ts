@@ -20,6 +20,7 @@ vi.mock("@/composition/server", () => ({
 
 const { ChapterReviewContent } = await import("./page");
 const {
+  aiMadeBadge,
   answerSavedMessage,
   answerTooLongMessage,
   chapterNotFoundMessage,
@@ -113,6 +114,29 @@ describe("siden for kapittelgjennomgangen", () => {
     expect(html).toContain(`${skipQuestionLabel}</button>`);
     expect(html).toContain(`href="/start"`);
     expect(html).toContain(`>${stopReviewLabel}</a>`);
+    expect(html).not.toContain(aiMadeBadge);
+  });
+
+  it("viser «Laget med KI» over et spørsmål laget med KI, og gjennomgangen virker som ellers", async () => {
+    const { data, courseId } = await setup();
+    for (const q of data.reviewQuestions) q.source = "ki";
+    await startChapterReview(data, courseId, "1");
+    const html = await render(data, courseId);
+    expect(html).toContain(`>${aiMadeBadge}</p>`);
+    expect(html.indexOf(aiMadeBadge)).toBeLessThan(html.indexOf("Forklar flytene."));
+    const { reviewId, questionId } = current(data);
+    await answerReviewQuestion(data, courseId, "1", reviewId, questionId, "Svar.");
+    const next = await render(data, courseId, "1", { lagret: "1" });
+    expect(next).toContain("Spørsmål 2 av 2");
+    expect(next).toContain(aiMadeBadge);
+    // Modellsvaret viser spørsmålet igjen, også med merket.
+    const second = current(data);
+    await addModelAnswer(data, second.questionId);
+    await answerReviewQuestion(data, courseId, "1", second.reviewId, second.questionId, "Svar to.");
+    const feedback = await render(data, courseId, "1", { lagret: "1" });
+    expect(feedback).toContain("<li>Første hovedpunkt.</li>");
+    expect(feedback).toContain(`>${aiMadeBadge}</p>`);
+    expect(feedback.indexOf(aiMadeBadge)).toBeLessThan(feedback.indexOf("Hva er en verdikjede?"));
   });
 
   it("viser neste spørsmål med «Svaret er lagret.» etter lagring", async () => {

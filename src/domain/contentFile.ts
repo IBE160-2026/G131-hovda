@@ -10,8 +10,16 @@
  * resten sammendraget. Under `## Quizspørsmål` er resten temalisten og spørsmålene (se
  * `questionBank.ts`). Nummeret er nøkkelen, tittelen trenger ikke stemme med notatfilen (AD-5).
  * Seksjonen `## Modellsvar` har ett `### n` per gjennomgangsspørsmål i notatfilen (se
- * `modelAnswer.ts`). Overskrifter inne i kodeblokker teller ikke.
+ * `modelAnswer.ts`). Seksjonen `## Gjennomgangsspørsmål (laget med KI)` har én
+ * `<!-- inputHash: … -->` rett under overskriften og så `### 1`–`### 10` (se `aiReviewQuestions.ts`).
+ * Overskrifter inne i kodeblokker teller ikke.
  */
+import {
+  parseAiReviewQuestionBody,
+  validateAiReviewQuestions,
+  type ContentAiReviewQuestion,
+  type ContentAiReviewQuestions,
+} from "./aiReviewQuestions";
 import type { ChapterInput } from "./chapter";
 import { normalizeCourseCode } from "./course";
 import { hasNotes } from "./hasNotes";
@@ -35,9 +43,11 @@ export const CONTENT_INSTRUCTION_VERSION = "innhold.v2";
 export const SECTION_SUMMARIES = "Sammendrag";
 export const SECTION_QUIZ_QUESTIONS = "Quizspørsmål";
 export const SECTION_MODEL_ANSWERS = "Modellsvar";
+export const SECTION_AI_REVIEW_QUESTIONS = "Gjennomgangsspørsmål (laget med KI)";
 
-const SECTIONS = [SECTION_SUMMARIES, SECTION_QUIZ_QUESTIONS, SECTION_MODEL_ANSWERS];
-const SECTION_NAMES = `«## ${SECTION_SUMMARIES}», «## ${SECTION_QUIZ_QUESTIONS}»`;
+const SECTIONS = [SECTION_SUMMARIES, SECTION_QUIZ_QUESTIONS, SECTION_MODEL_ANSWERS, SECTION_AI_REVIEW_QUESTIONS];
+const SECTION_NAMES = `«## ${SECTION_SUMMARIES}», «## ${SECTION_QUIZ_QUESTIONS}», «## ${SECTION_MODEL_ANSWERS}»`;
+const LAST_SECTION_NAME = `«## ${SECTION_AI_REVIEW_QUESTIONS}»`;
 
 export type ContentSummary = {
   number: string;
@@ -58,6 +68,13 @@ export type ContentFile = {
   questionBanks: ContentQuestionBank[];
   /** Modellsvarene til gjennomgangsspørsmålene, i filens rekkefølge. */
   modelAnswers: ContentModelAnswer[];
+  /** `## Gjennomgangsspørsmål (laget med KI)`, eller `null` når filen ikke har seksjonen. */
+  aiReviewQuestions: ContentAiReviewQuestions | null;
+  /**
+   * Om filen har `## Gjennomgangsspørsmål (laget med KI)`. Når notatfilen har egne spørsmål, er
+   * `aiReviewQuestions` alltid `null`, og innholdet i seksjonen er ikke validert.
+   */
+  hasAiReviewSection: boolean;
 };
 
 export type ContentFileResult = { ok: true; value: ContentFile } | { ok: false; errors: string[] };
@@ -142,6 +159,10 @@ export function parseContentFile(
   let section: string | null = null;
   let current: Entry | null = null;
   let fence: { marker: string; line: number } | null = null;
+  // Hash-linja rett under `## Gjennomgangsspørsmål (laget med KI)`, før første `###`.
+  let aiHash: { value: string; line: number } | null = null;
+  // Har notatfila egne gjennomgangsspørsmål, brukes ikke KI-seksjonen, og innholdet i den valideres ikke.
+  const skipAi = reviewQuestions !== null;
 
   for (let i = end + 1; i < lines.length; i++) {
     const line = lines[i];
@@ -172,31 +193,38 @@ export function parseContentFile(
           errors.push(
             at(
               lineNo,
-              `«${h1 ? "#" : "##"} ${name}» er ikke en kjent seksjon. Bruk ${SECTION_NAMES} eller «## ${SECTION_MODEL_ANSWERS}».`,
+              `«${h1 ? "#" : "##"} ${name}» er ikke en kjent seksjon. Bruk ${SECTION_NAMES} eller ${LAST_SECTION_NAME}.`,
             ),
           );
         }
         continue;
       }
       if (h3) {
+        if (skipAi && section === SECTION_AI_REVIEW_QUESTIONS) {
+          current = null;
+          continue;
+        }
         // Teksten under en avvist overskrift samles her og kastes, så den ikke gir følgefeil.
         current = { section: "", number: "", line: lineNo, body: [] };
         const heading = h3[1].trim();
         if (section === null) {
           errors.push(
-            at(lineNo, `«### ${heading}» står utenfor ${SECTION_NAMES} og «## ${SECTION_MODEL_ANSWERS}».`),
+            at(lineNo, `«### ${heading}» står utenfor ${SECTION_NAMES} og ${LAST_SECTION_NAME}.`),
           );
           continue;
         }
-        const isAnswer = section === SECTION_MODEL_ANSWERS;
+        const isAi = section === SECTION_AI_REVIEW_QUESTIONS;
+        const isAnswer = section === SECTION_MODEL_ANSWERS || isAi;
         const match = (isAnswer ? QUESTION_NUMBER_HEADING : SUBCHAPTER_HEADING).exec(heading);
         if (!match) {
           errors.push(
             at(
               lineNo,
-              isAnswer
-                ? `«### ${heading}» er ikke et spørsmålsnummer. Skriv «### n», der n er nummeret i «## Gjennomgangsspørsmål».`
-                : `«### ${heading}» er ikke et delkapittel. Skriv «### n.m Tittel».`,
+              isAi
+                ? `«### ${heading}» er ikke et spørsmålsnummer. Skriv «### n», der n er fra 1 til 10.`
+                : isAnswer
+                  ? `«### ${heading}» er ikke et spørsmålsnummer. Skriv «### n», der n er nummeret i «## Gjennomgangsspørsmål».`
+                  : `«### ${heading}» er ikke et delkapittel. Skriv «### n.m Tittel».`,
             ),
           );
           continue;
@@ -205,7 +233,7 @@ export function parseContentFile(
         const key = `${section}:${number}`;
         const first = firstLine.get(key);
         if (first !== undefined) {
-          const what = isAnswer ? `spørsmål ${number}` : `delkapittel ${number}`;
+          const what = isAi ? `KI-spørsmål ${number}` : isAnswer ? `spørsmål ${number}` : `delkapittel ${number}`;
           errors.push(at(lineNo, `${what} står to ganger under «## ${section}» (første gang på linje ${first}).`));
           continue;
         }
@@ -216,19 +244,58 @@ export function parseContentFile(
       }
     }
 
+    if (skipAi && section === SECTION_AI_REVIEW_QUESTIONS) continue;
     if (current) current.body.push({ text: line, line: lineNo });
-    else if (section !== null && line.trim() !== "") {
+    else if (section === SECTION_AI_REVIEW_QUESTIONS && line.trim() !== "") {
+      const hash = HASH_COMMENT.exec(line.trim());
+      if (hash && aiHash === null) aiHash = { value: hash[1], line: lineNo };
+      else errors.push(at(lineNo, `tekst under «## ${section}» må stå under et spørsmål («### n»).`));
+    } else if (section !== null && line.trim() !== "") {
       errors.push(at(lineNo, `tekst under «## ${section}» må stå under et delkapittel («### n.m Tittel»).`));
     }
   }
 
   if (fence) errors.push(at(fence.line, "kodeblokken som starter her, slutter aldri."));
 
+  let aiReviewQuestions: ContentAiReviewQuestions | null = null;
+  const aiSectionLine = sectionLine.get(SECTION_AI_REVIEW_QUESTIONS);
+  if (aiSectionLine !== undefined && !skipAi) {
+    const questions: ContentAiReviewQuestion[] = [];
+    let valid = true;
+    if (aiHash === null) {
+      valid = false;
+      errors.push(
+        at(aiSectionLine, `«## ${SECTION_AI_REVIEW_QUESTIONS}» mangler «<!-- inputHash: … -->» rett under overskriften.`),
+      );
+    } else if (!/^[0-9a-f]{64}$/.test(aiHash.value)) {
+      valid = false;
+      errors.push(
+        at(aiHash.line, `inputHash for KI-spørsmålene må være 64 hex-tegn (0–9, a–f), men er «${aiHash.value}».`),
+      );
+    }
+    for (const entry of entries.filter((e) => e.section === SECTION_AI_REVIEW_QUESTIONS)) {
+      const parsed = parseAiReviewQuestionBody(Number(entry.number), entry.line, entry.body);
+      if (parsed.ok) questions.push(parsed.value);
+      else {
+        valid = false;
+        errors.push(...parsed.errors);
+      }
+    }
+    if (valid) {
+      const invalid = validateAiReviewQuestions(questions, aiSectionLine);
+      errors.push(...invalid);
+      if (invalid.length === 0 && aiHash) {
+        aiReviewQuestions = { inputHash: aiHash.value, questions: questions.sort((a, b) => a.number - b.number) };
+      }
+    }
+  }
+
   const notesByNumber = new Map(notes.subchapters.map((s) => [s.number, s]));
   const summaries: ContentSummary[] = [];
   const questionBanks: ContentQuestionBank[] = [];
   const modelAnswers: ContentModelAnswer[] = [];
   for (const entry of entries) {
+    if (entry.section === SECTION_AI_REVIEW_QUESTIONS) continue;
     if (entry.section === SECTION_MODEL_ANSWERS) {
       const number = Number(entry.number);
       if (reviewQuestions === null) {
@@ -301,5 +368,18 @@ export function parseContentFile(
   }
 
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { courseCode, chapterNumber, instruction, model, summaries, questionBanks, modelAnswers } };
+  return {
+    ok: true,
+    value: {
+      courseCode,
+      chapterNumber,
+      instruction,
+      model,
+      summaries,
+      questionBanks,
+      modelAnswers,
+      aiReviewQuestions,
+      hasAiReviewSection: aiSectionLine !== undefined,
+    },
+  };
 }

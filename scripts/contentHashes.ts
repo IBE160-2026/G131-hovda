@@ -1,6 +1,7 @@
 // `npm run innhold:hash -- <EMNE> <n>`: skriver `n.m <inputHash>` for hvert delkapittel med notater
 // i notatfilen, med instruksjonsversjonen importen kjenner, og så `spørsmål <nr> <inputHash>` for
-// modellsvaret til hvert gjennomgangsspørsmål. Hashene limes inn i innholdsfilen når
+// modellsvaret til hvert gjennomgangsspørsmål, og til slutt `ki-gjennomgang <inputHash>` for
+// `## Gjennomgangsspørsmål (laget med KI)`. Hashene limes inn i innholdsfilen når
 // innholdet lages i Claude Code. Leser ingen database og trenger ingen nøkler.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -32,6 +33,7 @@ async function main(): Promise<number> {
   }
   for (const { number, inputHash } of result.hashes) console.log(`${number} ${inputHash}`);
   for (const { number, inputHash } of result.modelAnswers) console.log(`spørsmål ${number} ${inputHash}`);
+  console.log(`ki-gjennomgang ${result.aiReview}`);
   return 0;
 }
 
