@@ -1,12 +1,13 @@
 // Brukstilfellet for import av ett kapittel fra en notatfil (FR-8), med sammendrag (FR-11) og
 // spørsmålsbanker (FR-13) fra innholdsfilen. Innholdet er laget på forhånd i Claude Code, og importen
 // kaller aldri en KI-leverandør (AD-7). Eneste sted som skriver kapitler, delkapitler,
-// sammendragsversjoner, spørsmålsbanker, gjennomgangsspørsmål (FR-27), også de laget med KI (4.5), og
-// modellsvar (FR-19).
+// sammendragsversjoner, spørsmålsbanker, gjennomgangsspørsmål (FR-27), også de laget med KI (4.5),
+// modellsvar (FR-19) og forklaringsspørsmål (5.1).
 import { AI_REVIEW_INSTRUCTION_VERSION, type ContentAiReviewQuestions } from "@/domain/aiReviewQuestions";
 import type { ChapterChange, ChapterInput, SubchapterChange } from "@/domain/chapter";
 import { CONTENT_INSTRUCTION_VERSION, parseContentFile, type ContentFile } from "@/domain/contentFile";
 import { normalizeCourseCode } from "@/domain/course";
+import { EXPLANATION_INSTRUCTION_VERSION, type ContentExplanationQuestions } from "@/domain/explanationQuestions";
 import { hasNotes } from "@/domain/hasNotes";
 import { MODEL_ANSWER_INSTRUCTION_VERSION, outcomeInCourse, type ModelAnswerParts } from "@/domain/modelAnswer";
 import { checkNotesFileTarget, parseNotesFile } from "@/domain/notesFile";
@@ -16,6 +17,7 @@ import { subchapterStatus } from "@/domain/summary";
 import type { Chapter, Course, DataSource, SaveChapterReport } from "./dataSource";
 import {
   aiReviewInputHash,
+  explanationInputHash,
   modelAnswerInputHash,
   questionBankContentHash,
   subchapterInputHash,
@@ -86,6 +88,31 @@ export type AiReviewQuestionOutcome =
   | { status: "failed"; reason: string }
   | { status: "synced"; active: number; added: number; retired: number };
 
+/**
+ * Hva som skjedde med forklaringsspørsmålene i ett delkapittel (story 5.1). Bare `created` skriver
+ * noe.
+ * - `created`: `added` nye aktive, og de `retired` som var aktive, er trukket tilbake.
+ * - `unchanged`: de lagrede har samme hash som fila.
+ * - `outdated`: hashen i fila stemmer ikke med notatene nå, eller de lagrede er laget fra eldre notater
+ *   og fila har ingen nyere.
+ * - `unknownOutcome`: ordlyd i `Læringsutbytte:` står ikke i emnets læringsutbytte.
+ */
+export type ExplanationQuestionOutcome =
+  | { number: string; status: "created"; added: number; retired: number }
+  | { number: string; status: "unchanged" | "outdated" }
+  | { number: string; status: "unknownOutcome"; questions: { number: number; outcomes: string[] }[] }
+  | { number: string; status: "failed"; reason: string };
+
+/** Forklaringsspørsmålene i kapittelet etter importen. */
+export type ExplanationQuestionsResult = {
+  /** Aktive forklaringsspørsmål i kapittelet etterpå. */
+  active: number;
+  /** Delkapitlene med aktive forklaringsspørsmål etterpå. */
+  subchapters: number;
+  /** Ett per delkapittel i `## Forklaringsspørsmål`, og ett per delkapittel med utdaterte lagrede spørsmål. */
+  outcomes: ExplanationQuestionOutcome[];
+};
+
 /** `file` sier om feilene er i notatfilen eller innholdsfilen. */
 export type InvalidImport = { status: "invalid"; file: "notes" | "content"; errors: string[] };
 
@@ -115,6 +142,8 @@ export type ImportChapterResult =
        * synkronisert. Ellers tom.
        */
       modelAnswers: ModelAnswerOutcome[];
+      /** `null` når innholdsfila ikke har `## Forklaringsspørsmål`, og da er de lagrede urørt. */
+      explanationQuestions: ExplanationQuestionsResult | null;
       /** Numrene i `## Spørsmålsbank` som er hoppet over («Må avklares før bruk»). */
       skippedQuestions: number[];
       /** Spørsmålene som er meldt som feil i kapittelet (1.9a), eller `null` når de ikke kunne leses. */
@@ -216,6 +245,29 @@ export const importMessages = {
   modelAnswerUnknownOutcome: (number: number, outcomes: string[]) =>
     `Modellsvaret til spørsmål ${number} er ikke lagret: ${outcomes.map((o) => `«${o}»`).join(", ")} står ikke i emnets læringsutbytte.`,
   modelAnswersFailed: "Ett eller flere modellsvar ble ikke lagret. Kjør importen på nytt for å prøve igjen.",
+  explanationQuestions: (result: ExplanationQuestionsResult) => {
+    const numbers = (status: ExplanationQuestionOutcome["status"]) =>
+      result.outcomes.filter((o) => o.status === status).map((o) => o.number);
+    const added = result.outcomes.reduce((sum, o) => sum + (o.status === "created" ? o.added : 0), 0);
+    const retired = result.outcomes.reduce((sum, o) => sum + (o.status === "created" ? o.retired : 0), 0);
+    const changes = [
+      added > 0 ? `${added} ${added === 1 ? "nytt" : "nye"}` : "",
+      retired > 0 ? `${retired} trukket tilbake` : "",
+      numbers("outdated").length > 0 ? `utdatert for ${listNumbers(numbers("outdated"))}` : "",
+      numbers("unknownOutcome").length > 0 ? `ukjent læringsutbytte for ${listNumbers(numbers("unknownOutcome"))}` : "",
+      numbers("failed").length > 0 ? `feilet for ${listNumbers(numbers("failed"))}` : "",
+    ].filter((part) => part);
+    const subs = `${result.subchapters} ${result.subchapters === 1 ? "delkapittel" : "delkapitler"}`;
+    return `Forklaringsspørsmål: ${result.active} i ${subs} (${changes.length > 0 ? changes.join(", ") : "uendret"})`;
+  },
+  explanationNotSaved: "Fikk ikke lagret forklaringsspørsmålene i databasen.",
+  explanationOutdated: (numbers: string[]) =>
+    `Forklaringsspørsmålene for ${listNumbers(numbers)} er utdatert, fordi notatene, læringsmålene, nøkkelbegrepene eller instruksjonen er endret. ` +
+    "Lag dem på nytt etter instruksjonen, hent ny hash med `npm run innhold:hash` og kjør importen igjen.",
+  explanationUnknownOutcome: (subchapter: string, question: number, outcomes: string[]) =>
+    `Forklaringsspørsmål ${question} for ${subchapter}: ${outcomes.map((o) => `«${o}»`).join(", ")} står ikke i emnets læringsutbytte. ` +
+    `Ingenting er lagt inn for ${subchapter}.`,
+  explanationFailed: "Forklaringsspørsmålene for ett eller flere delkapitler ble ikke lagret. Kjør importen på nytt for å prøve igjen.",
 } as const;
 
 /**
@@ -302,6 +354,11 @@ export async function importChapter(
     aiReviewQuestions = ai.outcome;
     modelAnswers = ai.modelAnswers;
   }
+  const explanationSection = prepared.content?.explanationQuestions ?? null;
+  const explanationQuestions =
+    explanationSection && prepared.content
+      ? await importExplanationQuestions(data, course, chapter, prepared.chapter, prepared.content.model, explanationSection)
+      : null;
   return {
     status: "ok",
     chapter: prepared.chapter,
@@ -311,6 +368,7 @@ export async function importChapter(
     reviewQuestions,
     aiReviewQuestions,
     modelAnswers,
+    explanationQuestions,
     skippedQuestions: prepared.ownQuestions.skipped,
     questionReports: chapter ? await listReportedQuestions(data, chapter) : null,
     summaryReports,
@@ -421,6 +479,101 @@ async function importAiReviewQuestions(
     { modelId, promptVersion: AI_REVIEW_INSTRUCTION_VERSION },
   );
   return { outcome: { status: "synced", ...synced.value }, modelAnswers };
+}
+
+/**
+ * Legger inn `## Forklaringsspørsmål` fra innholdsfila (story 5.1), delkapittel for delkapittel. For
+ * hvert delkapittel i seksjonen: hashen i fila må stemme med notatene nå («utdatert» ellers), lagrede
+ * aktive spørsmål med samme hash gir «uendret», og hvert læringsutbytte må stå ordrett i emnet. Ellers
+ * erstattes de aktive med de 3 nye i én transaksjon, og ingenting slettes. Et delkapittel som ikke står
+ * i seksjonen, men har lagrede aktive spørsmål med en annen hash enn notatene gir nå, er «utdatert».
+ */
+async function importExplanationQuestions(
+  data: DataSource,
+  course: Course,
+  chapter: Chapter | null,
+  input: ChapterInput,
+  modelId: string,
+  section: readonly ContentExplanationQuestions[],
+): Promise<ExplanationQuestionsResult> {
+  if (!chapter) {
+    return {
+      active: 0,
+      subchapters: 0,
+      outcomes: section.map(({ number }) => ({ number, status: "failed", reason: importMessages.unavailable })),
+    };
+  }
+  const fromFile = new Map(section.map((s) => [s.number, s]));
+  const notesByNumber = new Map(input.subchapters.map((s) => [s.number, s.noteText]));
+  const outcomes: ExplanationQuestionOutcome[] = [];
+  let active = 0;
+  let subchapters = 0;
+  const count = (n: number) => {
+    active += n;
+    if (n > 0) subchapters++;
+  };
+
+  for (const sub of chapter.subchapters) {
+    const entry = fromFile.get(sub.number);
+    const listed = await data.listExplanationQuestions(sub.id);
+    if (listed.status !== "ok") {
+      outcomes.push({ number: sub.number, status: "failed", reason: importMessages.unavailable });
+      continue;
+    }
+    const stored = listed.value.filter((q) => q.status === "aktiv");
+    const noteText = notesByNumber.get(sub.number) ?? sub.noteText;
+    if (!entry) {
+      // De lagrede er urørt, men sier fra når notatene er endret eller tømt siden de ble laget.
+      count(stored.length);
+      if (stored.length > 0) {
+        const inputHash = await explanationInputHash(input, noteText);
+        if (!hasNotes(noteText) || stored.some((q) => q.inputHash !== inputHash)) {
+          outcomes.push({ number: sub.number, status: "outdated" });
+        }
+      }
+      continue;
+    }
+    // Hashen regnes fra filen, som i `npm run innhold:hash`.
+    const inputHash = await explanationInputHash(input, noteText);
+    if (entry.inputHash !== inputHash) {
+      count(stored.length);
+      outcomes.push({ number: sub.number, status: "outdated" });
+      continue;
+    }
+    if (stored.length > 0 && stored.every((q) => q.inputHash === entry.inputHash)) {
+      count(stored.length);
+      outcomes.push({ number: sub.number, status: "unchanged" });
+      continue;
+    }
+    const unknown = entry.questions.flatMap((q) => {
+      const missing = q.learningOutcomes.filter((o) => !outcomeInCourse(o, course.learningOutcomes));
+      return missing.length > 0 ? [{ number: q.number, outcomes: missing }] : [];
+    });
+    if (unknown.length > 0) {
+      count(stored.length);
+      outcomes.push({ number: sub.number, status: "unknownOutcome", questions: unknown });
+      continue;
+    }
+    const replaced = await data.replaceExplanationQuestions(
+      sub.id,
+      entry.questions.map((q) => ({
+        text: q.text,
+        learningOutcomes: q.learningOutcomes,
+        points: q.points,
+        inputHash,
+        modelId,
+        promptVersion: EXPLANATION_INSTRUCTION_VERSION,
+      })),
+    );
+    if (replaced.status !== "ok") {
+      count(stored.length);
+      outcomes.push({ number: sub.number, status: "failed", reason: importMessages.explanationNotSaved });
+      continue;
+    }
+    count(entry.questions.length);
+    outcomes.push({ number: sub.number, status: "created", ...replaced.value });
+  }
+  return { active, subchapters, outcomes };
 }
 
 /**
@@ -694,13 +847,15 @@ async function saveModelAnswers(
 /**
  * Kode 1 når et sammendrag, en spørsmålsbank eller et modellsvar er utdatert, endret, har ukjent
  * læringsutbytte eller ikke ble lagret, ellers 0. «Mangler innhold» gir 0. Det samme gjelder
- * gjennomgangsspørsmålene laget med KI, mens «ikke klare» og «hoppet over» gir 0.
+ * gjennomgangsspørsmålene laget med KI, mens «ikke klare» og «hoppet over» gir 0. Forklaringsspørsmål
+ * som er utdatert, har ukjent læringsutbytte eller ikke ble lagret, gir også 1.
  */
 export function importExitCode(
   summaries: SummaryOutcome[],
   questionBanks: QuestionBankOutcome[] = [],
   modelAnswers: ModelAnswerOutcome[] = [],
   aiReviewQuestions: AiReviewQuestionOutcome | null = null,
+  explanationQuestions: ExplanationQuestionOutcome[] = [],
 ): 0 | 1 {
   const bad = (s: QuestionBankOutcome) => s.status === "failed" || s.status === "outdated" || s.status === "changed";
   const badAnswer = (a: { status: string }) =>
@@ -708,7 +863,8 @@ export function importExitCode(
   return summaries.some(bad) ||
     questionBanks.some(bad) ||
     modelAnswers.some(badAnswer) ||
-    (aiReviewQuestions !== null && badAnswer(aiReviewQuestions))
+    (aiReviewQuestions !== null && badAnswer(aiReviewQuestions)) ||
+    explanationQuestions.some(badAnswer)
     ? 1
     : 0;
 }
@@ -795,7 +951,8 @@ function contentLabel(summary?: SummaryOutcome, bank?: QuestionBankOutcome): str
  * sammendragene som er meldt som feil, med delkapittel, tittel og kommentar, og så spørsmålene som er
  * meldt som feil, med delkapittel, tekst, tema og kommentar. Med `modelAnswers` kommer en linje for
  * modellsvarene etter gjennomgangsspørsmålene. Med `aiReviewQuestions` kommer en linje for
- * gjennomgangsspørsmålene laget med KI før modellsvarene.
+ * gjennomgangsspørsmålene laget med KI før modellsvarene. Med `explanationQuestions` kommer en linje
+ * for forklaringsspørsmålene etter modellsvarene.
  */
 export function describeImport(
   chapter: ChapterInput,
@@ -807,6 +964,7 @@ export function describeImport(
   reviewQuestions?: ReviewQuestionOutcome,
   modelAnswers: ModelAnswerOutcome[] = [],
   aiReviewQuestions: AiReviewQuestionOutcome | null = null,
+  explanationQuestions: ExplanationQuestionsResult | null = null,
 ): string[] {
   const titles = new Map(chapter.subchapters.map((s) => [s.number, s.title]));
   const summaryByNumber = new Map(summaries.map((s) => [s.number, s]));
@@ -826,6 +984,7 @@ export function describeImport(
   }
   if (aiReviewQuestions) lines.push(aiReviewLine(aiReviewQuestions));
   if (modelAnswers.length > 0) lines.push(importMessages.modelAnswers(modelAnswers));
+  if (explanationQuestions) lines.push(importMessages.explanationQuestions(explanationQuestions));
   const quiet = (s: QuestionBankOutcome) => s.status === "unchanged" || s.status === "missing" || s.status === "noNotes";
   const allUnchanged =
     report.chapter === "unchanged" &&
@@ -836,7 +995,8 @@ export function describeImport(
     (aiReviewQuestions === null ||
       ["ownSection", "ownQuestions", "notReady"].includes(aiReviewQuestions.status) ||
       (aiReviewQuestions.status === "synced" && aiReviewQuestions.added === 0 && aiReviewQuestions.retired === 0)) &&
-    modelAnswers.every((a) => a.status === "unchanged" || a.status === "missing");
+    modelAnswers.every((a) => a.status === "unchanged" || a.status === "missing") &&
+    (explanationQuestions?.outcomes ?? []).every((o) => o.status === "unchanged");
   if (allUnchanged) lines.push(importMessages.allUnchanged);
   if (reportedSummaries.length > 0) {
     lines.push(importMessages.summaryReportedHeading);
@@ -871,6 +1031,7 @@ export function reportImport(result: Extract<ImportChapterResult, { status: "ok"
     result.reviewQuestions,
     result.modelAnswers,
     result.aiReviewQuestions,
+    result.explanationQuestions,
   );
   if (result.skippedQuestions.length > 0) stdout.push(importMessages.skippedQuestions(result.skippedQuestions));
   const stderr: string[] = [];
@@ -894,5 +1055,13 @@ export function reportImport(result: Extract<ImportChapterResult, { status: "ok"
     for (const q of ai.questions) stderr.push(importMessages.aiReviewUnknownOutcome(q.number, q.outcomes));
   }
   if (ai?.status === "failed") stderr.push(importMessages.aiReviewFailed);
-  return { stdout, stderr, code: importExitCode(summaries, questionBanks, modelAnswers, ai) };
+  const explanations = result.explanationQuestions?.outcomes ?? [];
+  const outdatedExplanations = explanations.filter((o) => o.status === "outdated").map((o) => o.number);
+  if (outdatedExplanations.length > 0) stderr.push(importMessages.explanationOutdated(outdatedExplanations));
+  for (const o of explanations) {
+    if (o.status !== "unknownOutcome") continue;
+    for (const q of o.questions) stderr.push(importMessages.explanationUnknownOutcome(o.number, q.number, q.outcomes));
+  }
+  if (explanations.some((o) => o.status === "failed")) stderr.push(importMessages.explanationFailed);
+  return { stdout, stderr, code: importExitCode(summaries, questionBanks, modelAnswers, ai, explanations) };
 }

@@ -1,7 +1,8 @@
 // Sjekker RLS og GRANT for courses, user_settings, chapters, subchapters, summary_versions,
 // question_bank_versions, themes, quiz_questions, sessions, quizzes, quiz_items, subchapter_completions,
 // question_reports, summary_reports, study_plans, review_questions, chapter_reviews,
-// chapter_review_skips, written_answers og review_model_answers mot Supabase-prosjektet dev (AD-10),
+// chapter_review_skips, written_answers, review_model_answers og explanation_questions mot
+// Supabase-prosjektet dev (AD-10),
 // og quizmetodene, gjennomgangsmetodene og selvvurderingen i adapteren med testkontoens egne data.
 // Kjøres bare med `npm run test:dev`. Krever en testkonto i dev som ikke er eieren:
 // RLS_TEST_EMAIL og RLS_TEST_PASSWORD i .env.local, i tillegg til Supabase-nøklene. Gjennomgangen
@@ -733,6 +734,70 @@ describe("RLS i dev", () => {
     expect(await data.listReviewQuestions(chapterId)).toEqual({ status: "ok", value: [] });
   });
 
+  it("gir testkontoen ingen av eierens forklaringsspørsmål", async () => {
+    const { data, error } = await testUser.from("explanation_questions").select("id, owner_id");
+    expect(error).toBeNull();
+    expect(data?.filter((row) => row.owner_id !== testUserId)).toEqual([]);
+  });
+
+  it("lar ikke den innloggede skrive forklaringsspørsmål, heller ikke egne eller med replace_explanation_questions", async () => {
+    const code = `FQ${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+    const course = await testUser.from("courses").insert({ code, name: "Forklaring" }).select("id").single();
+    expect(course.error).toBeNull();
+    createdIds.push(course.data!.id);
+    const chapter = await testUser
+      .from("chapters")
+      .insert({ course_id: course.data!.id, number: 1, title: "Kapittel" })
+      .select("id")
+      .single();
+    expect(chapter.error).toBeNull();
+    const sub = await testUser
+      .from("subchapters")
+      .insert({ chapter_id: chapter.data!.id, number: "1.1", position: 1, title: "Del", note_text: "Notat" })
+      .select("id")
+      .single();
+    expect(sub.error).toBeNull();
+    const subchapterId = sub.data!.id;
+
+    const hash = "a".repeat(64);
+    const row = {
+      owner_id: testUserId,
+      subchapter_id: subchapterId,
+      position: 1,
+      text: "Forklar?",
+      normalized_text: "forklar?",
+      learning_outcomes: ["x"],
+      points: ["p"],
+      input_hash: hash,
+      model_id: "m",
+      prompt_version: "forklaring.v1",
+    };
+    const inserted = await testUser.from("explanation_questions").insert(row);
+    expect(inserted.error?.code).toBe("42501");
+    const other = await testUser
+      .from("explanation_questions")
+      .insert({ ...row, owner_id: "00000000-0000-0000-0000-000000000000" });
+    expect(other.error?.code).toBe("42501");
+    const updated = await testUser
+      .from("explanation_questions")
+      .update({ text: "x" })
+      .eq("subchapter_id", subchapterId)
+      .select("id");
+    expect(updated.error?.code).toBe("42501");
+    const deleted = await testUser.from("explanation_questions").delete().eq("subchapter_id", subchapterId).select("id");
+    expect(deleted.error?.code).toBe("42501");
+    const replaced = await testUser.rpc("replace_explanation_questions", {
+      p_owner_id: testUserId,
+      p_subchapter_id: subchapterId,
+      p_questions: [{ text: "Forklar?", normalized_text: "forklar?", learning_outcomes: ["x"], points: ["p"], input_hash: hash, model_id: "m", prompt_version: "v" }],
+    });
+    expect(replaced.error?.code).toBe("42501");
+    const data = new SupabaseDataSource(testUser, testUserId);
+    const question = { text: "Forklar?", learningOutcomes: ["x"], points: ["p"], inputHash: hash, modelId: "m", promptVersion: "v" };
+    expect(await data.replaceExplanationQuestions(subchapterId, [question])).toEqual({ status: "unavailable" });
+    expect(await data.listExplanationQuestions(subchapterId)).toEqual({ status: "ok", value: [] });
+  });
+
   it("gir uinnloggede ingen tilgang til tabellene", async () => {
     const anon = newClient();
     const courses = await anon.from("courses").select("id");
@@ -757,6 +822,7 @@ describe("RLS i dev", () => {
       "chapter_reviews",
       "written_answers",
       "review_model_answers",
+      "explanation_questions",
     ]) {
       const { error } = await anon.from(table).select("id");
       expect(error?.code).toBe("42501");

@@ -77,3 +77,6 @@
 - source_spec: `G131-hovda/implementation-artifacts/spec-retro-4-a1-gjennomgangen-apnes.md`
   summary: Planen teller 2.2 og 2.4 (notater, men ingen spørsmålsbank) som delkapitler som kan nås, så de gir etterslep som ikke kan tas igjen, mens kapittelgjennomgangen nå ser bort fra dem.
   evidence: `reachable` i `src/domain/studyPlan.ts` bruker `hasNotes`, porten bruker `quizReady`. Dette er S2 fra retroen for Epic 3 (A3), som ikke er avgjort.
+- source_spec: `G131-hovda/implementation-artifacts/spec-5-1-importen-legger-inn-forklaringssporsmal.md`
+  summary: Lage `## Forklaringsspørsmål` for IBE430 kapittel 1–3 i Claude Code etter `forklaring.v1` og importere dem til `dev`, før 5.2.
+  evidence: Martes valg 05.12.2026 — 5.1 bygger bare format, import og instruksjon; innholdet lages i en egen økt.

@@ -62,6 +62,7 @@ describe("parseContentFile", () => {
         modelAnswers: [],
         aiReviewQuestions: null,
         hasAiReviewSection: false,
+        explanationQuestions: null,
       },
     });
   });
@@ -127,11 +128,11 @@ describe("parseContentFile", () => {
   it("avviser ukjente seksjoner, tekst utenfor delkapitler og overskrifter som ikke er delkapitler", () => {
     const text = `${front}\n# Tittel\n\n## Sammendrag\n\nInnledning.\n\n### Ikke et nummer\n\n## Annet\n\n### 1.1 En\n`;
     expect(errorsOf(text)).toEqual([
-      "Linje 8: «# Tittel» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».",
+      "Linje 8: «# Tittel» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar», «## Gjennomgangsspørsmål (laget med KI)» eller «## Forklaringsspørsmål».",
       "Linje 12: tekst under «## Sammendrag» må stå under et delkapittel («### n.m Tittel»).",
       "Linje 14: «### Ikke et nummer» er ikke et delkapittel. Skriv «### n.m Tittel».",
-      "Linje 16: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».",
-      "Linje 18: «### 1.1 En» står utenfor «## Sammendrag», «## Quizspørsmål», «## Modellsvar» og «## Gjennomgangsspørsmål (laget med KI)».",
+      "Linje 16: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar», «## Gjennomgangsspørsmål (laget med KI)» eller «## Forklaringsspørsmål».",
+      "Linje 18: «### 1.1 En» står utenfor «## Sammendrag», «## Quizspørsmål», «## Modellsvar», «## Gjennomgangsspørsmål (laget med KI)» og «## Forklaringsspørsmål».",
     ]);
   });
 
@@ -226,7 +227,7 @@ describe("parseContentFile med gjennomgangsspørsmål laget med KI", () => {
     // Seksjonene etter den valideres som før.
     const after = parseContentFile(`${broken}\n## Annet\n`, notes, target, undefined, own);
     expect(after.ok ? [] : after.errors).toEqual([
-      `Linje ${broken.split("\n").length + 1}: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».`,
+      `Linje ${broken.split("\n").length + 1}: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar», «## Gjennomgangsspørsmål (laget med KI)» eller «## Forklaringsspørsmål».`,
     ]);
   });
 
@@ -258,6 +259,100 @@ describe("parseContentFile med gjennomgangsspørsmål laget med KI", () => {
     expect(errorsOf(section(`${ten()}${aiQuestion(3)}`))).toEqual([
       `Linje ${headingLine(11)}: KI-spørsmål 3 står to ganger under «## Gjennomgangsspørsmål (laget med KI)» (første gang på linje ${headingLine(3)}).`,
     ]);
+  });
+});
+
+describe("parseContentFile med forklaringsspørsmål", () => {
+  const question = (n: number | string, text = `Forklar del ${n}.`) =>
+    `\n#### ${n}\nSpørsmål: ${text}\nLæringsutbytte:\n- «kunne beskrive dataflyt»\nHovedpunkter:\n- Et punkt.\n`;
+  const three = (from = 1, to = 3) =>
+    Array.from({ length: to - from + 1 }, (_, i) => question(from + i)).join("");
+  const sub = (heading: string, body: string, hash = `<!-- inputHash: ${hashA} -->`) => `\n### ${heading}\n${hash}\n${body}`;
+  const section = (body: string) => `${golden}\n## Forklaringsspørsmål\n${body}`;
+  const sectionLine = golden.split("\n").length + 1;
+  // Første `###` står rett under `##`-overskriften, og hvert spørsmål tar 7 linjer.
+  const subLine = sectionLine + 2;
+  const questionLine = (n: number) => subLine + 3 + (n - 1) * 7;
+
+  it("tolker hashen og 3 spørsmål med modellsvar per delkapittel, sortert på nummeret", () => {
+    const text = section(sub("1.1 En", `${question(2)}${question(1)}${question(3)}`) + sub("1.2 To", three(), `<!-- inputHash: ${hashB} -->`));
+    const result = parseContentFile(text, notes, target);
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    const explanation = result.value.explanationQuestions;
+    expect(explanation?.map((e) => [e.number, e.inputHash, e.line])).toEqual([
+      ["1.1", hashA, subLine],
+      ["1.2", hashB, subLine + 3 + 3 * 7],
+    ]);
+    expect(explanation?.[0].questions.map((q) => q.number)).toEqual([1, 2, 3]);
+    expect(explanation?.[0].questions[0]).toEqual({
+      number: 1,
+      text: "Forklar del 1.",
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points: ["Et punkt."],
+      line: questionLine(2),
+    });
+  });
+
+  it("er `null` uten seksjonen, og en tom liste med seksjonen uten delkapitler", () => {
+    const without = parseContentFile(golden, notes, target);
+    expect(without.ok && without.value.explanationQuestions).toBeNull();
+    const empty = parseContentFile(section(""), notes, target);
+    expect(empty.ok && empty.value.explanationQuestions).toEqual([]);
+  });
+
+  it("avviser 2 eller 4 spørsmål med linjenummer", () => {
+    expect(errorsOf(section(sub("1.1 En", three(1, 2))))).toEqual([
+      `Linje ${subLine}: delkapittel 1.1 må ha nøyaktig 3 forklaringsspørsmål, men har 2.`,
+    ]);
+    expect(errorsOf(section(sub("1.1 En", three(1, 4))))).toEqual([
+      `Linje ${questionLine(4)}: forklaringsspørsmål 4 for 1.1 finnes ikke. Bruk «#### 1» til «#### 3».`,
+      `Linje ${subLine}: delkapittel 1.1 må ha nøyaktig 3 forklaringsspørsmål, men har 4.`,
+    ]);
+  });
+
+  it("avviser et delkapittel uten notater og et som ikke finnes", () => {
+    expect(errorsOf(section(sub("1.3 Tre", three()) + sub("1.9 Ni", three())))).toEqual([
+      `Linje ${subLine}: delkapittel 1.3 har ingen notater, så det kan ikke ha forklaringsspørsmål.`,
+      `Linje ${subLine + 3 + 3 * 7}: delkapittel 1.9 finnes ikke i notatfilen for kapittel 1.`,
+    ]);
+  });
+
+  it("avviser doble spørsmål, dobbelt nummer, et nummer som ikke er et tall og tekst før første spørsmål", () => {
+    const doubled = `${question(1)}${question(2)}${question(3, "forklar  DEL 1.")}`;
+    expect(errorsOf(section(sub("1.1 En", doubled)))).toEqual([
+      `Linje ${questionLine(3)}: forklaringsspørsmål 3 for 1.1 er det samme som spørsmål 1 (linje ${questionLine(1)}).`,
+    ]);
+    expect(errorsOf(section(sub("1.1 En", `${three()}${question(2)}`)))).toEqual([
+      `Linje ${questionLine(4)}: forklaringsspørsmål 2 for 1.1 står to ganger (første gang på linje ${questionLine(2)}).`,
+    ]);
+    expect(errorsOf(section(sub("1.1 En", `${three()}${question("Hva?")}`)))).toEqual([
+      `Linje ${questionLine(4)}: «#### Hva?» er ikke et spørsmålsnummer. Skriv «#### n», der n er fra 1 til 3.`,
+    ]);
+    expect(errorsOf(section(sub("1.1 En", `Innledning.\n${three()}`)))).toEqual([
+      `Linje ${subLine + 2}: tekst under «### 1.1» må stå under et spørsmål («#### n»).`,
+    ]);
+  });
+
+  it("avviser manglende eller ugyldig hash og et spørsmål uten «Spørsmål:» eller modellsvar", () => {
+    expect(errorsOf(section(sub("1.1 En", three(), "")))).toEqual([
+      `Linje ${subLine + 3}: forklaringsspørsmålene for 1.1 mangler «<!-- inputHash: … -->» rett under overskriften.`,
+    ]);
+    expect(errorsOf(section(sub("1.1 En", three(), "<!-- inputHash: ABC -->")))).toEqual([
+      `Linje ${subLine + 1}: inputHash for forklaringsspørsmålene for 1.1 må være 64 hex-tegn (0–9, a–f), men er «ABC».`,
+    ]);
+    const noQuestion = `${three(1, 2)}\n#### 3\nForklar noe.\nHovedpunkter:\n- p\n`;
+    expect(errorsOf(section(sub("1.1 En", noQuestion)))).toEqual([
+      `Linje ${questionLine(3) + 1}: forklaringsspørsmål 3 for 1.1 mangler «Spørsmål:» rett under overskriften.`,
+    ]);
+    const noOutcome = `${three(1, 2)}\n#### 3\nSpørsmål: Forklar noe.\nHovedpunkter:\n- p\n`;
+    expect(errorsOf(section(sub("1.1 En", noOutcome)))).toEqual([
+      `Linje ${questionLine(3)}: forklaringsspørsmål 3 for 1.1 mangler «Læringsutbytte:».`,
+    ]);
+  });
+
+  it("gir alle feilene i fila, også i andre seksjoner, så ingenting skrives", () => {
+    const text = `${section(sub("1.1 En", three(1, 2)))}\n## Annet\n`;
+    expect(errorsOf(text)).toHaveLength(2);
   });
 });
 

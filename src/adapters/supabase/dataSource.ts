@@ -15,7 +15,10 @@ import type {
   ChapterReviewStatus,
   Course,
   DataSource,
+  ExplanationQuestion,
+  ExplanationQuestionReplace,
   ModelAnswer,
+  NewExplanationQuestion,
   NewModelAnswer,
   NewQuestionBank,
   NewQuiz,
@@ -46,6 +49,7 @@ import type { SelfAssessment } from "@/domain/modelAnswer";
 import type { QuestionBankStatus } from "@/domain/questionBank";
 import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type { SummaryStatus } from "@/domain/summary";
+import { listExplanationQuestions, replaceExplanationQuestions } from "./explanationQuestions";
 
 // Bare den delen av Supabase-klienten som adapteren bruker, så testene kan bruke en falsk klient.
 export type SupabaseDataClient = Pick<SupabaseClient, "from" | "rpc">;
@@ -1267,5 +1271,16 @@ export class SupabaseDataSource implements DataSource {
       if (error || !data) return unavailable;
       return { status: "ok", value: (data as unknown[]).length > 0 };
     });
+  }
+
+  listExplanationQuestions(subchapterId: string): Promise<ReadResult<ExplanationQuestion[]>> {
+    return listExplanationQuestions(this.client, this.ownerId, subchapterId);
+  }
+
+  replaceExplanationQuestions(
+    subchapterId: string,
+    questions: NewExplanationQuestion[],
+  ): Promise<WriteResult<ExplanationQuestionReplace>> {
+    return replaceExplanationQuestions(this.client, this.ownerId, subchapterId, questions);
   }
 }

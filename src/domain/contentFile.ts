@@ -12,6 +12,8 @@
  * Seksjonen `## Modellsvar` har ett `### n` per gjennomgangsspørsmål i notatfilen (se
  * `modelAnswer.ts`). Seksjonen `## Gjennomgangsspørsmål (laget med KI)` har én
  * `<!-- inputHash: … -->` rett under overskriften og så `### 1`–`### 10` (se `aiReviewQuestions.ts`).
+ * Seksjonen `## Forklaringsspørsmål` har ett `### n.m Tittel` per delkapittel med notater, med
+ * `<!-- inputHash: … -->` og så `#### 1`–`#### 3` (se `explanationQuestions.ts`).
  * Overskrifter inne i kodeblokker teller ikke.
  */
 import {
@@ -22,6 +24,7 @@ import {
 } from "./aiReviewQuestions";
 import type { ChapterInput } from "./chapter";
 import { normalizeCourseCode } from "./course";
+import { parseExplanationSubchapter, type ContentExplanationQuestions } from "./explanationQuestions";
 import { hasNotes } from "./hasNotes";
 import { parseModelAnswerBody, type ContentModelAnswer } from "./modelAnswer";
 import {
@@ -45,9 +48,17 @@ export const SECTION_QUIZ_QUESTIONS = "Quizspørsmål";
 export const SECTION_MODEL_ANSWERS = "Modellsvar";
 export const SECTION_AI_REVIEW_QUESTIONS = "Gjennomgangsspørsmål (laget med KI)";
 
-const SECTIONS = [SECTION_SUMMARIES, SECTION_QUIZ_QUESTIONS, SECTION_MODEL_ANSWERS, SECTION_AI_REVIEW_QUESTIONS];
-const SECTION_NAMES = `«## ${SECTION_SUMMARIES}», «## ${SECTION_QUIZ_QUESTIONS}», «## ${SECTION_MODEL_ANSWERS}»`;
-const LAST_SECTION_NAME = `«## ${SECTION_AI_REVIEW_QUESTIONS}»`;
+export const SECTION_EXPLANATION_QUESTIONS = "Forklaringsspørsmål";
+
+const SECTIONS = [
+  SECTION_SUMMARIES,
+  SECTION_QUIZ_QUESTIONS,
+  SECTION_MODEL_ANSWERS,
+  SECTION_AI_REVIEW_QUESTIONS,
+  SECTION_EXPLANATION_QUESTIONS,
+];
+const SECTION_NAMES = `«## ${SECTION_SUMMARIES}», «## ${SECTION_QUIZ_QUESTIONS}», «## ${SECTION_MODEL_ANSWERS}», «## ${SECTION_AI_REVIEW_QUESTIONS}»`;
+const LAST_SECTION_NAME = `«## ${SECTION_EXPLANATION_QUESTIONS}»`;
 
 export type ContentSummary = {
   number: string;
@@ -75,6 +86,11 @@ export type ContentFile = {
    * `aiReviewQuestions` alltid `null`, og innholdet i seksjonen er ikke validert.
    */
   hasAiReviewSection: boolean;
+  /**
+   * `## Forklaringsspørsmål`, ett per delkapittel i filens rekkefølge, eller `null` når filen ikke har
+   * seksjonen.
+   */
+  explanationQuestions: ContentExplanationQuestions[] | null;
 };
 
 export type ContentFileResult = { ok: true; value: ContentFile } | { ok: false; errors: string[] };
@@ -294,6 +310,7 @@ export function parseContentFile(
   const summaries: ContentSummary[] = [];
   const questionBanks: ContentQuestionBank[] = [];
   const modelAnswers: ContentModelAnswer[] = [];
+  const explanationQuestions: ContentExplanationQuestions[] = [];
   for (const entry of entries) {
     if (entry.section === SECTION_AI_REVIEW_QUESTIONS) continue;
     if (entry.section === SECTION_MODEL_ANSWERS) {
@@ -321,9 +338,16 @@ export function parseContentFile(
       continue;
     }
     const isQuiz = entry.section === SECTION_QUIZ_QUESTIONS;
+    const isExplanation = entry.section === SECTION_EXPLANATION_QUESTIONS;
     if (!hasNotes(sub.noteText)) {
-      const what = isQuiz ? "spørsmålsbank" : "sammendrag";
+      const what = isQuiz ? "spørsmålsbank" : isExplanation ? "forklaringsspørsmål" : "sammendrag";
       errors.push(at(entry.line, `delkapittel ${entry.number} har ingen notater, så det kan ikke ha ${what}.`));
+      continue;
+    }
+    if (isExplanation) {
+      const parsed = parseExplanationSubchapter(entry.number, entry.line, entry.body);
+      if (parsed.ok) explanationQuestions.push(parsed.value);
+      else errors.push(...parsed.errors);
       continue;
     }
     if (isQuiz) {
@@ -380,6 +404,7 @@ export function parseContentFile(
       modelAnswers,
       aiReviewQuestions,
       hasAiReviewSection: aiSectionLine !== undefined,
+      explanationQuestions: sectionLine.has(SECTION_EXPLANATION_QUESTIONS) ? explanationQuestions : null,
     },
   };
 }
