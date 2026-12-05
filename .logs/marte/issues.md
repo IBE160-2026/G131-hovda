@@ -6,7 +6,7 @@
 - [x] 2026-11-09 [ibe430-kapittel-3-sammendrag](998-2026-11-09-21-34-07-ibe430-kapittel-3-sammendrag.md) — kapittel 3: gjennomgangsspørsmål 4 og 5b–5d mangler kildestoff (løst 2026-11-09: KI svarer ut fra allmennkunnskap)
 - [x] 2026-11-09 [ibe430-kapittel-3-sammendrag](998-2026-11-09-21-34-07-ibe430-kapittel-3-sammendrag.md) — kapittel 3: sjekk gjennomgangsspørsmål 5a «Gratis på bordet» (FOB) mot læreboka (løst 2026-11-09: FOB)
 - [x] 2026-11-09 [ibe430-kapittel-3-sammendrag](998-2026-11-09-21-34-07-ibe430-kapittel-3-sammendrag.md) — kapittel 3: notatene mangler stoff om den økonomiske effekten av trinnene (læringsmål 4) (løst 2026-11-09: KI svarer ut fra allmennkunnskap)
-- [ ] 2026-11-09 [sprintplan-og-ett-vindu](997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md) — Epic 6 mangler stories, og `epics.md` er ikke ferdig kontrollert; fullfør før Epic 6 og kjør sprintplanleggingen på nytt
+- [x] 2026-11-09 [sprintplan-og-ett-vindu](997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md) — Epic 6 mangler stories, og `epics.md` er ikke ferdig kontrollert; fullfør før Epic 6 og kjør sprintplanleggingen på nytt (løst 2026-12-05: Epic 6 er utsatt, se `sprint-change-proposal-2026-12-05.md`)
 - [x] 2026-11-09 [sprintplan-og-ett-vindu](997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md) — avklar Bedrock (pris, vilkår om trening, modelltilgang i eu-central-1, AWS-konto og IAM-nøkler) før story 1.5 (løst 2026-11-18: klient og region er bestemt i spec-1-5; selve AWS-oppsettet står i eget punkt)
 - [ ] 2026-11-09 [sprintplan-og-ett-vindu](997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md) — PRD-en mangler datobeslutningene fra 09.11.2026 (måldato 10.12, ny regel for planstart)
 - [x] 2026-11-10 [sprintplan-og-ett-vindu](997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md) — bygg story 1.1 i en ny `bmad-build`-økt (spesifikasjonen er godkjent) (løst 2026-11-10: `fc2edcb`)
@@ -159,3 +159,4 @@
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A4: `*.dev.test.ts` for hele kapittelgjennomgangen med `SupabaseDataSource` (flyten hos eieren er aldri kjørt med den ekte adapteren)
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A5: avgjør hva planen gjør med delkapitler som kom etter planstart (kapittel 3 kom til `prod` 05.12, R₀ er låst)
 - [x] 2026-12-05 [retro-4-a1-bygg](953-2026-12-05-21-56-59-retro-4-a1-bygg.md) — etter deploy av A1: sjekk at kapittellisten i `prod` viser «Kapittelgjennomgang klar» for kapittel 2 når 2.1 er krysset av (løst 2026-12-05: Marte har sjekket i `prod`, alt ok)
+- [ ] 2026-12-05 [omfang-for-10-12](952-2026-12-05-22-18-16-omfang-for-10-12.md) — bygg 5.1, 5.2 og 5.6 med `bmad-build` før 10.12 (5.3–5.5 og Epic 6 er utsatt)
