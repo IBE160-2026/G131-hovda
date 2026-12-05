@@ -1,5 +1,6 @@
 // `inputHash` for sammendrag (AD-4). Bruker den globale `crypto.subtle`, som finnes både i Node og
 // i nettleseren, så applikasjonslaget trenger ingen serverkode (AD-1).
+import { AI_REVIEW_INSTRUCTION_VERSION, aiReviewHashSource } from "@/domain/aiReviewQuestions";
 import type { ChapterInput } from "@/domain/chapter";
 import { CONTENT_INSTRUCTION_VERSION } from "@/domain/contentFile";
 import { hasNotes } from "@/domain/hasNotes";
@@ -50,17 +51,30 @@ export function modelAnswerInputHash(
   );
 }
 
+/**
+ * Hashen for `## Gjennomgangsspørsmål (laget med KI)` slik den er nå: notatene i hele kapittelet og
+ * instruksjonsversjonen for KI-spørsmål.
+ */
+export function aiReviewInputHash(
+  chapter: Pick<ChapterInput, "learningGoals" | "keyConcepts" | "subchapters">,
+): Promise<string> {
+  return sha256Hex(aiReviewHashSource({ chapter, instructionVersion: AI_REVIEW_INSTRUCTION_VERSION }));
+}
+
 export type ContentHashesResult =
   | {
       ok: true;
       hashes: { number: string; inputHash: string }[];
       /** Én per gjennomgangsspørsmål i notatfilen, med nummeret fra 1. Tom uten seksjonen. */
       modelAnswers: { number: number; inputHash: string }[];
+      /** Hashen for `## Gjennomgangsspørsmål (laget med KI)`. */
+      aiReview: string;
     }
   | { ok: false; errors: string[] };
 
 /**
- * Hashene innholdsfilen skal ha, for delkapitlene med notater og gjennomgangsspørsmålene i notatfilen.
+ * Hashene innholdsfilen skal ha, for delkapitlene med notater, gjennomgangsspørsmålene i notatfilen
+ * og seksjonen med KI-spørsmål.
  * Leser ingen database.
  * Brukes av `npm run innhold:hash` når innholdet lages i Claude Code.
  */
@@ -83,5 +97,5 @@ export async function contentHashes(
   for (const [i, question] of (reviewQuestions ?? []).entries()) {
     modelAnswers.push({ number: i + 1, inputHash: await modelAnswerInputHash(chapter, question.text) });
   }
-  return { ok: true, hashes, modelAnswers };
+  return { ok: true, hashes, modelAnswers, aiReview: await aiReviewInputHash(chapter) };
 }

@@ -725,10 +725,11 @@ describe("RLS i dev", () => {
       p_owner_id: testUserId,
       p_chapter_id: chapterId,
       p_questions: [{ text: "Hva?", normalized_text: "hva?" }],
+      p_source: "notatfil",
     });
     expect(synced.error?.code).toBe("42501");
     const data = new SupabaseDataSource(testUser, testUserId);
-    expect(await data.syncReviewQuestions(chapterId, ["Hva?"])).toEqual({ status: "unavailable" });
+    expect(await data.syncReviewQuestions(chapterId, ["Hva?"], "notatfil")).toEqual({ status: "unavailable" });
     expect(await data.listReviewQuestions(chapterId)).toEqual({ status: "ok", value: [] });
   });
 
@@ -811,8 +812,8 @@ describe("RLS i dev", () => {
 
     // Spørsmålene lages med service role, som importen.
     const importer = new SupabaseDataSource(service, testUserId);
-    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"])).toMatchObject({ status: "ok" });
-    expect(await importer.syncReviewQuestions(otherChapterId, ["Annet?"])).toMatchObject({ status: "ok" });
+    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"], "notatfil")).toMatchObject({ status: "ok" });
+    expect(await importer.syncReviewQuestions(otherChapterId, ["Annet?"], "notatfil")).toMatchObject({ status: "ok" });
     const data = new SupabaseDataSource(testUser, testUserId);
     const listed = await data.listReviewQuestions(chapterId);
     const other = await data.listReviewQuestions(otherChapterId);
@@ -952,7 +953,7 @@ describe("RLS i dev", () => {
 
     // Spørsmålene og modellsvarene lages med service role, som importen.
     const importer = new SupabaseDataSource(service, testUserId);
-    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"])).toMatchObject({ status: "ok" });
+    expect(await importer.syncReviewQuestions(chapterId, ["En?", "To?"], "notatfil")).toMatchObject({ status: "ok" });
     const data = new SupabaseDataSource(testUser, testUserId);
     const listed = await data.listReviewQuestions(chapterId);
     if (listed.status !== "ok") throw new Error("spørsmålene kunne ikke leses");

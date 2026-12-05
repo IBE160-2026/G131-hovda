@@ -80,7 +80,7 @@ describe("sync_review_questions i dev", () => {
 
   it("synkroniserer gjennom hele livsløpet, og sletter aldri noe", async () => {
     // Første synkronisering.
-    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre?"])).toEqual({
+    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre?"], "notatfil")).toEqual({
       status: "ok",
       value: { active: 3, added: 3, retired: 0 },
     });
@@ -93,7 +93,7 @@ describe("sync_review_questions i dev", () => {
     const firstRows = await rows();
 
     // Samme liste på nytt: ingen nye rader, samme ID-er, og radene røres ikke.
-    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre?"])).toEqual({
+    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre?"], "notatfil")).toEqual({
       status: "ok",
       value: { active: 3, added: 0, retired: 0 },
     });
@@ -101,7 +101,7 @@ describe("sync_review_questions i dev", () => {
     expect(await rows()).toEqual(firstRows);
 
     // Endret tekst: nytt spørsmål, det gamle trekkes tilbake med retired_at.
-    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre, omformulert?"])).toEqual({
+    expect(await data.syncReviewQuestions(chapterId, ["En?", "To?", "Tre, omformulert?"], "notatfil")).toEqual({
       status: "ok",
       value: { active: 3, added: 1, retired: 1 },
     });
@@ -114,7 +114,7 @@ describe("sync_review_questions i dev", () => {
     expect(changed[2].id).not.toBe(three.id);
 
     // Spørsmålet kommer tilbake og får den gamle ID-en. Bytte av rekkefølge gir ny plass.
-    expect(await data.syncReviewQuestions(chapterId, ["Tre?", "En?", "To?"])).toEqual({
+    expect(await data.syncReviewQuestions(chapterId, ["Tre?", "En?", "To?"], "notatfil")).toEqual({
       status: "ok",
       value: { active: 3, added: 1, retired: 1 },
     });
@@ -129,7 +129,7 @@ describe("sync_review_questions i dev", () => {
     expect(afterReturn.find((r) => r.id === three.id)).toMatchObject({ status: "aktiv", retired_at: null });
 
     // Tom liste trekker tilbake alle, uten å slette.
-    expect(await data.syncReviewQuestions(chapterId, [])).toEqual({
+    expect(await data.syncReviewQuestions(chapterId, [], "notatfil")).toEqual({
       status: "ok",
       value: { active: 0, added: 0, retired: 3 },
     });
@@ -139,10 +139,46 @@ describe("sync_review_questions i dev", () => {
     expect(afterEmpty.every((r) => r.status === "trukket" && r.retired_at !== null)).toBe(true);
   });
 
+  it("setter kilden, trekker KI-spørsmål tilbake når notatfila kommer, og lar aldri ki erstatte notatfil", async () => {
+    // Fortsetter fra forrige test, der alle er trukket tilbake.
+    expect(await data.syncReviewQuestions(chapterId, ["KI en?", "KI to?"], "ki")).toEqual({
+      status: "ok",
+      value: { active: 2, added: 2, retired: 0 },
+    });
+    expect((await active()).map((q) => [q.text, q.source])).toEqual([
+      ["KI en?", "ki"],
+      ["KI to?", "ki"],
+    ]);
+    const kiRows = await rows();
+
+    // Samme liste på nytt med samme kilde: radene røres ikke.
+    expect(await data.syncReviewQuestions(chapterId, ["KI en?", "KI to?"], "ki")).toEqual({
+      status: "ok",
+      value: { active: 2, added: 0, retired: 0 },
+    });
+    expect(await rows()).toEqual(kiRows);
+
+    // Egne spørsmål fra notatfila: alle aktive blir notatfil, og KI-spørsmålet som ikke er med, trekkes tilbake.
+    expect(await data.syncReviewQuestions(chapterId, ["KI en?", "Eget?"], "notatfil")).toEqual({
+      status: "ok",
+      value: { active: 2, added: 1, retired: 1 },
+    });
+    expect((await active()).map((q) => [q.text, q.source])).toEqual([
+      ["KI en?", "notatfil"],
+      ["Eget?", "notatfil"],
+    ]);
+
+    // KI-spørsmål over egne: feil, og ingenting er endret.
+    const before = await rows();
+    expect(await data.syncReviewQuestions(chapterId, ["KI tre?"], "ki")).toEqual({ status: "unavailable" });
+    expect(await rows()).toEqual(before);
+    expect(before.length).toBeGreaterThan(0);
+  });
+
   it("gir «unavailable» for et kapittel som ikke er eierens, og endrer ingenting", async () => {
     const before = await rows();
     const other = new SupabaseDataSource(service, "00000000-0000-0000-0000-000000000000");
-    expect(await other.syncReviewQuestions(chapterId, ["Fremmed?"])).toEqual({ status: "unavailable" });
+    expect(await other.syncReviewQuestions(chapterId, ["Fremmed?"], "notatfil")).toEqual({ status: "unavailable" });
     expect(await rows()).toEqual(before);
   });
 });

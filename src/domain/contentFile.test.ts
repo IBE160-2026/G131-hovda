@@ -60,6 +60,8 @@ describe("parseContentFile", () => {
         ],
         questionBanks: [],
         modelAnswers: [],
+        aiReviewQuestions: null,
+        hasAiReviewSection: false,
       },
     });
   });
@@ -125,11 +127,11 @@ describe("parseContentFile", () => {
   it("avviser ukjente seksjoner, tekst utenfor delkapitler og overskrifter som ikke er delkapitler", () => {
     const text = `${front}\n# Tittel\n\n## Sammendrag\n\nInnledning.\n\n### Ikke et nummer\n\n## Annet\n\n### 1.1 En\n`;
     expect(errorsOf(text)).toEqual([
-      "Linje 8: «# Tittel» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål» eller «## Modellsvar».",
+      "Linje 8: «# Tittel» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».",
       "Linje 12: tekst under «## Sammendrag» må stå under et delkapittel («### n.m Tittel»).",
       "Linje 14: «### Ikke et nummer» er ikke et delkapittel. Skriv «### n.m Tittel».",
-      "Linje 16: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål» eller «## Modellsvar».",
-      "Linje 18: «### 1.1 En» står utenfor «## Sammendrag», «## Quizspørsmål» og «## Modellsvar».",
+      "Linje 16: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».",
+      "Linje 18: «### 1.1 En» står utenfor «## Sammendrag», «## Quizspørsmål», «## Modellsvar» og «## Gjennomgangsspørsmål (laget med KI)».",
     ]);
   });
 
@@ -178,6 +180,84 @@ describe("parseContentFile med modellsvar", () => {
       ok: false,
       errors: [`Linje ${headingLine(0)}: notatfilen har ingen «## Gjennomgangsspørsmål», så spørsmål 1 kan ikke ha modellsvar.`],
     });
+  });
+});
+
+describe("parseContentFile med gjennomgangsspørsmål laget med KI", () => {
+  const aiQuestion = (n: number, text = `Hva er spørsmål ${n}?`) =>
+    `\n### ${n}\nSpørsmål:\n${text}\nLæringsutbytte:\n- «kunne beskrive dataflyt»\nHovedpunkter:\n- Et punkt.\n`;
+  const section = (body: string, hash = `<!-- inputHash: ${hashA} -->`) =>
+    `${golden}\n## Gjennomgangsspørsmål (laget med KI)\n\n${hash}\n${body}`;
+  const ten = (from = 1, to = 10) =>
+    Array.from({ length: to - from + 1 }, (_, i) => aiQuestion(from + i)).join("");
+  const sectionLine = golden.split("\n").length + 1;
+  // Linjen der `### ` for spørsmål nummer `n` (fra 1) havner.
+  const headingLine = (n: number) => sectionLine + 4 + (n - 1) * 8;
+
+  it("tolker hashen under overskriften og 10 spørsmål med modellsvar, sortert på nummeret", () => {
+    const text = section(`${aiQuestion(2)}${aiQuestion(1)}${ten(3)}`);
+    const result = parseContentFile(text, notes, target);
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    const ai = result.value.aiReviewQuestions;
+    expect(ai?.inputHash).toBe(hashA);
+    expect(ai?.questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(ai?.questions[0]).toEqual({
+      number: 1,
+      text: "Hva er spørsmål 1?",
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points: ["Et punkt."],
+      line: headingLine(2),
+    });
+  });
+
+  it("er `null` uten seksjonen", () => {
+    const result = parseContentFile(golden, notes, target);
+    expect(result.ok && result.value.aiReviewQuestions).toBeNull();
+    expect(result.ok && result.value.hasAiReviewSection).toBe(false);
+  });
+
+  it("validerer ikke seksjonen når notatfilen har egne spørsmål, men sier at den finnes", () => {
+    const broken = section(`Innledning.\n### Hva?\n${aiQuestion(1)}${aiQuestion(1)}`, "<!-- inputHash: ABC -->");
+    const own = [{ text: "Hva er en prosess?", line: 30 }];
+    const result = parseContentFile(broken, notes, target, undefined, own);
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    expect(result.value.aiReviewQuestions).toBeNull();
+    expect(result.value.hasAiReviewSection).toBe(true);
+    // Seksjonene etter den valideres som før.
+    const after = parseContentFile(`${broken}\n## Annet\n`, notes, target, undefined, own);
+    expect(after.ok ? [] : after.errors).toEqual([
+      `Linje ${broken.split("\n").length + 1}: «## Annet» er ikke en kjent seksjon. Bruk «## Sammendrag», «## Quizspørsmål», «## Modellsvar» eller «## Gjennomgangsspørsmål (laget med KI)».`,
+    ]);
+  });
+
+  it("avviser 9 spørsmål med linjenummer", () => {
+    expect(errorsOf(section(ten(1, 9)))).toEqual([
+      `Linje ${sectionLine}: «## Gjennomgangsspørsmål (laget med KI)» må ha nøyaktig 10 spørsmål, men har 9.`,
+    ]);
+  });
+
+  it("avviser et spørsmål uten «Spørsmål:» med linjenummer, og ingenting tolkes", () => {
+    const text = section(`${ten(1, 9)}\n### 10\nHva mangler?\nLæringsutbytte:\n- «x»\nHovedpunkter:\n- p\n`);
+    expect(errorsOf(text)).toEqual([`Linje ${headingLine(10) + 1}: KI-spørsmål 10 mangler «Spørsmål:» rett under overskriften.`]);
+  });
+
+  it("avviser manglende eller ugyldig hash, tekst utenfor spørsmålene og doble spørsmål", () => {
+    expect(errorsOf(section(ten(), ""))).toEqual([
+      `Linje ${sectionLine}: «## Gjennomgangsspørsmål (laget med KI)» mangler «<!-- inputHash: … -->» rett under overskriften.`,
+    ]);
+    expect(errorsOf(section(ten(), "<!-- inputHash: ABC -->"))).toEqual([
+      `Linje ${sectionLine + 2}: inputHash for KI-spørsmålene må være 64 hex-tegn (0–9, a–f), men er «ABC».`,
+    ]);
+    expect(errorsOf(section(`Innledning.\n${ten()}`))).toEqual([
+      `Linje ${sectionLine + 3}: tekst under «## Gjennomgangsspørsmål (laget med KI)» må stå under et spørsmål («### n»).`,
+    ]);
+    const doubled = section(`${ten(1, 9)}${aiQuestion(10, "hva er  SPØRSMÅL 1?")}`);
+    expect(errorsOf(doubled)).toEqual([
+      `Linje ${headingLine(10)}: KI-spørsmål 10 er det samme som KI-spørsmål 1 (linje ${headingLine(1)}).`,
+    ]);
+    expect(errorsOf(section(`${ten()}${aiQuestion(3)}`))).toEqual([
+      `Linje ${headingLine(11)}: KI-spørsmål 3 står to ganger under «## Gjennomgangsspørsmål (laget med KI)» (første gang på linje ${headingLine(3)}).`,
+    ]);
   });
 });
 

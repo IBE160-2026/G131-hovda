@@ -1022,6 +1022,7 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
     position,
     text: `Spørsmål ${id}?`,
     status,
+    source: id === "g2" ? "ki" : "notatfil",
   });
 
   it("lister kapittelets spørsmål filtrert på eier, aktive i rekkefølge og så tilbaketrukne", async () => {
@@ -1032,9 +1033,9 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
     expect(result).toEqual({
       status: "ok",
       value: [
-        { id: "g1", chapterId: "k1", position: 1, text: "Spørsmål g1?", status: "aktiv" },
-        { id: "g2", chapterId: "k1", position: 2, text: "Spørsmål g2?", status: "aktiv" },
-        { id: "g3", chapterId: "k1", position: 1, text: "Spørsmål g3?", status: "trukket" },
+        { id: "g1", chapterId: "k1", position: 1, text: "Spørsmål g1?", status: "aktiv", source: "notatfil" },
+        { id: "g2", chapterId: "k1", position: 2, text: "Spørsmål g2?", status: "aktiv", source: "ki" },
+        { id: "g3", chapterId: "k1", position: 1, text: "Spørsmål g3?", status: "trukket", source: "notatfil" },
       ],
     });
     expect(queries[0].table).toBe("review_questions");
@@ -1049,9 +1050,9 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
     expect(await new SupabaseDataSource(down.client, "eier").listReviewQuestions("k1")).toEqual({ status: "unavailable" });
   });
 
-  it("synkroniserer med sync_review_questions, med eieren og den normaliserte teksten", async () => {
+  it("synkroniserer med sync_review_questions, med eieren, den normaliserte teksten og kilden", async () => {
     const { client, queries } = fakeClient(() => ({ data: { active: 2, added: 1, retired: 0 } }));
-    const result = await new SupabaseDataSource(client, "eier").syncReviewQuestions("k1", ["Forklar  Flytene.", "Hva?"]);
+    const result = await new SupabaseDataSource(client, "eier").syncReviewQuestions("k1", ["Forklar  Flytene.", "Hva?"], "notatfil");
     expect(result).toEqual({ status: "ok", value: { active: 2, added: 1, retired: 0 } });
     expect(queries.map((q) => [q.table, q.calls])).toEqual([
       [
@@ -1066,6 +1067,7 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
                 { text: "Forklar  Flytene.", normalized_text: "forklar flytene." },
                 { text: "Hva?", normalized_text: "hva?" },
               ],
+              p_source: "notatfil",
             },
           ],
         ],
@@ -1075,9 +1077,9 @@ describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
 
   it("gir «unavailable» ved feil, og når kapittelet ikke er eierens (null)", async () => {
     const down = fakeClient(() => ({ error: { code: "23505" } }));
-    expect(await new SupabaseDataSource(down.client, "eier").syncReviewQuestions("k1", ["A?"])).toEqual({ status: "unavailable" });
+    expect(await new SupabaseDataSource(down.client, "eier").syncReviewQuestions("k1", ["A?"], "notatfil")).toEqual({ status: "unavailable" });
     const missing = fakeClient(() => ({ data: null }));
-    expect(await new SupabaseDataSource(missing.client, "eier").syncReviewQuestions("k1", ["A?"])).toEqual({ status: "unavailable" });
+    expect(await new SupabaseDataSource(missing.client, "eier").syncReviewQuestions("k1", ["A?"], "notatfil")).toEqual({ status: "unavailable" });
   });
 });
 

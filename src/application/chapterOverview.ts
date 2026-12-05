@@ -23,6 +23,8 @@ export type ChapterOverview = Omit<Chapter, "subchapters"> & {
   subchapters: SubchapterOverview[];
   /** Antall aktive gjennomgangsspørsmål i kapittelet (FR-27). */
   reviewQuestionCount: number;
+  /** Om de aktive gjennomgangsspørsmålene er laget med KI (story 4.5). `false` uten spørsmål. */
+  reviewQuestionsByAi: boolean;
   /** Kapittelgjennomgangen (FR-28): om den er åpen, om én pågår, og om én er fullført. */
   review: ChapterReviewState;
   /** Tidspunktene for gjennomgangene i kapittelet, slik dagens forslag trenger dem (FR-10 del 2). */
@@ -76,9 +78,12 @@ export async function listChapterOverview(
   if (banks.status !== "ok") return banks;
   if (completions.status !== "ok") return completions;
   const activeQuestions: Set<string>[] = [];
+  const byAi: boolean[] = [];
   for (const listed of reviewQuestions) {
     if (listed.status !== "ok") return listed;
-    activeQuestions.push(new Set(listed.value.filter((q) => q.status === "aktiv").map((q) => q.id)));
+    const active = listed.value.filter((q) => q.status === "aktiv");
+    activeQuestions.push(new Set(active.map((q) => q.id)));
+    byAi.push(active.length > 0 && active.every((q) => q.source === "ki"));
   }
   const reviewCounts = activeQuestions.map((active) => active.size);
   const reviewsByChapter: ChapterReview[][] = [];
@@ -94,6 +99,7 @@ export async function listChapterOverview(
     chapters.value.map(async (chapter, i) => ({
       ...chapter,
       reviewQuestionCount: reviewCounts[i],
+      reviewQuestionsByAi: byAi[i],
       review: chapterReviewState(
         chapter.subchapters.map((s) => ({ completed: completedAtById.has(s.id) })),
         reviewCounts[i],

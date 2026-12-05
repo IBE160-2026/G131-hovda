@@ -146,7 +146,14 @@ describe("rekkefølgen i gjennomgangen", () => {
     const { data, courseId } = await setup();
     await startChapterReview(data, courseId, "1");
     const view = await current(data, courseId);
-    expect(view).toMatchObject({ total: 3, question: { number: 1, text: "En?" } });
+    expect(view).toMatchObject({ total: 3, question: { number: 1, text: "En?", byAi: false } });
+  });
+
+  it("merker spørsmål laget med KI", async () => {
+    const { data, courseId } = await setup();
+    for (const q of data.reviewQuestions) q.source = "ki";
+    await startChapterReview(data, courseId, "1");
+    expect((await current(data, courseId)).question.byAi).toBe(true);
   });
 
   it("gir 2, 3, 1 når spørsmål 1 hoppes over, også etter et avbrudd", async () => {
@@ -397,6 +404,7 @@ describe("modellsvaret og selvvurderingen", () => {
       answerId: data.writtenAnswers[0].id,
       number: 1,
       questionText: "En?",
+      byAi: false,
       answerText: "Mitt svar.",
       modelAnswer: { id: data.modelAnswers[0].id, learningOutcomes: ["kunne beskrive dataflyt"], points: ["Punkt om En?"] },
     });

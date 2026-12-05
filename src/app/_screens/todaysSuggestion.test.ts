@@ -22,6 +22,7 @@ function chapter(
     learningGoals: "",
     keyConcepts: "",
     reviewQuestionCount: count,
+    reviewQuestionsByAi: false,
     review: { open: false, inProgress: false, finished: false },
     reviewHistory,
     subchapters: completedAt.map((at, i) => ({

@@ -30,6 +30,7 @@ import type {
   QuizStatus,
   ReadResult,
   ReviewQuestion,
+  ReviewQuestionSource,
   ReviewQuestionSync,
   SaveChapterReport,
   StudyPlan,
@@ -216,12 +217,20 @@ type ReviewQuestionRow = {
   position: number;
   text: string;
   status: ReviewQuestion["status"];
+  source: ReviewQuestionSource;
 };
 
-const reviewQuestionColumns = "id, chapter_id, position, text, status";
+const reviewQuestionColumns = "id, chapter_id, position, text, status, source";
 
 function toReviewQuestion(row: ReviewQuestionRow): ReviewQuestion {
-  return { id: row.id, chapterId: row.chapter_id, position: row.position, text: row.text, status: row.status };
+  return {
+    id: row.id,
+    chapterId: row.chapter_id,
+    position: row.position,
+    text: row.text,
+    status: row.status,
+    source: row.source,
+  };
 }
 
 function isReviewQuestionSync(value: unknown): value is ReviewQuestionSync {
@@ -1094,7 +1103,11 @@ export class SupabaseDataSource implements DataSource {
     });
   }
 
-  syncReviewQuestions(chapterId: string, texts: string[]): Promise<WriteResult<ReviewQuestionSync>> {
+  syncReviewQuestions(
+    chapterId: string,
+    texts: string[],
+    source: ReviewQuestionSource,
+  ): Promise<WriteResult<ReviewQuestionSync>> {
     return guarded(async () => {
       // Hele synkroniseringen skjer i én transaksjon i databasen (sync_review_questions), så en feil
       // underveis ikke etterlater halve lista. Den normaliserte teksten regnes ut her, med samme
@@ -1103,6 +1116,7 @@ export class SupabaseDataSource implements DataSource {
         p_owner_id: this.ownerId,
         p_chapter_id: chapterId,
         p_questions: texts.map((text) => ({ text, normalized_text: normalizeReviewQuestion(text) })),
+        p_source: source,
       });
       if (error || !isReviewQuestionSync(data)) return unavailable;
       return { status: "ok", value: { active: data.active, added: data.added, retired: data.retired } };

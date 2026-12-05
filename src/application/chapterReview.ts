@@ -271,6 +271,8 @@ export type ReviewQuestionView = {
   number: number;
   /** Teksten med linjeskift. */
   text: string;
+  /** Om spørsmålet er laget med KI (story 4.5), så siden kan merke det. */
+  byAi: boolean;
 };
 
 /** Svaret som venter på selvvurdering, med modellsvaret til spørsmålet. */
@@ -279,6 +281,8 @@ export type ReviewFeedbackView = {
   /** «Spørsmål N av M»: plassen svaret fikk i gjennomgangen. */
   number: number;
   questionText: string;
+  /** Om spørsmålet er laget med KI (story 4.5). */
+  byAi: boolean;
   answerText: string;
   modelAnswer: Pick<ModelAnswer, "id" | "learningOutcomes" | "points">;
 };
@@ -324,6 +328,7 @@ async function pendingFeedback(
       answerId: last.id,
       number: review.answers.filter((a) => active.has(a.questionId)).length,
       questionText: question.text,
+      byAi: question.source === "ki",
       answerText: last.text,
       modelAnswer: { id: model.id, learningOutcomes: model.learningOutcomes, points: model.points },
     },
@@ -362,7 +367,7 @@ export async function getChapterReview(data: DataSource, courseId: string, numbe
         ...base,
         stage: "question",
         reviewId: running.id,
-        question: { questionId: current.id, number, text: current.text },
+        question: { questionId: current.id, number, text: current.text, byAi: current.source === "ki" },
       };
     }
     if (!(await finish(data, running))) return { status: "unavailable" };

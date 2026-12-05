@@ -29,6 +29,7 @@ import type {
   QuizQuestion,
   QuizResultInput,
   ReviewQuestion,
+  ReviewQuestionSource,
   SaveChapterReport,
   StudyPlan,
   SubchapterCompletion,
@@ -596,20 +597,23 @@ export class MemoryDataSource implements DataSource {
     const own = this.reviewQuestions.filter((q) => q.chapterId === chapterId);
     const active = own.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
     const retired = own.filter((q) => q.status === "trukket");
-    const value: ReviewQuestion[] = [...active, ...retired].map(({ id, chapterId: cid, position, text, status }) => ({
-      id,
-      chapterId: cid,
-      position,
-      text,
-      status,
-    }));
+    const value: ReviewQuestion[] = [...active, ...retired].map(
+      ({ id, chapterId: cid, position, text, status, source }) => ({ id, chapterId: cid, position, text, status, source }),
+    );
     return { status: "ok" as const, value };
   }
 
-  /** Som `sync_review_questions`: alt eller ingenting, og tilbaketrekking med status som i `reportQuizItem`. */
-  async syncReviewQuestions(chapterId: string, texts: string[]) {
+  /**
+   * Som `sync_review_questions`: alt eller ingenting, og tilbaketrekking med status som i
+   * `reportQuizItem`. Med kilden `ki` og aktive spørsmål fra notatfila endres ingenting.
+   */
+  async syncReviewQuestions(chapterId: string, texts: string[], source: ReviewQuestionSource) {
     if (this.down || this.reviewWritesDown) return this.unavailable();
     if (!this.chapters.some((c) => c.id === chapterId)) return this.unavailable();
+    const hasOwn = this.reviewQuestions.some(
+      (q) => q.chapterId === chapterId && q.status === "aktiv" && q.source === "notatfil",
+    );
+    if (source === "ki" && hasOwn) return this.unavailable();
     const normalized = texts.map(normalizeReviewQuestion);
     // Som den unike indeksen på aktive spørsmål: doble gir en feil, og ingenting er endret.
     if (new Set(normalized).size !== normalized.length) return this.unavailable();
@@ -630,13 +634,13 @@ export class MemoryDataSource implements DataSource {
       const position = i + 1;
       const active = own.find((q) => q.status === "aktiv" && q.normalizedText === normalized[i]);
       if (active) {
-        Object.assign(active, { position, text });
+        Object.assign(active, { position, text, source });
         return;
       }
       added++;
       const old = own.find((q) => q.status === "trukket" && q.normalizedText === normalized[i]);
       if (old) {
-        Object.assign(old, { status: "aktiv", retiredAt: null, position, text });
+        Object.assign(old, { status: "aktiv", retiredAt: null, position, text, source });
         return;
       }
       this.reviewQuestions.push({
@@ -645,6 +649,7 @@ export class MemoryDataSource implements DataSource {
         position,
         text,
         status: "aktiv",
+        source,
         normalizedText: normalized[i],
         retiredAt: null,
       });

@@ -373,6 +373,7 @@ describe("contentHashes", () => {
       ok: true,
       hashes: [{ number: "1.1", inputHash: await hashOf("Notat en") }],
       modelAnswers: [],
+      aiReview: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 
