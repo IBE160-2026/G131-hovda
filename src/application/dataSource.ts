@@ -310,6 +310,47 @@ export type ExplanationQuestionReplace = {
   retired: number;
 };
 
+/**
+ * Et svar på et forklaringsspørsmål i en øving (story 5.2, AD-16). Det fryses når det er lagret, og
+ * selvvurderingen settes én gang.
+ */
+export type ExplanationAnswer = {
+  id: string;
+  sessionId: string;
+  practiceId: string;
+  questionId: string;
+  text: string;
+  /** ISO-tidspunkt i UTC. */
+  answeredAt: string;
+  /** Selvvurderingen etter modellsvaret, eller `null` før den er gjort. */
+  selfAssessment: SelfAssessment | null;
+  /** Når selvvurderingen ble gjort (ISO-tidspunkt i UTC), eller `null`. */
+  assessedAt: string | null;
+};
+
+/**
+ * En øving på forklaringsspørsmål (FR-18) i en økt, for hele emnet eller ett delkapittel, med svarene.
+ * Rekkefølgen på spørsmålene ble regnet ut i domenet (`explanationOrder`) da økta startet.
+ */
+export type ExplanationPractice = {
+  id: string;
+  sessionId: string;
+  courseId: string;
+  /** `null` når øvingen gjelder hele emnet. */
+  subchapterId: string | null;
+  /** Spørsmålene i rekkefølgen de tilbys. */
+  questionIds: string[];
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Svarene, eldste først. */
+  answers: ExplanationAnswer[];
+};
+
+export type NewExplanationPractice = Pick<ExplanationPractice, "courseId" | "subchapterId" | "questionIds">;
+
+/** Et nytt svar. `text` er trimmet, ikke tomt og høyst 5000 tegn (`reviewAnswer`). */
+export type NewExplanationAnswer = { practiceId: string; sessionId: string; questionId: string; text: string };
+
 /** At et spørsmål ble hoppet over i gjennomgangen, og når sist (ISO-tidspunkt i UTC). */
 export type ReviewSkip = { questionId: string; skippedAt: string };
 
@@ -523,4 +564,24 @@ export interface DataSource {
     subchapterId: string,
     questions: NewExplanationQuestion[],
   ): Promise<WriteResult<ExplanationQuestionReplace>>;
+  /** Øvingene på forklaringsspørsmål i emnet med svarene, nyeste først. Tom når emnet ikke er eierens. */
+  listExplanationPractices(courseId: string): Promise<ReadResult<ExplanationPractice[]>>;
+  /**
+   * Oppretter en ny økt og en øving med spørsmålene i rekkefølge, i én transaksjon. `unavailable` når
+   * spørsmålene ikke hører til emnet (eller delkapittelet), og da er ingenting lagret. Bare
+   * `startExplanationPractice` i src/application/explanationPractice.ts kaller denne.
+   */
+  createExplanationPractice(practice: NewExplanationPractice): Promise<WriteResult<ExplanationPractice>>;
+  /**
+   * Lagrer svaret på spørsmålet i øvingen. Svaret endres aldri etterpå. `false` når spørsmålet alt er
+   * besvart i øvingen (første svar gjelder) eller ikke hører til den, og da er ingenting endret. Bare
+   * `answerExplanationQuestion` i src/application/explanationPractice.ts kaller denne.
+   */
+  saveExplanationAnswer(answer: NewExplanationAnswer): Promise<WriteResult<boolean>>;
+  /**
+   * Setter selvvurderingen på svaret, med tidspunktet. Den endres aldri etterpå. `false` når svaret alt
+   * har en selvvurdering eller ikke finnes, og da er ingenting endret. Bare `assessExplanationAnswer` i
+   * src/application/explanationPractice.ts kaller denne.
+   */
+  saveExplanationAssessment(answerId: string, assessment: SelfAssessment): Promise<WriteResult<boolean>>;
 }

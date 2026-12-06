@@ -16,8 +16,12 @@ import type {
   ChapterReview,
   Course,
   DataSource,
+  ExplanationAnswer,
+  ExplanationPractice,
   ExplanationQuestion,
   ModelAnswer,
+  NewExplanationAnswer,
+  NewExplanationPractice,
   NewExplanationQuestion,
   NewModelAnswer,
   NewQuestionBank,
@@ -71,6 +75,8 @@ type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
 type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
 
 type StoredExplanationQuestion = ExplanationQuestion & { normalizedText: string };
+
+type StoredExplanationPractice = Omit<ExplanationPractice, "answers">;
 
 export class MemoryDataSource implements DataSource {
   courses: Course[] = [];
@@ -163,6 +169,15 @@ export class MemoryDataSource implements DataSource {
   explanationWritesDown = false;
   /** Antall kall til `replaceExplanationQuestions` som lyktes. */
   explanationReplaces = 0;
+  /** Øvingene på forklaringsspørsmål og svarene, i rekkefølgen de ble lagret. */
+  explanationPractices: StoredExplanationPractice[] = [];
+  explanationAnswers: ExplanationAnswer[] = [];
+  /** Feiler lesingen av øvingene. */
+  explanationPracticeReadsDown = false;
+  /** Feiler alle skrivinger til øvingene, og da er ingenting endret. */
+  explanationPracticeWritesDown = false;
+  /** Feiler bare lagringen av selvvurderingen. */
+  explanationAssessmentWritesDown = false;
   private nextId = 1;
 
   private unavailable() {
@@ -887,5 +902,87 @@ export class MemoryDataSource implements DataSource {
       });
     });
     return { status: "ok" as const, value: { added: questions.length, retired } };
+  }
+
+  /** Egen klokke for øvingene, som øker for hver skriving, så «sist besvart» er entydig. */
+  private practiceTick = 0;
+  private practiceNow() {
+    return new Date(Date.UTC(2026, 11, 6, 0, 0, 0, this.practiceTick++)).toISOString();
+  }
+
+  private toExplanationPractice(stored: StoredExplanationPractice): ExplanationPractice {
+    return {
+      ...stored,
+      questionIds: [...stored.questionIds],
+      answers: this.explanationAnswers.filter((a) => a.practiceId === stored.id).map((a) => ({ ...a })),
+    };
+  }
+
+  async listExplanationPractices(courseId: string) {
+    if (this.down || this.explanationPracticeReadsDown) return this.unavailable();
+    const value = this.explanationPractices
+      .filter((p) => p.courseId === courseId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((p) => this.toExplanationPractice(p));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `create_explanation_practice` og triggeren: økt og øving sammen, med spørsmål fra emnet. */
+  async createExplanationPractice({ courseId, subchapterId, questionIds }: NewExplanationPractice) {
+    if (this.down || this.explanationPracticeWritesDown) return this.unavailable();
+    const subchapters = this.chapters.filter((c) => c.courseId === courseId).flatMap((c) => c.subchapters.map((s) => s.id));
+    if (subchapterId !== null && !subchapters.includes(subchapterId)) return this.unavailable();
+    const fits = (id: string) => {
+      const q = this.explanationQuestions.find((e) => e.id === id);
+      return !!q && subchapters.includes(q.subchapterId) && (subchapterId === null || q.subchapterId === subchapterId);
+    };
+    if (questionIds.length === 0 || new Set(questionIds).size !== questionIds.length || !questionIds.every(fits)) {
+      return this.unavailable();
+    }
+    const startedAt = this.practiceNow();
+    const session = { id: `o${this.nextId++}`, startedAt, endedAt: null };
+    this.sessions.push(session);
+    const practice: StoredExplanationPractice = {
+      id: `p${this.nextId++}`,
+      sessionId: session.id,
+      courseId,
+      subchapterId,
+      questionIds: [...questionIds],
+      createdAt: startedAt,
+    };
+    this.explanationPractices.push(practice);
+    return { status: "ok" as const, value: this.toExplanationPractice(practice) };
+  }
+
+  /** Som triggeren og `on conflict do nothing`: bare spørsmål i øvingen, og første svar gjelder. */
+  async saveExplanationAnswer({ practiceId, sessionId, questionId, text }: NewExplanationAnswer) {
+    if (this.down || this.explanationPracticeWritesDown) return this.unavailable();
+    const practice = this.explanationPractices.find((p) => p.id === practiceId);
+    if (!practice || !practice.questionIds.includes(questionId)) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: svaret hører til øvingens økt.
+    if (practice.sessionId !== sessionId) return this.unavailable();
+    if (this.explanationAnswers.some((a) => a.practiceId === practiceId && a.questionId === questionId)) {
+      return { status: "ok" as const, value: false };
+    }
+    this.explanationAnswers.push({
+      id: `s${this.nextId++}`,
+      sessionId,
+      practiceId,
+      questionId,
+      text,
+      answeredAt: this.practiceNow(),
+      selfAssessment: null,
+      assessedAt: null,
+    });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Som `update … where self_assessment is null` og triggeren: første vurdering gjelder. */
+  async saveExplanationAssessment(answerId: string, assessment: SelfAssessment) {
+    if (this.down || this.explanationPracticeWritesDown || this.explanationAssessmentWritesDown) return this.unavailable();
+    const answer = this.explanationAnswers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok" as const, value: false };
+    Object.assign(answer, { selfAssessment: assessment, assessedAt: this.practiceNow() });
+    return { status: "ok" as const, value: true };
   }
 }

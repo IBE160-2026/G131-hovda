@@ -7,6 +7,7 @@ const getDataSourceForRender = vi.fn();
 let today = "2026-12-03";
 vi.mock("@/composition/server", () => ({ getDataSourceForRender, getClock: () => ({ today: () => today }) }));
 vi.mock("./actions", () => ({ logOut: async () => {} }));
+vi.mock("../emner/[id]/forklaring/[ovingId]/actions", () => ({ startExplanationPracticeAction: async () => {} }));
 
 const { ActiveCourse } = await import("./page");
 const {
@@ -17,6 +18,7 @@ const {
   chapterReviewReadyBadge,
   chapterReviewReadyText,
   continueChapterReviewLabel,
+  explanationPracticeLabel,
   retakeChapterReviewLabel,
   startChapterReviewLabel,
   catchUpTomorrowText,
@@ -61,8 +63,12 @@ let quizzesFinished: Record<string, string[]> | { status: "unavailable" } = {};
 const listQuizzes = vi.fn();
 /** Kapittel-ID-ene der de aktive gjennomgangsspørsmålene er laget med KI. */
 let aiChapters: string[] = [];
+/** Antall aktive forklaringsspørsmål per delkapittel-ID (ingen når den ikke er med), eller at de ikke kan leses. */
+let explanationCounts: Record<string, number> | { status: "unavailable" } = {};
+const listExplanationQuestions = vi.fn();
 beforeEach(() => {
   aiChapters = [];
+  explanationCounts = {};
   reviewCounts = {};
   chapterReviews = {};
   quizzesFinished = {};
@@ -145,6 +151,13 @@ async function render(
           };
         }),
       );
+    }),
+    listExplanationQuestions: listExplanationQuestions.mockReset().mockImplementation(async (subchapterId: string) => {
+      if ("status" in explanationCounts) return explanationCounts;
+      const count = explanationCounts[subchapterId] ?? 0;
+      const active = Array.from({ length: count }, (_, i) => ({ id: `f-${subchapterId}-${i}`, subchapterId, position: i + 1, text: "Forklar?", status: "aktiv" }));
+      // Et tilbaketrukket spørsmål gir ingen knapp.
+      return ok([...active, { id: `f-${subchapterId}-t`, subchapterId, position: 1, text: "Gammelt?", status: "trukket" }]);
     }),
     listQuizzes: listQuizzes.mockReset().mockImplementation(async (subchapterId: string) => {
       if ("status" in quizzesFinished) return quizzesFinished;
@@ -343,6 +356,27 @@ describe("kapittellisten på startsiden", () => {
     expect(html).toContain("Bytt emne");
     expect(html).toContain(unavailableMessage);
     expect(html).toContain('role="alert"');
+  });
+});
+
+describe("«Tren på forklaring» på startsiden", () => {
+  beforeEach(() => getDataSourceForRender.mockReset());
+
+  it("viser knappen når minst ett delkapittel med notater har aktive forklaringsspørsmål", async () => {
+    explanationCounts = { d3: 3 };
+    const html = await render(ok(course), ok([course]), ok(chapters));
+    expect(html).toContain(`>${explanationPracticeLabel}</button>`);
+    expect(html).toContain('<h2 id="forklaring"');
+  });
+
+  it("viser ingen knapp uten aktive spørsmål, når bare delkapitler uten notater har dem, eller når de ikke kan leses", async () => {
+    expect(await render(ok(course), ok([course]), ok(chapters))).not.toContain(explanationPracticeLabel);
+    explanationCounts = { d4: 3, d5: 2 };
+    expect(await render(ok(course), ok([course]), ok(chapters))).not.toContain(explanationPracticeLabel);
+    explanationCounts = { status: "unavailable" };
+    const html = await render(ok(course), ok([course]), ok(chapters));
+    expect(html).not.toContain(explanationPracticeLabel);
+    expect(html).not.toContain(unavailableMessage);
   });
 });
 
