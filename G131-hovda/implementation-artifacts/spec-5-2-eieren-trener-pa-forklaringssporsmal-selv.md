@@ -89,7 +89,7 @@ Stier er relative til git-rota.
 
 ## Implementation Notes
 
-- Migreringen `supabase/migrations/20261206120000_explanation_practice.sql` er **ikke** kjørt mot `dev` ennå (venter på Martes ja), så `npm run test:dev` og de nye RLS-testene er ikke kjørt. Ikke kjørt mot `prod`.
+- Migreringen `supabase/migrations/20261206120000_explanation_practice.sql` er kjørt mot `dev` 06.12.2026 med Martes ja, og `npm run test:dev` passerer (46 av 46). Ikke kjørt mot `prod`.
 - Valg utenfor specen: start uten spørsmål, med ukjent delkapittel eller med feil går til `/emner/<id>/forklaring/ny`, som sier fra. Etter selvvurderingen vises «Vurderingen er lagret.» med «Neste spørsmål» og «Avslutt». Tomt svar har egen tekst («Skriv et svar før du lagrer.»), fordi teksten fra gjennomgangen nevner hopp over.
 - `getSubchapterSummary` gir `explanationQuestions: 0` når spørsmålene ikke kan leses, så lesing og quiz virker som før.
 - Supabase-metodene ligger i `src/adapters/supabase/explanationQuestions.ts` og har fake-klient-tester i `dataSource.test.ts`.
