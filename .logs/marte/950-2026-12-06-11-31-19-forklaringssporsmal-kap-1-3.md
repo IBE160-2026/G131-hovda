@@ -19,5 +19,5 @@ Lage `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` 
 - Marte pushet branchen og åpnet PR #32 (https://github.com/IBE160-2026/G131-hovda/pull/32). Vercel har passert, og CI (`sjekk`) kjører.
 
 ### Åpne punkter
-- Les gjennom de 33 forklaringsspørsmålene faglig, særlig 1.5, 2.2 og 2.4 der notatene er tynne.
+- ~~Les gjennom de 33 forklaringsspørsmålene faglig~~ (løst 2026-12-06: Marte har lest dem, ok).
 - ~~Importer forklaringsspørsmålene for kapittel 1–3 til `prod`~~ (løst 2026-12-06).
