@@ -15,9 +15,9 @@ Lage `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` 
 - Hvert spørsmål måles mot ett eller to punkter fra emnets læringsutbytte, ordrett.
 - Importert til `dev`: «18 i 6 delkapitler (18 nye)», «9 i 3 delkapitler (9 nye)» og «6 i 2 delkapitler (6 nye)», alle med kode 0.
 - Notatene i 1.5, 2.2 og 2.4 er tynne (2–3 setninger), så de tre spørsmålene der overlapper og modellsvarene er korte.
-- Ikke importert til `prod`.
+- Importert til `prod` med Martes ja: 18, 9 og 6 nye, alle med kode 0. Resten av kapitlene var uendret.
 - Marte pushet branchen og åpnet PR #32 (https://github.com/IBE160-2026/G131-hovda/pull/32). Vercel har passert, og CI (`sjekk`) kjører.
 
 ### Åpne punkter
 - Les gjennom de 33 forklaringsspørsmålene faglig, særlig 1.5, 2.2 og 2.4 der notatene er tynne.
-- Importer forklaringsspørsmålene for kapittel 1–3 til `prod` når 5.2 skal ut (krever ja fra Marte).
+- ~~Importer forklaringsspørsmålene for kapittel 1–3 til `prod`~~ (løst 2026-12-06).

@@ -164,4 +164,4 @@
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — lag `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` og importer til `dev`, før 5.2 (løst 2026-12-06: `ffd6ac5`, 33 spørsmål importert til `dev`)
 - [ ] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — 5.2: svar skal peke på `explanation_questions` med `on delete no action`; avklar samspillet med `on delete cascade` fra delkapittel og eier
 - [ ] 2026-12-06 [forklaringssporsmal-kap-1-3](950-2026-12-06-11-31-19-forklaringssporsmal-kap-1-3.md) — les gjennom de 33 forklaringsspørsmålene faglig, særlig 1.5, 2.2 og 2.4 der notatene er tynne
-- [ ] 2026-12-06 [forklaringssporsmal-kap-1-3](950-2026-12-06-11-31-19-forklaringssporsmal-kap-1-3.md) — importer forklaringsspørsmålene for kapittel 1–3 til `prod` når 5.2 skal ut (krever ja fra Marte)
+- [x] 2026-12-06 [forklaringssporsmal-kap-1-3](950-2026-12-06-11-31-19-forklaringssporsmal-kap-1-3.md) — importer forklaringsspørsmålene for kapittel 1–3 til `prod` når 5.2 skal ut (krever ja fra Marte) (løst 2026-12-06: 33 nye i `prod`)
