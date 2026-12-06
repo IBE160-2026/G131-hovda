@@ -162,6 +162,9 @@
 - [ ] 2026-12-05 [omfang-for-10-12](952-2026-12-05-22-18-16-omfang-for-10-12.md) — bygg 5.1, 5.2 og 5.6 med `bmad-build` før 10.12 (5.3–5.5 og Epic 6 er utsatt)
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — kjør migreringen `20261205130000_explanation_questions.sql` mot `prod` før 5.1 merges og deployes (løst 2026-12-05)
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — lag `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` og importer til `dev`, før 5.2 (løst 2026-12-06: `ffd6ac5`, 33 spørsmål importert til `dev`)
-- [ ] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — 5.2: svar skal peke på `explanation_questions` med `on delete no action`; avklar samspillet med `on delete cascade` fra delkapittel og eier
+- [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — 5.2: svar skal peke på `explanation_questions` med `on delete no action`; avklar samspillet med `on delete cascade` fra delkapittel og eier (løst 2026-12-06)
 - [x] 2026-12-06 [forklaringssporsmal-kap-1-3](950-2026-12-06-11-31-19-forklaringssporsmal-kap-1-3.md) — les gjennom de 33 forklaringsspørsmålene faglig, særlig 1.5, 2.2 og 2.4 der notatene er tynne (løst 2026-12-06: Marte har lest dem, ok)
 - [x] 2026-12-06 [forklaringssporsmal-kap-1-3](950-2026-12-06-11-31-19-forklaringssporsmal-kap-1-3.md) — importer forklaringsspørsmålene for kapittel 1–3 til `prod` når 5.2 skal ut (krever ja fra Marte) (løst 2026-12-06: 33 nye i `prod`)
+- [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — kjør migreringen `20261206120000_explanation_practice.sql` mot `dev` og så `npm run test:dev`
+- [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — manuell sjekk mot `dev`: «Tren på forklaring» fra delkapittel og emne, svar, modellsvar, selvvurdering, neste/avslutt, omlasting, 375 px
+- [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — test at knappene starter riktig omfang (delkapittel eller emne) når det finnes et DOM-testoppsett (se deferred-work.md)
