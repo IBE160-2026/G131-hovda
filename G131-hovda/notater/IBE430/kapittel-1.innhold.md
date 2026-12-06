@@ -1411,3 +1411,195 @@ Hovedpunkter:
 - Når trinnet skaper en økonomisk transaksjon, altså når verdier endres i bedriften.
 - Det vil si når det endrer bedriftens eiendeler, gjeld, egenkapital, inntekter eller kostnader.
 - Ikke alle trinn er økonomiske hendelser: en bestilling påvirker normalt ikke regnskapet, mens levering, fakturering og betaling gjør det.
+
+## Forklaringsspørsmål
+
+### 1.1 Det moderne globale forretningsmiljøet
+<!-- inputHash: 06486f603d362905077053927886125a7ed90e85c38cf3696a82b5811ebfbda0 -->
+
+#### 1
+Spørsmål: Forklar hva en forretningsprosess er, og hvordan inndata blir til output i en prosess.
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- En forretningsprosess er en samling aktiviteter som utføres av to eller flere avdelinger for å produsere et produkt eller en tjeneste til en kunde.
+- En prosess består av flere sekvensielle trinn eller aktiviteter som tar et sett med innspill og produserer et resultat (output).
+- Inndata er komponentene man trenger, og output er det ferdige produktet. Brett, hjul, muttere og bolter blir for eksempel et skateboard.
+- Forskjellen fra en prosess generelt er at aktivitetene i en forretningsprosess utføres i to eller flere avdelinger.
+
+#### 2
+Spørsmål: Hvordan henger anskaffelse, produksjon og oppfyllelse sammen som kjerneprosesser i en bedrift?
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Anskaffelsesprosessen skaffer de nødvendige komponentene eller råvarene: en innkjøpsrekvisisjon fullføres, og leverandøren sender materialet og en faktura.
+- Produksjonsprosessen bruker materialene til å produsere de ønskede varene og tjenestene.
+- Oppfyllelsesprosessen leverer varen eller tjenesten til kunder eller forhandlere, altså oppfyller en kundeordre.
+- Dette er kjerneprosessene i de fleste bedrifter, men de er i virkeligheten komplekse og varierer mellom bransjer og bedrifter.
+
+#### 3
+Spørsmål: Hvorfor har informasjonsrevolusjonen gjort organisasjoner både mer globale og mer sårbare?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Informasjonsrevolusjonen er økt bruk av informasjons- og kommunikasjonsteknologi (IKT) for å opprette, levere og bruke informasjon.
+- IKT gjør det mulig å koordinere forretningsprosesser over hele verden, fordi dokumenter, data, tale og video kan deles umiddelbart uten at alle er på samme sted.
+- Når virksomheten er spredt, blir organisasjonen kritisk avhengig av IKT. Fungerer ikke IKT, kan ikke hele organisasjonen fungere.
+- Derfor blir ansatte i økende grad kunnskapsarbeidere, som bruker IKT til å skape, bearbeide, analysere og bruke informasjon for å bli mer produktive.
+
+### 1.2 Den funksjonelle organisasjonsstrukturen
+<!-- inputHash: 1d6361758eff4a859d2e7f42e220ba6694750a30e06940bf931897d4436e5753 -->
+
+#### 1
+Spørsmål: Forklar hva som kjennetegner en funksjonell organisasjonsstruktur.
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Organisasjonen er delt inn i funksjoner eller avdelinger, som hver er ansvarlig for et sett med nært beslektede aktiviteter.
+- Typiske avdelinger er innkjøp, drift, lager, salg og markedsføring, forskning og utvikling, finans og regnskap, personal og informasjonsteknologi.
+- Regnskap sender og mottar for eksempel fakturaer, og lageret mottar og sender varer.
+- Måten de ansatte grupperes på, har betydelige implikasjoner for hvor godt prosessene utføres.
+
+#### 2
+Spørsmål: Hva er silo-effekten, og hvilke konsekvenser får den for bedriften?
+Læringsutbytte:
+- «kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system»
+Hovedpunkter:
+- Silo-effekten er mangel på kommunikasjon og samarbeid: avdelingene jobber isolert, holder igjen informasjon og har konkurrerende eller motstridende mål.
+- Hver avdeling fokuserer så mye på sine egne aktiviteter at den ikke ser hva som er best for bedriften som helhet.
+- Konsekvensene er dårlig flyt av informasjon og ressurser, dobbeltarbeid, lavere kvalitet og dårligere samhold.
+
+#### 3
+Spørsmål: Hvorfor passer en funksjonell organisasjonsstruktur dårlig med prosesser som går på tvers av avdelinger?
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Aktivitetene i en prosess utføres av mennesker i ulike deler av organisasjonen.
+- Når hver funksjon jobber for seg, blir koordineringen av aktivitetene på tvers av prosessen dårlig, og silo-effekten oppstår.
+- Vanlige problemer er forsinkelser, for stor lagerbeholdning og lite synlighet mellom avdelingene.
+- Slike begrensninger kan ikke tolereres i dagens globale konkurranseklima.
+
+### 1.3 Betydningen av informasjonssystemer
+<!-- inputHash: 58d3a6afe5a02f11b8c9212fa7c13d28158a0cb6139f61a10122a8cc871e8d1c -->
+
+#### 1
+Spørsmål: Hva er forskjellen mellom et funksjonelt informasjonssystem og et bedriftssystem?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Et funksjonelt informasjonssystem er laget for én avdeling, håndterer et avgrenset fagområde og kan fungere relativt uavhengig av andre systemer.
+- Et bedriftssystem, ofte kalt ERP, integrerer flere funksjoner og avdelinger i en samlet løsning og dekker hele virksomheten. Eksempler er SAP, Visma, Oracle og Microsoft Dynamics.
+- Kort sagt løser funksjonelle systemer behovene til én avdeling, mens bedriftssystemer samordner informasjon og prosesser på tvers av hele organisasjonen.
+
+#### 2
+Spørsmål: Hvorfor gir et bedriftssystem bedre informasjonsflyt og koordinering enn funksjonelle informasjonssystemer?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Bedriftssystemet samler dataene i en felles database.
+- Det integrerer prosessene på tvers av avdelingene i stedet for å optimalisere arbeidet i én funksjon.
+- Funksjonelle systemer optimaliserer arbeidsprosessene i den enkelte funksjonen og kan fungere uavhengig av hverandre.
+- Med felles data og integrerte prosesser blir informasjonsflyten og koordineringen bedre.
+
+#### 3
+Spørsmål: Forklar hvordan informasjonssystemer hjelper organisasjonen, fra en transaksjon registreres til et problem løses.
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Informasjonssystemer bidrar til å behandle transaksjoner og registrere transaksjonsdata.
+- De gir informasjon for å overvåke prosessene.
+- De gir informasjon for å oppdage og definere problemer, og informasjon og verktøy for å løse dem.
+
+### 1.4 Flyter i forretningsprosesser
+<!-- inputHash: 6dd17bdcb2b1d016af2a1b38c5fa1a4e0403b5eeec7b151683fdf48ff101f5f8 -->
+
+#### 1
+Spørsmål: Forklar de fire flytene fysisk flyt, dataflyt, dokumentflyt og informasjonsflyt i en forretningsprosess.
+Læringsutbytte:
+- «kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system»
+Hovedpunkter:
+- Fysisk flyt er materialflyten: varer og råvarer.
+- Dataflyt er flyt av rådata mellom personer og systemer.
+- Dokumentflyt er for eksempel at en faktura sendes.
+- Informasjonsflyt er kunnskap for beslutninger.
+
+#### 2
+Spørsmål: Hvordan henger ERP-systemet sammen med informasjonsflyten, data- og dokumentflyten og den fysiske flyten?
+Læringsutbytte:
+- «kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system»
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Rekkefølgen er 1. informasjonsflyt, 2. ERP-system, 3. data- og dokumentflyt og 4. fysisk flyt.
+- ERP-systemet står mellom informasjonsflyten, som er kunnskap for beslutninger, og data- og dokumentflyten.
+- Den fysiske flyten av varer og råvarer står nederst.
+
+#### 3
+Spørsmål: Hvorfor må flytene i en forretningsprosess fungere sammen?
+Læringsutbytte:
+- «kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system»
+Hovedpunkter:
+- I en forretningsprosess flyter ulike typer ressurser og informasjon gjennom organisasjonen for å skape verdi.
+- De viktigste flytene er informasjonsflyt, materialflyt, pengestrøm (inn- og utbetalinger) og arbeidsflyt (aktivitetene som utføres).
+- Flytene må fungere sammen for at virksomheten skal kunne levere produkter eller tjenester effektivt.
+
+### 1.5 Forretningssystemenes rolle i organisasjoner
+<!-- inputHash: 65452f2a94bf66b299a03a25597bf456ed27a427c13dcc2f7ee5dbdf986c6240 -->
+
+#### 1
+Spørsmål: Hvorfor er bedriftssystemer viktige for å se en organisasjon fra et prosessperspektiv?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Bedriftssystemer er essensielle for å se organisasjoner fra et prosessperspektiv.
+- De kobler sammen arbeidet som gjøres på tvers av organisasjonen.
+- De gir koordinering, datatilgang og synlighet på tvers av prosessen.
+
+#### 2
+Spørsmål: Forklar hvordan et bedriftssystem kobler sammen arbeidet som gjøres i ulike deler av organisasjonen.
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Bedriftssystemet kobler sammen arbeidet som gjøres på tvers av organisasjonen.
+- Det gir koordinering mellom dem som utfører trinnene i prosessen.
+- Det gir datatilgang, så alle som deltar i prosessen, kan bruke de samme dataene.
+
+#### 3
+Spørsmål: Hvordan henger koordinering, datatilgang og synlighet sammen når et bedriftssystem støtter en prosess?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Bedriftssystemet gir koordinering, datatilgang og synlighet på tvers av prosessen.
+- Fordi arbeidet på tvers av organisasjonen er koblet sammen, kan prosessen ses som en helhet og ikke bare avdeling for avdeling.
+- Det er dette som gjør bedriftssystemer essensielle for prosessperspektivet.
+
+### 1.6 Den økonomiske effekten av prosesstegene
+<!-- inputHash: ecbc03fb95ab78dd13a96e693e45aebced926b9f602af0fd799ea7dfa2afa261 -->
+
+#### 1
+Spørsmål: Under hvilke omstendigheter påvirker et prosesstrinn bedriftens økonomi?
+Læringsutbytte:
+- «kunne koble modeller for forretningsprosessene med gjennomføring av prosessene»
+Hovedpunkter:
+- Et prosesstrinn påvirker økonomien når det skaper en økonomisk transaksjon, altså når verdier endres i bedriften.
+- Det vil si når trinnet endrer bedriftens eiendeler, gjeld, egenkapital, inntekter eller kostnader.
+- Ikke alle prosesstrinn er økonomiske hendelser: en bestilling påvirker normalt ikke regnskapet, mens levering, fakturering og betaling gjør det.
+
+#### 2
+Spørsmål: Hva er forskjellen mellom resultatregnskapet og balansen, og hvordan påvirker prosesstrinn dem?
+Læringsutbytte:
+- «kunne koble modeller for forretningsprosessene med gjennomføring av prosessene»
+Hovedpunkter:
+- Resultatregnskapet viser inntekter og kostnader over en periode: inntekter − kostnader = resultat.
+- Balansen viser hva bedriften eier, og hvordan eiendelene er finansiert, på et bestemt tidspunkt.
+- Et prosesstrinn påvirker resultatregnskapet når en inntekt eller kostnad oppstår, og balansen for eksempel ved betaling av en faktura.
+- Ved salg eller lønnskostnad endres både resultatregnskapet og balansen.
+
+#### 3
+Spørsmål: Hvordan henger kontoplanen, regnskapet og ERP-systemet sammen?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Kontoplanen er en systematisk oversikt over alle kontoene en bedrift bruker i regnskapet, nummerert og gruppert etter hva de brukes til.
+- Den gjør det mulig å registrere og følge opp alle økonomiske hendelser på en standardisert måte.
+- Alle økonomiske hendelser i en forretningsprosess registreres til slutt i regnskapet og påvirker resultatregnskapet, balansen eller begge.
+- Derfor er ERP- og bedriftssystemer ofte tett integrert med regnskapssystemet.

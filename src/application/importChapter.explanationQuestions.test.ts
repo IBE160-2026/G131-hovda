@@ -297,8 +297,11 @@ describe("importChapter med forklaringsspørsmål", () => {
 });
 
 describe("de ekte filene for IBE430 kapittel 1", () => {
-  it("er gyldige uten forklaringsspørsmål, og importen sier ingenting om dem", () => {
+  it("er gyldige med 3 forklaringsspørsmål for hvert av de 6 delkapitlene", () => {
     const prepared = prepareChapterImport(kapittel1, target, { content: innhold1 });
-    expect(prepared.status === "ok" && prepared.content?.explanationQuestions).toBeNull();
+    expect(prepared.status).toBe("ok");
+    const explanation = prepared.status === "ok" ? prepared.content?.explanationQuestions : null;
+    expect(explanation?.map((s) => s.number)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]);
+    expect(explanation?.every((s) => s.questions.length === 3)).toBe(true);
   });
 });

@@ -56,3 +56,67 @@ Hovedpunkter:
 - Mengderabatt (allmennkunnskap): lavere pris per enhet når kunden kjøper et større antall.
 - Restbestilt antall (allmennkunnskap): den delen av en bestilling som ikke kunne leveres ennå, og som sendes senere.
 - Treveismatch (fra notatene): innkjøpsordren, varemottaksdokumentet og fakturaen sammenlignes før betaling.
+
+## Forklaringsspørsmål
+
+### 3.1 Nøkkelbegreper og forutsetninger
+<!-- inputHash: e323a2cac6d620cffd090221d5d4250bf975550415b48317067f89b59feb437d -->
+
+#### 1
+Spørsmål: Forklar trinnene i innkjøpsprosessen, og hvilken avdeling som utfører hvert trinn.
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Innkjøpsprosessen (requisition-to-pay) har trinn som må fullføres i en bestemt rekkefølge av personer i ulike deler av organisasjonen.
+- Lageravdelingen lager behovsmeldingen (innkjøpsrekvisisjonen), og innkjøpsavdelingen lager innkjøpsordren (bestillingsordren) og sender den til en passende leverandør.
+- Lageravdelingen tar imot varene.
+- Økonomiavdelingen (regnskapsavdelingen) mottar fakturaen og sender betalingen.
+
+#### 2
+Spørsmål: Hva er treveis matching, og hvorfor fører den til betaling?
+Læringsutbytte:
+- «kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system»
+Hovedpunkter:
+- Når regnskapsavdelingen mottar leverandørfakturaen, sammenlignes bestillingen, varemottaksdokumentet og fakturaen.
+- Varemottaksdokumentet lages på lageret ut fra pakklisten som følger forsendelsen fra leverandøren.
+- Bestillingsordren er en juridisk forpliktelse til å kjøpe spesifiserte materialer til den spesifiserte prisen, etter vilkårene i bestillingen.
+- Den treveis matchingen av de tre dokumentene fører til en betaling.
+
+#### 3
+Spørsmål: Hvorfor er innkjøp mellom bedrifter mer komplekst enn innkjøp for en forbruker?
+Læringsutbytte:
+- «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
+Hovedpunkter:
+- Innkjøp i bedrift-til-bedrift-handel er betydelig mer komplekst, gitt den høyere risikoen og den høyere verdien av forholdet mellom leverandør og kunde.
+- Prosessen går gjennom flere avdelinger (innkjøp, lager og regnskap), og trinnene må tas i en bestemt rekkefølge.
+- Bestillingsordren er en juridisk forpliktelse til å kjøpe til den spesifiserte prisen og på de angitte vilkårene.
+
+### 3.2 Forretningssystemenes rolle i innkjøpsprosessen
+<!-- inputHash: b3975575c246c27e69cbde168c0f19323ed340d4a63415e98e9a5fbebbd9270c -->
+
+#### 1
+Spørsmål: Hvorfor blir innkjøpsprosessen raskere og gir færre feil med et forretningssystem?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Forretningssystemet forenkler kommunikasjonen og koordineringen av arbeidet mellom funksjonsområdene, som samspiller tett i prosessen.
+- Det eliminerer mye papirarbeid og tidkrevende manuelle trinn.
+- Dermed fullføres oppgavene raskere og med færre feil.
+
+#### 2
+Spørsmål: Hvordan hjelper forretningssystemer med å overvåke innkjøpsprosessen?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Forretningssystemer spiller en kritisk rolle i gjennomføringen av anskaffelsesprosessen.
+- De gir utførelsesinformasjonen som er nødvendig for å overvåke prosessen.
+- De forenkler kommunikasjonen og koordineringen mellom funksjonsområdene, så arbeidet kan følges på tvers av dem.
+
+#### 3
+Spørsmål: Hva er forskjellen mellom innkjøp med mye manuelt arbeid og innkjøp i et svært automatisert miljø med et bedriftssystem?
+Læringsutbytte:
+- «kunne gjennomføre forretningsprosessene salg, innkjøp, kundeservice og produksjon i et ERP system»
+Hovedpunkter:
+- Uten bedriftssystem er det mye papirarbeid og tidkrevende manuelle trinn.
+- Bedriftssystemet eliminerer mye av dette, så oppgaver fullføres raskere og med færre feil.
+- I svært automatiserte miljøer kan bedriftssystemet automatisk administrere og gjennomføre visse oppgaver og redusere tidsbruken.

@@ -269,3 +269,96 @@ Hovedpunkter:
 - Notatene har ikke stoff om SSB, så de sier ikke hvilke problemer SSB møtte.
 - Generelt fra notatene: et ES administrerer og utfører forretningsprosesser, og ERP-systemet integrerer funksjonelle og tverrfunksjonelle prosesser og deler data i hele organisasjonen.
 - Programpakker har fordelen av å samle de fleste prosessene i en tett integrert pakke, mens beste løsninger koster ekstra å integrere med andre systemer.
+
+## Forklaringsspørsmål
+
+### 2.1 Forretningssystemer
+<!-- inputHash: e9b7d5bbebca514f876d72b822f147401d6843c0405c1e8212a809fc463c639a -->
+
+#### 1
+Spørsmål: Forklar hvordan bedriftssystemer har utviklet seg fra stormaskiner til dagens systemer, og hvorfor.
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Systemene har gått fra frittstående systemer på store, dyre datamaskiner til pakkede applikasjoner og distribuerte systemer på billigere, mindre systemer.
+- Utviklingen gikk fra dyre stormaskiner, via kostnadseffektive og skalerbare trelags klient-server-applikasjoner, til dagens SOA-baserte systemer.
+- Paradigmeskiftet skjedde samtidig med globalisering og reengineering av forretningsprosesser (BPR).
+- BPR dukket opp på 1990-tallet som en måte å omorientere driften rundt forretningsprosesser, for bedre å administrere og kontrollere den globale, distribuerte organisasjonen.
+
+#### 2
+Spørsmål: Hva er et ERP-system, og hvordan henger det sammen med CRM, SCM, SRM og PLM?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Et ERP-system er et IT-system som støtter og automatiserer forretningsprosesser ved å integrere aktiviteter og dele data i hele organisasjonen.
+- ERP fokuserer primært på den interne driften, for eksempel produksjon, personal, økonomi og regnskap, salg og distribusjon og innkjøp.
+- ERP-systemet er hjertet og sjelen i de fleste bedrifters ES-landskap, og prosessene utvides og kompletteres av CRM, SCM, SRM og PLM for å samarbeide med leverandører og kunder.
+- Samlingen av disse systemene kalles en applikasjonspakke, som suiteleverandører som SAP og Oracle tilbyr.
+
+#### 3
+Spørsmål: Hva er forskjellen mellom programpakker, de beste løsningene og nisjeapplikasjoner?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Programpakker inneholder de fleste forretningsprosessene som trengs for å drive et selskap, i en tett integrert pakke.
+- De beste løsningene har gjerne litt bedre funksjonalitet, men gir ekstra kostnad ved å integrere dem med andre applikasjoner og systemer.
+- Nisjeapplikasjoner leveres av mindre ISV-er og bygger oppå eller mellom programpakker og de beste applikasjonene for å håndtere svært spesifikke forretningsprosesser.
+
+### 2.2 Datatyper i forretningssystemer
+<!-- inputHash: e5b6f400d135ff08d6980ab3961e94effba6be92edccef37ed4a41753cf46fe3 -->
+
+#### 1
+Spørsmål: Hva er forskjellen mellom organisasjonsdata, masterdata og transaksjonsdata i et ERP-system?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Det finnes tre typer data i ERP-systemer: organisasjonsdata, masterdata og transaksjonsdata.
+- Organisasjonsdata beskriver organisasjonen, for eksempel et avdelingsnavn.
+- Masterdata beskriver for eksempel en leverandør, som leverandørnavnet.
+- Transaksjonsdata gjelder en enkelt hendelse, for eksempel antall varer bestilt.
+
+#### 2
+Spørsmål: Forklar hvorfor avdelingsnavn, leverandørnavn og antall varer bestilt hører til ulike datatyper.
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- Avdelingsnavnet er organisasjonsdata, fordi det sier noe om hvordan organisasjonen er bygd opp.
+- Leverandørnavnet er masterdata, fordi det hører til leverandøren og ikke til én bestilling.
+- Antall varer bestilt er transaksjonsdata, fordi det gjelder én bestemt bestilling.
+
+#### 3
+Spørsmål: Hvordan henger de tre datatypene sammen når bedriften bestiller varer fra en leverandør?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- Bestillingen bruker masterdata, som leverandørnavnet.
+- Antall varer bestilt registreres som transaksjonsdata.
+- Avdelingen som bestiller, er organisasjonsdata, for eksempel avdelingsnavnet.
+
+### 2.4 Oversikt over SAP
+<!-- inputHash: 795ef04a683d4fea8d8b897e8eda56f00fab304c6bfd39b7f504e638198c6215 -->
+
+#### 1
+Spørsmål: Hvorfor regnes SAP som en sentral leverandør av bedriftssystemer?
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- SAP er verdens største og ledende ES-leverandør.
+- SAP var det første selskapet som skapte et fullstendig integrert og globalt ERP-system.
+
+#### 2
+Spørsmål: Forklar hvordan SAPs vekst henger sammen med utviklingen av bedriftssystemer.
+Læringsutbytte:
+- «bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift»
+Hovedpunkter:
+- SAPs vekst og ekspansjon gikk parallelt med utviklingen og adopsjonen av ES-løsninger.
+- Som det første selskapet med et fullstendig integrert og globalt ERP-system var SAP tidlig ute i den utviklingen.
+
+#### 3
+Spørsmål: Hvorfor er det nyttig å kjenne SAP når man skal forstå bedriftssystemer?
+Læringsutbytte:
+- «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
+Hovedpunkter:
+- SAP er verdens største ES-leverandør.
+- SAP skapte det første fullstendig integrerte og globale ERP-systemet.
+- Fordi veksten fulgte utviklingen og adopsjonen av ES-løsninger, viser SAPs historie også hvordan bedriftssystemene har utviklet seg.
