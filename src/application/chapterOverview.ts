@@ -2,6 +2,7 @@
 import { quizReady, type SubchapterStatus } from "@/domain/summary";
 import { chapterReviewState, type ChapterReviewState } from "./chapterReview";
 import type { Chapter, ChapterReview, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
+import { offeredExplanationQuestions } from "./explanationPractice";
 import { reportComment } from "./quiz";
 import { statusOf } from "./subchapterStatus";
 
@@ -135,6 +136,12 @@ export type SubchapterSummaryResult =
       quizReady: boolean;
       /** Om siste klare versjon er meldt som feil (1.9b). Alltid `false` uten klar versjon. */
       reported: boolean;
+      /**
+       * Antallet forklaringsspørsmål eieren kan trene på i delkapittelet (5.2): de aktive, og bare når
+       * delkapittelet har notater (`offeredExplanationQuestions`). 0 når de ikke kan leses, så
+       * sammendraget og quizen virker som før.
+       */
+      explanationQuestions: number;
     }
   | { status: "notFound" }
   | Unavailable;
@@ -154,9 +161,10 @@ export async function getSubchapterSummary(
   for (const chapter of chapters.value) {
     const subchapter = chapter.subchapters.find((s) => s.number === number);
     if (!subchapter) continue;
-    const [summaries, banks] = await Promise.all([
+    const [summaries, banks, explanations] = await Promise.all([
       data.listSummaryVersions([subchapter.id]),
       data.listQuestionBanks([subchapter.id]),
+      data.listExplanationQuestions(subchapter.id),
     ]);
     if (summaries.status !== "ok") return summaries;
     if (banks.status !== "ok") return banks;
@@ -180,6 +188,8 @@ export async function getSubchapterSummary(
       summary,
       quizReady: quizReady(status),
       reported,
+      explanationQuestions:
+        explanations.status === "ok" ? offeredExplanationQuestions(subchapter, explanations.value).length : 0,
     };
   }
   return { status: "notFound" };

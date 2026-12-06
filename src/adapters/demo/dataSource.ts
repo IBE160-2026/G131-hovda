@@ -21,6 +21,7 @@ import type {
   ChapterReview,
   Course,
   DataSource,
+  ExplanationPractice,
   ExplanationQuestion,
   ModelAnswer,
   NewQuiz,
@@ -863,5 +864,22 @@ export class DemoDataSource implements DataSource {
   async listExplanationQuestions(): Promise<ReadResult<ExplanationQuestion[]>> {
     if (!this.demo) return unavailable;
     return { status: "ok", value: [] };
+  }
+
+  /** Uten forklaringsspørsmål finnes ingen øvinger i demoen ennå (5.6). */
+  async listExplanationPractices(): Promise<ReadResult<ExplanationPractice[]>> {
+    if (!this.demo) return unavailable;
+    return { status: "ok", value: [] };
+  }
+
+  // Trening på forklaring kommer i demoen med 5.6. Til da lagres ingenting.
+  async createExplanationPractice() {
+    return unavailable;
+  }
+  async saveExplanationAnswer() {
+    return unavailable;
+  }
+  async saveExplanationAssessment() {
+    return unavailable;
   }
 }

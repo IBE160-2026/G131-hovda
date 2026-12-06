@@ -123,6 +123,16 @@ export const selfAssessmentMissingMessage = "Velg ett av de tre valgene.";
 export const modelAnswerMissingMessage = "Modellsvaret til dette spørsmålet er ikke laget ennå.";
 export const nextQuestionLabel = "Neste spørsmål";
 
+// Trening på forklaring (5.2).
+export const explanationPracticeLabel = "Tren på forklaring";
+export const explanationPracticeIntro =
+  "Svar med egne ord, som på muntlig eksamen. Etterpå ser du modellsvaret og vurderer selv hvor mye du fikk med.";
+export const explanationWholeCourseText = "Hele emnet";
+export const explanationNotFoundMessage = "Det finnes ingen forklaringsspørsmål å trene på her.";
+export const explanationEmptyAnswerMessage = "Skriv et svar før du lagrer.";
+export const explanationDoneMessage = "Du har svart på alle spørsmålene.";
+export const endPracticeLabel = "Avslutt";
+
 /** «Kapittelgjennomgangen for kapittel 1 er klar.» */
 export function chapterReviewReadyText(chapterNumber: number): string {
   return `Kapittelgjennomgangen for kapittel ${chapterNumber} er klar.`;

@@ -388,6 +388,33 @@ describe("getSubchapterSummary", () => {
     expect(await ready("1.1")).toBe(true);
   });
 
+  it("gir antallet aktive forklaringsspørsmål, og 0 uten notater eller når de ikke kan leses", async () => {
+    const { data, courseId } = await smallChapter();
+    const count = async (number: string) => {
+      const result = await getSubchapterSummary(data, courseId, number);
+      if (result.status !== "ok") throw new Error(result.status);
+      return result.explanationQuestions;
+    };
+    expect(await count("1.1")).toBe(0);
+    const sub = data.chapters[0].subchapters[0];
+    const question = (text: string) => ({
+      text,
+      learningOutcomes: ["x"],
+      points: ["p"],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "forklaring.v1",
+    });
+    await data.replaceExplanationQuestions(sub.id, [question("En?"), question("To?")]);
+    expect(await count("1.1")).toBe(2);
+    sub.noteText = "*Ingen notater ennå.*";
+    expect(await count("1.1")).toBe(0);
+    sub.noteText = "Notat en";
+    data.explanationReadsDown = true;
+    const down = await getSubchapterSummary(data, courseId, "1.1");
+    expect(down).toMatchObject({ status: "ok", explanationQuestions: 0, summary: { text: "Sammendrag av 1.1." } });
+  });
+
   it("gir `unavailable` når banken ikke kan leses", async () => {
     const { data, courseId } = await smallChapter();
     data.bankReadsDown = true;

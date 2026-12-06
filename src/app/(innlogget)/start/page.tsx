@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listChapterOverview, type ChapterOverview } from "@/application/chapterOverview";
 import type { DataSource, ReadResult, StudyPlan } from "@/application/dataSource";
+import { explanationPracticeSubchapters } from "@/application/explanationPractice";
 import { getClock, getDataSourceForRender } from "@/composition/server";
 import { osloDate } from "@/domain/studyPlan";
 import { ChapterList } from "../../_screens/ChapterList";
@@ -12,7 +13,14 @@ import { Progress } from "../../_screens/Progress";
 import { todaysSuggestion } from "../../_screens/todaysSuggestion";
 import { UnavailableMessage } from "../../_screens/UnavailableMessage";
 import { OwnerOnly } from "../OwnerOnly";
-import { chapterReviewReadyText, continueChapterReviewLabel, startChapterReviewLabel } from "../emner/formState";
+import {
+  chapterReviewReadyText,
+  continueChapterReviewLabel,
+  explanationPracticeIntro,
+  explanationPracticeLabel,
+  startChapterReviewLabel,
+} from "../emner/formState";
+import { startExplanationPracticeAction } from "../emner/[id]/forklaring/[ovingId]/actions";
 import { pageMain, primaryButton, secondaryButton, textLink } from "../emner/styles";
 import { logOut } from "./actions";
 
@@ -78,6 +86,27 @@ function ReadyReviews({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * «Tren på forklaring» for hele emnet (FR-18), når minst ett delkapittel har notater og aktive
+ * forklaringsspørsmål. Ingenting ellers, og heller ikke når spørsmålene ikke kan leses.
+ */
+function ExplanationPractice({ subchapters, courseId }: { subchapters: ReadResult<string[]>; courseId: string }) {
+  if (subchapters.status !== "ok" || subchapters.value.length === 0) return null;
+  return (
+    <section aria-labelledby="forklaring" className="flex flex-col gap-3 rounded-2xl bg-card px-5 py-4">
+      <h2 id="forklaring" className="text-lg font-semibold">
+        {explanationPracticeLabel}
+      </h2>
+      <p className="max-w-prose">{explanationPracticeIntro}</p>
+      <form action={startExplanationPracticeAction.bind(null, courseId, null)}>
+        <button type="submit" className={secondaryButton}>
+          {explanationPracticeLabel}
+        </button>
+      </form>
+    </section>
   );
 }
 
@@ -151,7 +180,11 @@ export async function ActiveCourse() {
     );
   }
 
-  const [chapters, plan] = await Promise.all([listChapterOverview(data, course.id), data.getStudyPlan(course.id)]);
+  const [chapters, plan, explanation] = await Promise.all([
+    listChapterOverview(data, course.id),
+    data.getStudyPlan(course.id),
+    explanationPracticeSubchapters(data, course.id),
+  ]);
   // Kan planen ikke leses, vises emnet uten eksamensdato og uten foran/bak.
   const studyPlan = plan.status === "ok" ? plan.value : null;
   const today = getClock().today();
@@ -167,6 +200,7 @@ export async function ActiveCourse() {
         repeatedToday={repeatedToday}
       />
       <ReadyReviews chapters={chapters} href={reviewHref(course.id)} />
+      <ExplanationPractice subchapters={explanation} courseId={course.id} />
       <Progress chapters={chapters} plan={studyPlan} today={today} />
       <p className="text-sm font-semibold text-muted">Aktivt emne</p>
       <CourseHeader course={course} examDate={studyPlan?.examDate} />

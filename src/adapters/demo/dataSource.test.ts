@@ -78,6 +78,14 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(await data.listReviewQuestions("ukjent")).toEqual({ status: "ok", value: [] });
   });
 
+  it("gir ingen forklaringsspørsmål eller øvinger og lagrer ingen øving, svar eller vurdering ennå (5.6)", async () => {
+    expect(await data.listExplanationQuestions()).toEqual({ status: "ok", value: [] });
+    expect(await data.listExplanationPractices()).toEqual({ status: "ok", value: [] });
+    expect(await data.createExplanationPractice()).toEqual({ status: "unavailable" });
+    expect(await data.saveExplanationAnswer()).toEqual({ status: "unavailable" });
+    expect(await data.saveExplanationAssessment()).toEqual({ status: "unavailable" });
+  });
+
   it("viser antall og åpen gjennomgang uten avkrysning for kapittel 1–3 (4.6)", async () => {
     const overview = await listChapterOverview(data, courseId);
     if (overview.status !== "ok") throw new Error(overview.status);
@@ -514,6 +522,7 @@ describe("DemoDataSource med en ugyldig fil", () => {
     expect(await data.listChapterReviews("demo-kapittel-1")).toEqual(unavailable);
     expect(await data.listModelAnswers(["demo-k1-r01"])).toEqual(unavailable);
     expect(await data.createChapterReview("demo-kapittel-1")).toEqual(unavailable);
+    expect(await data.listExplanationPractices()).toEqual(unavailable);
     expect(await listChapterOverview(data, courseId)).toEqual(unavailable);
     expect(await getSubchapterSummary(data, courseId, "1.2")).toEqual(unavailable);
   });
