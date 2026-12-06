@@ -168,4 +168,4 @@
 - [x] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — kjør migreringen `20261206120000_explanation_practice.sql` mot `dev` og så `npm run test:dev` (løst 2026-12-06)
 - [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — manuell sjekk mot `dev`: «Tren på forklaring» fra delkapittel og emne, svar, modellsvar, selvvurdering, neste/avslutt, omlasting, 375 px
 - [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — test at knappene starter riktig omfang (delkapittel eller emne) når det finnes et DOM-testoppsett (se deferred-work.md)
-- [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — kjør `20261206120000_explanation_practice.sql` mot `prod` før 5.2 merges, og koble CLI-en tilbake til `dev`
+- [x] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — kjør `20261206120000_explanation_practice.sql` mot `prod` før 5.2 merges, og koble CLI-en tilbake til `dev` (løst 2026-12-06)
