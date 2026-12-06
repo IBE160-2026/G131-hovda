@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-09-2026 22:11
-last_updated: 12-06-2026 14:29
+last_updated: 12-06-2026 15:51
 project: G131-hovda
 project_key: NOKEY
 tracking_system: file-system
@@ -75,7 +75,7 @@ development_status:
   5-3-eieren-får-en-vurdering-etter-hver-økt: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   5-4-appen-gir-et-forklaringsspørsmål-etter-quizen: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   5-5-dagens-forslag-tar-med-repetisjon-av-svake-temaer: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
-  5-6-demoen-viser-forklaringsspørsmål-og-en-eksempelvurdering: backlog
+  5-6-demoen-viser-forklaringsspørsmål-og-en-eksempelvurdering: review
   epic-5-retrospective: optional
 
   epic-6: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
