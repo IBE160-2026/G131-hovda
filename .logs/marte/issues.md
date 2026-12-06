@@ -159,7 +159,7 @@
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A4: `*.dev.test.ts` for hele kapittelgjennomgangen med `SupabaseDataSource` (flyten hos eieren er aldri kjørt med den ekte adapteren)
 - [ ] 2026-12-05 [epic-4-retrospektiv](954-2026-12-05-21-39-11-epic-4-retrospektiv.md) — A5: avgjør hva planen gjør med delkapitler som kom etter planstart (kapittel 3 kom til `prod` 05.12, R₀ er låst)
 - [x] 2026-12-05 [retro-4-a1-bygg](953-2026-12-05-21-56-59-retro-4-a1-bygg.md) — etter deploy av A1: sjekk at kapittellisten i `prod` viser «Kapittelgjennomgang klar» for kapittel 2 når 2.1 er krysset av (løst 2026-12-05: Marte har sjekket i `prod`, alt ok)
-- [ ] 2026-12-05 [omfang-for-10-12](952-2026-12-05-22-18-16-omfang-for-10-12.md) — bygg 5.1, 5.2 og 5.6 med `bmad-build` før 10.12 (5.3–5.5 og Epic 6 er utsatt)
+- [x] 2026-12-05 [omfang-for-10-12](952-2026-12-05-22-18-16-omfang-for-10-12.md) — bygg 5.1, 5.2 og 5.6 med `bmad-build` før 10.12 (5.3–5.5 og Epic 6 er utsatt) (løst 2026-12-06)
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — kjør migreringen `20261205130000_explanation_questions.sql` mot `prod` før 5.1 merges og deployes (løst 2026-12-05)
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — lag `## Forklaringsspørsmål` for IBE430 kapittel 1–3 etter `forklaring.v1` og importer til `dev`, før 5.2 (løst 2026-12-06: `ffd6ac5`, 33 spørsmål importert til `dev`)
 - [x] 2026-12-05 [story-5-1-bygg](951-2026-12-05-22-57-58-story-5-1-bygg.md) — 5.2: svar skal peke på `explanation_questions` med `on delete no action`; avklar samspillet med `on delete cascade` fra delkapittel og eier (løst 2026-12-06)
@@ -169,3 +169,4 @@
 - [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — manuell sjekk mot `dev`: «Tren på forklaring» fra delkapittel og emne, svar, modellsvar, selvvurdering, neste/avslutt, omlasting, 375 px
 - [ ] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — test at knappene starter riktig omfang (delkapittel eller emne) når det finnes et DOM-testoppsett (se deferred-work.md)
 - [x] 2026-12-06 [story-5-2-bygg](949-2026-12-06-14-29-49-story-5-2-bygg.md) — kjør `20261206120000_explanation_practice.sql` mot `prod` før 5.2 merges, og koble CLI-en tilbake til `dev` (løst 2026-12-06)
+- [ ] 2026-12-06 [story-5-6-bygg](948-2026-12-06-15-51-46-story-5-6-bygg.md) — manuell sjekk av `/demo`: «Tren på forklaring» fra emnet og et delkapittel, svar, modellsvar, selvvurdering, neste/avslutt, omlasting, 375 px
