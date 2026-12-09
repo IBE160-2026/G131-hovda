@@ -8,6 +8,47 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 - Marte Hovda Hansen
 
+## Prosess og KI-bruk
+
+Appen er utviklet med Claude Code i VS Code og BMAD Method 6.12 (`_bmad/` og `.claude/skills/`). KI-en har skrevet koden og innholdet. Marte har tatt valgene, godkjent hvert steg og kontrollert resultatet. Alle valg og alle steg er sporbare i repoet.
+
+### Fra plan til kode
+
+1. **Planlegging** (`G131-hovda/planning-artifacts/`):
+   - produktbriefen (`briefs/`);
+   - PRD-en med addendum og vurderinger (`prds/`);
+   - arkitekturen med reviews (`architecture/`);
+   - epics og stories med akseptansekriterier (`epics.md`).
+2. **Sprintplan:** `G131-hovda/implementation-artifacts/sprint-status.yaml` viser status for hver story og epic, og handlingspunktene fra retroene.
+3. **Hver story** bygges med `bmad-build`:
+   - en kontekst per epic (`epic-<n>-context.md`);
+   - en spec (`spec-<n>-<m>-*.md`) med Martes valg og en I/O-matrise for akseptansekriteriene;
+   - implementering, og så review med tre uavhengige reviewere (blind, edge case og verifisering);
+   - retting.
+
+   Hvert funn står i specens Review Triage Log som rettet, utsatt eller avvist, med begrunnelse. Utsatte funn står i `deferred-work.md`.
+4. **Pull request:** hver story får sin egen branch og PR. CI (`.github/workflows/ci.yml`) kjører typecheck, lint og testene, og Vercel bygger en forhåndsvisning. PR-en merges når begge har passert. Migreringer kjøres mot `dev`, så mot `prod` før merge, hver gang etter Martes ja.
+5. **Retrospektiv etter hver epic:** retroen gjennomgår epicen med review av hele diffen og en dom på om akseptansekriteriene er nådd. Retroene for Epic 3–5 står i `implementation-artifacts/epic-<n>-retro-*.md`.
+6. **Kursendringer:** større endringer i planen er besluttet i en sprint change proposal med begrunnelse og konsekvenser (`planning-artifacts/sprint-change-proposal-*.md`):
+   - **19.11.2026:** KI-innholdet lages på forhånd i Claude Code, ikke av appen.
+   - **05.12.2026:** mindre omfang før 10.12. Story 5.3–5.5 og Epic 6 er utsatt.
+
+### Sesjonslogg
+
+Hver arbeidsøkt med Claude Code er logget i `.logs/marte/`, med én fil per økt: Oppgave, Plan, Resultat og Åpne punkter. Regelen står i `CLAUDE.md` og følges med skillen `sesjonslogg`. Åpne punkter fra alle øktene er samlet i `.logs/marte/issues.md`, med dato og lenke til økta. Lukkede punkter blir stående med løsningsdato og begrunnelse.
+
+### KI i innholdet
+
+Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsvarene og forklaringsspørsmålene lages i Claude Code etter versjonerte instruksjoner i `G131-hovda/notater/_instruksjoner/`, og bare fra Martes notater og emnets læringsutbytte. Importen sjekker at hver tekst er laget fra notatene slik de er nå (`inputHash`), og lagrer modellen og instruksjonsversjonen. Marte leser innholdet faglig før det går til `prod`.
+
+### Kontroll av KI-generert kode
+
+- **Enhetstester** (Vitest) for domenet, brukstilfellene, adapterne og skjermene kjøres i CI.
+- **Testene mot `dev`** (`npm run test:dev`) sjekker SQL, RLS og triggere mot den ekte databasen.
+- **ESLint** stopper importer som bryter lagene i arkitekturen (`src/domain` og `src/application` kan ikke importere `app`, `adapters` eller `composition`).
+- **Review-funn** er vurdert ett for ett. Mange er avvist med begrunnelse, så ikke alle KI-forslag er tatt inn.
+- **Manuelle sjekker** i nettleseren er gjort mot `dev` og `/demo`. De som ikke er gjort, står åpne i `issues.md`.
+
 ## Kjøre appen lokalt
 
 Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Node.js 20.9 eller nyere.
