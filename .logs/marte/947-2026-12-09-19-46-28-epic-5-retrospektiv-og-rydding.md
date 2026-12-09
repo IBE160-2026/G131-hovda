@@ -23,6 +23,8 @@ Sette Epic 5 til done, kjøre retrospektiv for Epic 5, og rydde i `issues.md` og
 - **README** (`91b297e`): ny seksjon «Prosess og KI-bruk» med fire deler: fra plan til kode, sesjonsloggen, KI i innholdet og kontroll av KI-generert kode.
 - **`issues.md`:** av 37 åpne punkter er 6 lukket med begrunnelse og kilde, og 22 er merket «utsatt til etter innlevering 10.12.2026». Tre har fått henvisning til B1 eller B2. Ingen linjer er slettet.
 
+- **`technology.md` fjernet** (`67c3b22`, Martes ønske): `planning-artifacts/architecture/technology.md` gjaldt pytagoras-website-v2 og ble ikke brukt noe sted. Punktet fra 2026-11-16 i `issues.md` er lukket.
+
 ### Åpne punkter
 - B3 (S1 i retroen): avgjør hva som skjer med forklaringsspørsmål når notatene er endret og importen sier «utdatert»: tilby som nå, skjul eller merk.
 - B4: lærdom om prosessen. Åpne rettelser fra forrige retro bygges før neste epic, eller står i specen til den første storyen som rører samme kode.
