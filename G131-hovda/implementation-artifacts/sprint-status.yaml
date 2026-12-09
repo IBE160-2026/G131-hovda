@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-09-2026 22:11
-last_updated: 12-09-2026 19:34
+last_updated: 12-09-2026 19:44
 project: G131-hovda
 project_key: NOKEY
 tracking_system: file-system
@@ -69,14 +69,14 @@ development_status:
   4-6-demoen-viser-kapittelgjennomgang-med-eksempeltilbakemelding: done
   epic-4-retrospective: done
 
-  epic-5: in-progress
+  epic-5: done  # 5.3–5.5 utsatt 05.12.2026; retro godkjent med åpne punkter 09.12.2026
   5-1-importen-lager-forklaringsspørsmål: done
   5-2-eieren-trener-på-forklaringsspørsmål-selv: done
   5-3-eieren-får-en-vurdering-etter-hver-økt: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   5-4-appen-gir-et-forklaringsspørsmål-etter-quizen: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   5-5-dagens-forslag-tar-med-repetisjon-av-svake-temaer: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   5-6-demoen-viser-forklaringsspørsmål-og-en-eksempelvurdering: done
-  epic-5-retrospective: optional
+  epic-5-retrospective: done
 
   epic-6: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   epic-6-retrospective: optional
@@ -105,3 +105,34 @@ action_items:
     owner: "Marte (valg), dev (bmad-build)"
     status: done
     ref: "G131-hovda/implementation-artifacts/epic-4-retro-2026-12-05.md"
+  - id: "epic-5-retro-item-4-tidspunkter-h1-a3-fra-epic-4-sammenlign"
+    epic: 5
+    action: "Tidspunkter (H1, A3 fra Epic 4): sammenlign answeredAt og skippedAt som
+      tid (Date.parse) i explanationOrder, lastAnswered, chapterReview.ts og sorteringene
+      i Supabase-adapteren, med test i PostgREST-formatet"
+    owner: "dev (bmad-build)"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-5-start-fra-startsiden-h17-manuell-sjekk-a"
+    epic: 5
+    action: "Start fra startsiden (H17): manuell sjekk av «Tren på forklaring» for
+      hele emnet mot dev, test av at startsiden sender (courseId, null), og en dev-test
+      som svarer i en øving for hele emnet"
+    owner: "Marte (sjekk), dev (test)"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-6-utdaterte-forklaringsspørsmål-h3-avgjør"
+    epic: 5
+    action: "Utdaterte forklaringsspørsmål (H3): avgjør S1 (tilby som nå, skjul eller
+      merk), og rett treningen og demoeksporten etter valget"
+    owner: "Marte (valg), dev"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-7-lærdom-åpne-rettelser-fra-forrige-retro"
+    epic: 5
+    action: "Lærdom: åpne rettelser fra forrige retro bygges før neste epic eller
+      står i specen til første story som rører samme kode, og epic-konteksten lister
+      kjente feil i kode som gjenbrukes (H1, H2)"
+    owner: "Marte (prosess), dev"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
