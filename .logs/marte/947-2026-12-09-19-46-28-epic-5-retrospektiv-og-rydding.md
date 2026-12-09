@@ -25,7 +25,16 @@ Sette Epic 5 til done, kjøre retrospektiv for Epic 5, og rydde i `issues.md` og
 
 - **`technology.md` fjernet** (`67c3b22`, Martes ønske): `planning-artifacts/architecture/technology.md` gjaldt pytagoras-website-v2 og ble ikke brukt noe sted. Punktet fra 2026-11-16 i `issues.md` er lukket.
 
+- **Manuell sjekk av start fra startsiden (B2):**
+  - `npm run dev` mot `dev`, etter kontroll av at URL-en er `dev` og at port 3000 er ledig. Marte klikket gjennom.
+  - Serverloggen viser `POST /start`.
+  - En lesespørring med service role ga én øving uten delkapittel, med 33 spørsmål og 3 svar, alle vurdert. Før sjekken var det 0.
+  - «Avslutt» gikk til `/start`.
+  - Punktet i `issues.md` er lukket, og retrodokumentet har fått en merknad.
+  - Serveren er stoppet.
+
 ### Åpne punkter
+- B2: testene gjenstår, både test av at startsiden sender `(courseId, null)` og en `*.dev.test.ts` som svarer i en øving for hele emnet. Det står alt i `issues.md` (2026-12-06, knappenes omfang).
 - B3 (S1 i retroen): avgjør hva som skjer med forklaringsspørsmål når notatene er endret og importen sier «utdatert»: tilby som nå, skjul eller merk.
 - B4: lærdom om prosessen. Åpne rettelser fra forrige retro bygges før neste epic, eller står i specen til den første storyen som rører samme kode.
 - AK for 5.1 i `epics.md` sier at «besvarte spørsmål beholdes». Det bør avstemmes med Martes valg (alt trekkes tilbake, men rader og svar beholdes).
