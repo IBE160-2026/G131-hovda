@@ -14,6 +14,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  answerExplanationQuestion,
+  assessExplanationAnswer,
+  getExplanationPractice,
+  startExplanationPractice,
+} from "@/application/explanationPractice";
 import { SupabaseDataSource } from "./dataSource";
 
 // Nøklene importen bruker mot dev, som reserve når .env.local mangler service-nøkkelen.
@@ -1289,5 +1295,95 @@ describe("RLS i dev", () => {
     expect(practicesAfter.data).toEqual([]);
     const answersAfter = await testUser.from("explanation_answers").select("id").eq("practice_id", practice.id);
     expect(answersAfter.data).toEqual([]);
+  });
+
+  // B2 i retroen for epic 5: hele flyten i en øving for hele emnet, med brukstilfellene og den ekte adapteren,
+  // slik startsiden starter den (`startExplanationPracticeAction(courseId, null)`).
+  it("går gjennom en øving for hele emnet med spørsmål fra flere delkapitler: start, svar, modellsvar, vurdering og ferdig", async () => {
+    const service = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const code = `FH${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+    const course = await testUser.from("courses").insert({ code, name: "Hele emnet" }).select("id").single();
+    expect(course.error).toBeNull();
+    const courseId = course.data!.id;
+    createdIds.push(courseId);
+    const chapter = await testUser
+      .from("chapters")
+      .insert({ course_id: courseId, number: 1, title: "En" })
+      .select("id")
+      .single();
+    expect(chapter.error).toBeNull();
+    const subs = await testUser
+      .from("subchapters")
+      .insert([
+        { chapter_id: chapter.data!.id, number: "1.1", position: 1, title: "Del en", note_text: "Notat" },
+        { chapter_id: chapter.data!.id, number: "1.2", position: 2, title: "Del to", note_text: "Notat" },
+      ])
+      .select("id, number");
+    expect(subs.error).toBeNull();
+    const s1 = subs.data!.find((s) => s.number === "1.1")!.id;
+    const s2 = subs.data!.find((s) => s.number === "1.2")!.id;
+
+    const importer = new SupabaseDataSource(service, testUserId);
+    const question = (text: string) => ({
+      text,
+      learningOutcomes: ["kunne forklare flyt"],
+      points: [`Hovedpunkt for ${text}`],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "forklaring.v1",
+    });
+    expect(await importer.replaceExplanationQuestions(s1, [question("En?"), question("To?")])).toMatchObject({ status: "ok" });
+    expect(await importer.replaceExplanationQuestions(s2, [question("Tre?")])).toMatchObject({ status: "ok" });
+    const data = new SupabaseDataSource(testUser, testUserId);
+    const bySubchapter = new Map<string, string>();
+    for (const sub of [s1, s2]) {
+      const listed = await data.listExplanationQuestions(sub);
+      if (listed.status !== "ok") throw new Error("spørsmålene kunne ikke leses");
+      for (const q of listed.value) bySubchapter.set(q.id, sub);
+    }
+
+    // Startsiden: `null` gir en øving for hele emnet med spørsmålene fra begge delkapitlene.
+    const started = await startExplanationPractice(data, courseId, null);
+    if (started.status !== "ok") throw new Error(`øvingen ble ikke startet: ${started.status}`);
+    const practices = await data.listExplanationPractices(courseId);
+    if (practices.status !== "ok") throw new Error("utilgjengelig");
+    expect(practices.value).toHaveLength(1);
+    expect(practices.value[0]).toMatchObject({ id: started.practiceId, subchapterId: null });
+    expect([...practices.value[0].questionIds].sort()).toEqual([...bySubchapter.keys()].sort());
+
+    // Svar på hvert spørsmål, se modellsvaret og vurder, til øvingen er ferdig.
+    const answered: string[] = [];
+    for (let round = 1; round <= 3; round++) {
+      const shown = await getExplanationPractice(data, courseId, started.practiceId);
+      if (shown.status !== "ok" || shown.stage !== "question") throw new Error(`ventet spørsmål ${round}, fikk ${JSON.stringify(shown)}`);
+      expect(shown.subchapter).toBeNull();
+      expect(shown.question).toMatchObject({ number: round, total: 3 });
+      const { questionId } = shown.question;
+      expect(await answerExplanationQuestion(data, courseId, started.practiceId, questionId, ` Svar ${round}. `)).toEqual({
+        status: "ok",
+        saved: true,
+      });
+      const feedback = await getExplanationPractice(data, courseId, started.practiceId);
+      if (feedback.status !== "ok" || feedback.stage !== "feedback") throw new Error(`ventet modellsvar ${round}`);
+      expect(feedback.feedback).toMatchObject({ number: round, answerText: `Svar ${round}.` });
+      expect(feedback.feedback.modelAnswer.points).toEqual([`Hovedpunkt for ${feedback.feedback.questionText}`]);
+      expect(await assessExplanationAnswer(data, courseId, started.practiceId, feedback.feedback.answerId, "noe")).toEqual({
+        status: "ok",
+        saved: true,
+      });
+      answered.push(questionId);
+    }
+    const done = await getExplanationPractice(data, courseId, started.practiceId);
+    expect(done).toMatchObject({ status: "ok", subchapter: null, stage: "done", answered: 3 });
+    // Spørsmålene kom fra begge delkapitlene.
+    expect(new Set(answered.map((id) => bySubchapter.get(id)))).toEqual(new Set([s1, s2]));
+
+    // I databasen: tre svar i øvingen for hele emnet, alle vurdert.
+    const after = await data.listExplanationPractices(courseId);
+    if (after.status !== "ok") throw new Error("utilgjengelig");
+    expect(after.value[0].answers).toHaveLength(3);
+    expect(after.value[0].answers.every((a) => a.selfAssessment === "noe" && a.assessedAt !== null)).toBe(true);
   });
 });
