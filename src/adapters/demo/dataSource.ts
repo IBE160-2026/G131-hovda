@@ -1,15 +1,20 @@
 // Datakilden i demoen (FR-26, AD-3, NFR-5). Leser den frosne demofila i nettleseren. Fila valideres
 // med samme skjema som eksporten bruker. Er den ugyldig, gir alle lesinger og skrivinger `unavailable`.
 //
-// Quizene, elementene og avkrysningene i besøket (2.3), og kapittelgjennomgangene med svar, overhopp
-// og selvvurderinger (4.6), ligger i minnet og speiles etter hver skriving til lageret
-// komposisjonsroten gir (`sessionStorage` i nettleseren), under én nøkkel. Reglene er de samme som i
-// `MemoryDataSource`. Ugyldig, utdatert eller ulesbar tilstand, eller ID-er som ikke finnes i
-// demofila, gir en ny, tom tilstand. Kaster lageret, fortsetter demoen bare i minnet. Emner, kapitler,
-// sammendrag, banker, gjennomgangsspørsmål, modellsvar og feilrapporter lagres aldri.
+// Quizene, elementene og avkrysningene i besøket (2.3), kapittelgjennomgangene med svar, overhopp
+// og selvvurderinger (4.6), og øvingene på forklaringsspørsmål med svar og selvvurderinger (5.6),
+// ligger i minnet og speiles etter hver skriving til lageret komposisjonsroten gir
+// (`sessionStorage` i nettleseren), under én nøkkel. Reglene er de samme som i `MemoryDataSource`.
+// Ugyldig, utdatert eller ulesbar tilstand, eller ID-er som ikke finnes i demofila, gir en ny, tom
+// tilstand. Kaster lageret, fortsetter demoen bare i minnet. Emner, kapitler, sammendrag, banker,
+// gjennomgangsspørsmål, forklaringsspørsmål, modellsvar og feilrapporter lagres aldri.
 //
 // Gjennomgangsspørsmålene og modellsvarene kommer fra fila. I demoen er gjennomgangen åpen for hvert
 // kapittel med spørsmål, uten avkrysning (`reviewAlwaysOpen`). Regelen i appen er uendret.
+//
+// Forklaringsspørsmålene med modellsvar kommer også fra fila, alle aktive, på plass 1, 2 og så videre.
+// Øvingene følger reglene i `MemoryDataSource` (5.2): økt og øving sammen, første svar og første
+// selvvurdering gjelder. Svarene påvirker ikke avkrysning, framdrift, plan eller dagens forslag.
 //
 // Fila har ingen notater eller hasher. Hvert delkapittel får derfor en fast plassholdertekst som
 // notat, og sammendraget og banken får hashen av den, så de uendrede brukstilfellene gir «klart».
@@ -21,9 +26,12 @@ import type {
   ChapterReview,
   Course,
   DataSource,
+  ExplanationAnswer,
   ExplanationPractice,
   ExplanationQuestion,
   ModelAnswer,
+  NewExplanationAnswer,
+  NewExplanationPractice,
   NewQuiz,
   NewWrittenAnswer,
   QuestionBankVersion,
@@ -46,6 +54,7 @@ import {
   DEMO_PLAN,
   validateDemoData,
   type DemoData,
+  type DemoExplanationQuestion,
   type DemoQuestion,
   type DemoReviewQuestion,
   type DemoSubchapter,
@@ -67,8 +76,10 @@ type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
 
 type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
 
-/** Versjonen av tilstanden. Økt i 4.6, så en tilstand fra før gir en ny, tom tilstand. */
-const STATE_VERSION = 2;
+type StoredExplanationPractice = Omit<ExplanationPractice, "answers">;
+
+/** Versjonen av tilstanden. Økt i 4.6 og 5.6, så en tilstand fra før gir en ny, tom tilstand. */
+const STATE_VERSION = 3;
 
 /** Det den besøkende har gjort i besøket. `tick` gir tidspunktene, `nextId` ID-ene. */
 type DemoState = {
@@ -81,6 +92,8 @@ type DemoState = {
   reviews: StoredChapterReview[];
   answers: WrittenAnswer[];
   skips: StoredReviewSkip[];
+  practices: StoredExplanationPractice[];
+  explanationAnswers: ExplanationAnswer[];
 };
 
 const emptyState = (): DemoState => ({
@@ -93,6 +106,8 @@ const emptyState = (): DemoState => ({
   reviews: [],
   answers: [],
   skips: [],
+  practices: [],
+  explanationAnswers: [],
 });
 
 /** ID-en kapittelet får i demoen. */
@@ -110,15 +125,21 @@ const isNat = (v: unknown): v is number => Number.isSafeInteger(v) && (v as numb
 const isNullable = <T>(v: unknown, check: (x: unknown) => x is T): boolean => v === null || check(v);
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
+/** Et forklaringsspørsmål fra fila med delkapittelet og plassen (fra 1). */
+type ExplanationEntry = { subchapterId: string; position: number; question: DemoExplanationQuestion };
+
 /**
  * Tilstanden i `raw`, eller `null` når den er ugyldig, har en annen versjon eller viser til ID-er
  * som ikke finnes i demofila. `subchapters` er delkapitlene i fila, `reviewChapters` kapittel-ID-ene
- * med gjennomgangsspørsmålene, og `startMs` starten av demo-dagen.
+ * med gjennomgangsspørsmålene, `explanations` forklaringsspørsmålene etter ID, `courseId` emnet i
+ * fila og `startMs` starten av demo-dagen.
  */
 function parseState(
   raw: string,
   subchapters: ReadonlyMap<string, DemoSubchapter>,
   reviewChapters: ReadonlyMap<string, readonly DemoReviewQuestion[]>,
+  explanations: ReadonlyMap<string, ExplanationEntry>,
+  courseId: string | null,
   startMs: number,
 ): DemoState | null {
   let value: unknown;
@@ -128,9 +149,10 @@ function parseState(
     return null;
   }
   if (!isObject(value) || value.version !== STATE_VERSION || !isNat(value.tick) || !isNat(value.nextId)) return null;
-  const { quizzes, items, completions, reviews, answers, skips } = value;
+  const { quizzes, items, completions, reviews, answers, skips, practices, explanationAnswers } = value;
   if (!Array.isArray(quizzes) || !Array.isArray(items) || !Array.isArray(completions)) return null;
   if (!Array.isArray(reviews) || !Array.isArray(answers) || !Array.isArray(skips)) return null;
+  if (!Array.isArray(practices) || !Array.isArray(explanationAnswers)) return null;
 
   const quizSubchapter = new Map<string, string>();
   for (const q of quizzes as unknown[]) {
@@ -260,6 +282,57 @@ function parseState(
     skipped.add(`${k.reviewId} ${k.questionId}`);
   }
 
+  // Øvingene på forklaringsspørsmål: spørsmålene finnes i fila og hører til delkapittelet i øvingen.
+  const practiceById = new Map<string, StoredExplanationPractice>();
+  for (const p of practices as unknown[]) {
+    if (
+      !isObject(p) ||
+      !isString(p.id) ||
+      practiceById.has(p.id) ||
+      !isString(p.sessionId) ||
+      sessionIds.has(p.sessionId) ||
+      p.courseId !== courseId ||
+      !(p.subchapterId === null || (isString(p.subchapterId) && subchapters.has(p.subchapterId))) ||
+      !Array.isArray(p.questionIds) ||
+      p.questionIds.length === 0 ||
+      new Set(p.questionIds).size !== p.questionIds.length ||
+      !p.questionIds.every((id) => {
+        const entry = isString(id) ? explanations.get(id) : undefined;
+        return !!entry && (p.subchapterId === null || entry.subchapterId === p.subchapterId);
+      }) ||
+      !isString(p.createdAt)
+    ) {
+      return null;
+    }
+    sessionIds.add(p.sessionId);
+    practiceById.set(p.id, p as StoredExplanationPractice);
+  }
+  const explanationAnswerIds = new Set<string>();
+  const explained = new Set<string>();
+  for (const a of explanationAnswers as unknown[]) {
+    const practice = isObject(a) && isString(a.practiceId) ? practiceById.get(a.practiceId) : undefined;
+    if (
+      !isObject(a) ||
+      !practice ||
+      !isString(a.id) ||
+      explanationAnswerIds.has(a.id) ||
+      answerIds.has(a.id) ||
+      a.sessionId !== practice.sessionId ||
+      !isString(a.questionId) ||
+      !practice.questionIds.includes(a.questionId) ||
+      explained.has(`${practice.id} ${a.questionId}`) ||
+      !isString(a.text) ||
+      a.text.trim() === "" ||
+      !isString(a.answeredAt) ||
+      !(a.selfAssessment === null || SELF_ASSESSMENTS.includes(a.selfAssessment as SelfAssessment)) ||
+      (a.selfAssessment === null ? a.assessedAt !== null : !isString(a.assessedAt))
+    ) {
+      return null;
+    }
+    explanationAnswerIds.add(a.id);
+    explained.add(`${practice.id} ${a.questionId}`);
+  }
+
   // Telleren må gå forbi alle lagrede tidspunkter, så neste skriving blir nyest.
   const stamps = [
     ...(quizzes as StoredQuiz[]).flatMap((q) => [q.createdAt, q.finishedAt]),
@@ -268,6 +341,8 @@ function parseState(
     ...(reviews as StoredChapterReview[]).flatMap((r) => [r.createdAt, r.finishedAt]),
     ...(answers as WrittenAnswer[]).map((a) => a.answeredAt),
     ...(skips as StoredReviewSkip[]).map((k) => k.skippedAt),
+    ...(practices as StoredExplanationPractice[]).map((p) => p.createdAt),
+    ...(explanationAnswers as ExplanationAnswer[]).flatMap((a) => [a.answeredAt, a.assessedAt]),
   ].flatMap((s) => (s === null ? [] : [Date.parse(s)]));
   if (stamps.some((ms) => Number.isNaN(ms))) return null;
   const tick = Math.max(value.tick, ...stamps.map((ms) => ms - startMs + 1));
@@ -282,6 +357,8 @@ function parseState(
     reviews: reviews as StoredChapterReview[],
     answers: answers as WrittenAnswer[],
     skips: skips as StoredReviewSkip[],
+    practices: practices as StoredExplanationPractice[],
+    explanationAnswers: explanationAnswers as ExplanationAnswer[],
   };
 }
 
@@ -307,6 +384,8 @@ export class DemoDataSource implements DataSource {
   private readonly subchapters = new Map<string, DemoSubchapter>();
   /** Gjennomgangsspørsmålene per kapittel-ID, i rekkefølge. */
   private readonly reviewQuestions = new Map<string, readonly DemoReviewQuestion[]>();
+  /** Forklaringsspørsmålene i fila etter ID, med delkapittelet og plassen. */
+  private readonly explanations = new Map<string, ExplanationEntry>();
   private hash: Promise<string> | null = null;
   private readonly storage: DemoStorage | null;
   /** Lest fra lageret første gang den trengs. */
@@ -322,7 +401,12 @@ export class DemoDataSource implements DataSource {
     const validation = validateDemoData(input);
     this.demo = validation.ok ? validation.value : null;
     for (const chapter of this.demo?.chapters ?? []) {
-      for (const sub of chapter.subchapters) this.subchapters.set(sub.id, sub);
+      for (const sub of chapter.subchapters) {
+        this.subchapters.set(sub.id, sub);
+        sub.explanationQuestions.forEach((question, i) =>
+          this.explanations.set(question.id, { subchapterId: sub.id, position: i + 1, question }),
+        );
+      }
       this.reviewQuestions.set(chapterId(chapter.number), chapter.reviewQuestions);
     }
     this.storage = storage ?? null;
@@ -340,7 +424,17 @@ export class DemoDataSource implements DataSource {
     } catch {
       raw = null;
     }
-    const parsed = raw === null ? null : parseState(raw, this.subchapters, this.reviewQuestions, this.startMs);
+    const parsed =
+      raw === null
+        ? null
+        : parseState(
+            raw,
+            this.subchapters,
+            this.reviewQuestions,
+            this.explanations,
+            this.demo?.course.id ?? null,
+            this.startMs,
+          );
     this.loaded = parsed ?? emptyState();
     return this.loaded;
   }
@@ -368,6 +462,8 @@ export class DemoDataSource implements DataSource {
       ...state.items.map((i) => i.id),
       ...state.reviews.flatMap((r) => [r.id, r.sessionId]),
       ...state.answers.map((a) => a.id),
+      ...state.practices.flatMap((p) => [p.id, p.sessionId]),
+      ...state.explanationAnswers.map((a) => a.id),
     ]);
     let id: string;
     do id = `demo-${prefix}${state.nextId++}`;
@@ -818,6 +914,113 @@ export class DemoDataSource implements DataSource {
     return { status: "ok", value: true };
   }
 
+  /** Forklaringsspørsmålene i delkapittelet fra fila, alle aktive, på plass 1, 2 og så videre. */
+  async listExplanationQuestions(subchapterId: string): Promise<ReadResult<ExplanationQuestion[]>> {
+    if (!this.demo) return unavailable;
+    const sub = this.subchapters.get(subchapterId);
+    return ok(
+      (sub?.explanationQuestions ?? []).map((q, i) => ({
+        id: q.id,
+        subchapterId,
+        position: i + 1,
+        text: q.text,
+        learningOutcomes: [...q.learningOutcomes],
+        points: [...q.points],
+        inputHash: "",
+        modelId: DEMO_MODEL_ID,
+        promptVersion: DEMO_PROMPT_VERSION,
+        status: "aktiv" as const,
+        createdAt: this.createdAt,
+        retiredAt: null,
+      })),
+    );
+  }
+
+  private toExplanationPractice(stored: StoredExplanationPractice): ExplanationPractice {
+    return {
+      ...stored,
+      questionIds: [...stored.questionIds],
+      answers: this.state()
+        .explanationAnswers.filter((a) => a.practiceId === stored.id)
+        .sort((a, b) => a.answeredAt.localeCompare(b.answeredAt))
+        .map((a) => ({ ...a })),
+    };
+  }
+
+  async listExplanationPractices(courseId: string): Promise<ReadResult<ExplanationPractice[]>> {
+    if (!this.demo) return unavailable;
+    return ok(
+      this.state()
+        .practices.filter((p) => p.courseId === courseId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((p) => this.toExplanationPractice(p)),
+    );
+  }
+
+  /** Som `create_explanation_practice`: økt og øving sammen, med spørsmål fra emnet (og delkapittelet). */
+  async createExplanationPractice({
+    courseId,
+    subchapterId,
+    questionIds,
+  }: NewExplanationPractice): Promise<WriteResult<ExplanationPractice>> {
+    if (!this.demo) return unavailable;
+    if (courseId !== this.demo.course.id) return unavailable;
+    if (subchapterId !== null && !this.subchapters.has(subchapterId)) return unavailable;
+    const fits = (id: string) => {
+      const entry = this.explanations.get(id);
+      return !!entry && (subchapterId === null || entry.subchapterId === subchapterId);
+    };
+    if (questionIds.length === 0 || new Set(questionIds).size !== questionIds.length || !questionIds.every(fits)) {
+      return unavailable;
+    }
+    const practice: StoredExplanationPractice = {
+      id: this.newId("p"),
+      sessionId: this.newId("o"),
+      courseId,
+      subchapterId,
+      questionIds: [...questionIds],
+      createdAt: this.now(),
+    };
+    this.state().practices.push(practice);
+    this.save();
+    return { status: "ok", value: this.toExplanationPractice(practice) };
+  }
+
+  /** Som triggeren og `on conflict do nothing`: bare spørsmål i øvingen, og første svar gjelder. */
+  async saveExplanationAnswer({ practiceId, sessionId, questionId, text }: NewExplanationAnswer): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    const state = this.state();
+    const practice = state.practices.find((p) => p.id === practiceId);
+    if (!practice || !practice.questionIds.includes(questionId)) return { status: "ok", value: false };
+    // Som den sammensatte fremmednøkkelen: svaret hører til øvingens økt.
+    if (practice.sessionId !== sessionId) return unavailable;
+    if (state.explanationAnswers.some((a) => a.practiceId === practiceId && a.questionId === questionId)) {
+      return { status: "ok", value: false };
+    }
+    state.explanationAnswers.push({
+      id: this.newId("s"),
+      sessionId,
+      practiceId,
+      questionId,
+      text,
+      answeredAt: this.now(),
+      selfAssessment: null,
+      assessedAt: null,
+    });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
+  /** Som `update … where self_assessment is null`: første vurdering gjelder. */
+  async saveExplanationAssessment(answerId: string, assessment: SelfAssessment): Promise<WriteResult<boolean>> {
+    if (!this.demo) return unavailable;
+    const answer = this.state().explanationAnswers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok", value: false };
+    Object.assign(answer, { selfAssessment: assessment, assessedAt: this.now() });
+    this.save();
+    return { status: "ok", value: true };
+  }
+
   // Demoen lagrer aldri emner, kapitler, sammendrag, banker, feilrapporter, studieplaner,
   // gjennomgangsspørsmål, modellsvar eller forklaringsspørsmål.
   async createCourse() {
@@ -857,29 +1060,6 @@ export class DemoDataSource implements DataSource {
     return unavailable;
   }
   async replaceExplanationQuestions() {
-    return unavailable;
-  }
-
-  /** Demofila har ingen forklaringsspørsmål ennå (5.6). */
-  async listExplanationQuestions(): Promise<ReadResult<ExplanationQuestion[]>> {
-    if (!this.demo) return unavailable;
-    return { status: "ok", value: [] };
-  }
-
-  /** Uten forklaringsspørsmål finnes ingen øvinger i demoen ennå (5.6). */
-  async listExplanationPractices(): Promise<ReadResult<ExplanationPractice[]>> {
-    if (!this.demo) return unavailable;
-    return { status: "ok", value: [] };
-  }
-
-  // Trening på forklaring kommer i demoen med 5.6. Til da lagres ingenting.
-  async createExplanationPractice() {
-    return unavailable;
-  }
-  async saveExplanationAnswer() {
-    return unavailable;
-  }
-  async saveExplanationAssessment() {
     return unavailable;
   }
 }

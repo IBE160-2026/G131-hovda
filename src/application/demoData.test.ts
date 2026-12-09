@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// Demodataene (story 2.1, 4.6): skjemaet og brukstilfellet som bygger dem fra datakilden.
+// Demodataene (story 2.1, 4.6, 5.6): skjemaet og brukstilfellet som bygger dem fra datakilden.
 import { describe, expect, it } from "vitest";
 import demoFile from "../../demo-data/demo.json";
 import innhold1 from "../../G131-hovda/notater/IBE430/kapittel-1.innhold.md?raw";
@@ -16,6 +16,7 @@ import {
   serializeDemoData,
   validateDemoData,
   type DemoData,
+  type DemoExplanationQuestion,
   type DemoReviewQuestion,
 } from "./demoData";
 import { studyPlanMessages } from "@/domain/studyPlan";
@@ -117,10 +118,19 @@ const reviewQuestions = (chapter: number): DemoReviewQuestion[] =>
     points: ["Et punkt."],
   }));
 
+/** Tre forklaringsspørsmål med modellsvar for delkapittelet. */
+const explanationQuestions = (number: string): DemoExplanationQuestion[] =>
+  Array.from({ length: 3 }, (_, i) => ({
+    id: `demo-${number}-f0${i + 1}`,
+    text: `Forklar ${i + 1}.`,
+    learningOutcomes: ["kunne noe"],
+    points: ["Et punkt."],
+  }));
+
 /** En gyldig minstefil som testene av skjemaet endrer på. Kapittel 2 og 3 har bare gjennomgangen. */
 function validDemo(): DemoData {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     course: { id: "demo-ibe430", code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" },
     plan: { examDate: "2026-12-10", planStart: "2026-11-30", today: "2026-12-01" },
     chapters: [
@@ -142,6 +152,7 @@ function validDemo(): DemoData {
               correctIndex: 0,
               explanation: "Fordi.",
             })),
+            explanationQuestions: explanationQuestions("1.1"),
           },
         ],
         reviewQuestions: reviewQuestions(1),
@@ -223,9 +234,75 @@ describe("buildDemoData", () => {
     );
   });
 
-  it("sier hvor mange delkapitler og gjennomgangsspørsmål som er skrevet", () => {
+  it("tar med alle aktive forklaringsspørsmål per delkapittel i rekkefølge, uten hasher, modell eller kilde (5.6)", async () => {
+    const data = await withChapters();
+    const result = await build(data);
+    expect(result.explanationQuestions).toBe(21);
+    const s12 = result.data.chapters[0].subchapters[1];
+    const listed = await data.listExplanationQuestions(sub(data, "1.2").id);
+    if (listed.status !== "ok") throw new Error(listed.status);
+    const active = listed.value.filter((q) => q.status === "aktiv");
+    expect(active.length).toBe(3);
+    expect(s12.explanationQuestions).toEqual(
+      active.map((q, i) => ({
+        id: `demo-1.2-f0${i + 1}`,
+        text: q.text,
+        learningOutcomes: q.learningOutcomes,
+        points: q.points,
+      })),
+    );
+    expect(Object.keys(s12.explanationQuestions[0])).toEqual(["id", "text", "learningOutcomes", "points"]);
+    for (const s of result.data.chapters.flatMap((c) => c.subchapters)) {
+      expect(s.explanationQuestions.length, s.number).toBe(3);
+    }
+  });
+
+  it("tar bare med de aktive forklaringsspørsmålene når noen er trukket tilbake", async () => {
+    const data = await withChapters();
+    const s21 = sub(data, "2.1");
+    const second = data.explanationQuestions.find((q) => q.subchapterId === s21.id && q.position === 2)!;
+    Object.assign(second, { status: "trukket", retiredAt: "2026-12-05T00:00:00.000Z" });
+    const result = await build(data);
+    const demo21 = result.data.chapters[1].subchapters[0];
+    expect(demo21.explanationQuestions.map((q) => q.id)).toEqual(["demo-2.1-f01", "demo-2.1-f02"]);
+    expect(demo21.explanationQuestions.map((q) => q.text)).not.toContain(second.text);
+    expect(result.explanationQuestions).toBe(20);
+  });
+
+  it("gir «explanationMissing» og skriver ingenting når et kapittel med delkapitler i demoen mangler forklaringsspørsmål", async () => {
+    const data = await withChapters();
+    const s21 = sub(data, "2.1");
+    for (const q of data.explanationQuestions.filter((x) => x.subchapterId === s21.id)) {
+      Object.assign(q, { status: "trukket", retiredAt: "2026-12-05T00:00:00.000Z" });
+    }
+    expect(await buildDemoData(data, "IBE430")).toEqual({ status: "explanationMissing", chapters: [2] });
+    expect(demoMessages.explanationMissing([2])).toBe(
+      "Kapittel 2 har delkapitler i demoen, men ingen aktive forklaringsspørsmål med modellsvar. Ingenting er skrevet.",
+    );
+  });
+
+  it("krever ikke forklaringsspørsmål for kapittel 3 uten delkapitler i demoen", async () => {
+    const data = await withChapters();
+    const k3 = chapterNumber(data, 3);
+    const k3subs = new Set(k3.subchapters.map((s) => s.id));
+    data.explanationQuestions = data.explanationQuestions.filter((q) => !k3subs.has(q.subchapterId));
+    const result = await build(data);
+    expect(result.data.chapters[2]).toMatchObject({ number: 3, subchapters: [] });
+    expect(result.data.chapters[2].reviewQuestions.length).toBe(5);
+  });
+
+  it("gir «unavailable» når forklaringsspørsmålene ikke kan leses", async () => {
+    const data = await withChapters();
+    data.explanationReadsDown = true;
+    expect(await buildDemoData(data, "IBE430")).toEqual({ status: "unavailable" });
+  });
+
+  it("sier hvor mange delkapitler, gjennomgangsspørsmål og forklaringsspørsmål som er skrevet", () => {
     expect(demoMessages.written(7, "demo-data/demo.json", 15)).toBe(
       "Skrev 7 delkapitler og 15 gjennomgangsspørsmål til demo-data/demo.json.",
+    );
+    expect(demoMessages.written(7, "demo-data/demo.json", 15, 21)).toBe(
+      "Skrev 7 delkapitler, 15 gjennomgangsspørsmål og 21 forklaringsspørsmål til demo-data/demo.json.",
     );
     expect(demoMessages.written(1, "demo-data/demo.json")).toBe("Skrev 1 delkapittel til demo-data/demo.json.");
   });
@@ -279,9 +356,21 @@ describe("buildDemoData", () => {
       ...data.quizQuestions.map((q) => q.id),
       ...data.reviewQuestions.map((q) => q.id),
       ...data.modelAnswers.map((m) => m.id),
+      ...data.explanationQuestions.map((q) => q.id),
     ];
     for (const id of dbIds) expect(json).not.toContain(`"${id}"`);
-    for (const key of ["noteText", "learningGoals", "keyConcepts", "inputHash", "createdAt", "modelId", "status", "source"]) {
+    for (const key of [
+      "noteText",
+      "learningGoals",
+      "keyConcepts",
+      "inputHash",
+      "createdAt",
+      "modelId",
+      "promptVersion",
+      "status",
+      "source",
+      "position",
+    ]) {
       expect(json).not.toContain(`"${key}"`);
     }
     expect(json).not.toContain(data.summaryVersions[0].inputHash);
@@ -365,7 +454,7 @@ describe("buildDemoData", () => {
     const second = serializeDemoData((await build(data)).data);
     expect(second).toBe(first);
     expect(first.endsWith("}\n")).toBe(true);
-    expect(first.split("\n")[1]).toBe('  "schemaVersion": 3,');
+    expect(first.split("\n")[1]).toBe('  "schemaVersion": 4,');
   });
 });
 
@@ -397,7 +486,7 @@ describe("validateDemoData", () => {
     expect(result).toEqual({
       ok: false,
       errors: [
-        "schemaVersion: skal være 3",
+        "schemaVersion: skal være 4",
         "chapters[0].subchapters[0].title: skal ikke være tom",
         "chapters[0].subchapters[0].questions[0].explanation: mangler",
         "chapters[0].subchapters[0].questions[0].options: skal ha fire alternativer",
@@ -460,6 +549,7 @@ describe("validateDemoData", () => {
       q.id = `demo-5.1-q${String(i + 1).padStart(2, "0")}`;
       q.themeId = i % 2 === 0 ? "demo-5.1-t1" : "demo-5.1-t2";
     });
+    demo.chapters[2].subchapters[0].explanationQuestions = explanationQuestions("5.1");
     expect(validateDemoData(demo)).toEqual({
       ok: false,
       errors: [
@@ -507,6 +597,49 @@ describe("validateDemoData", () => {
       ok: false,
       errors: ["chapters[0].reviewQuestions[0].source: ukjent felt"],
     });
+  });
+
+  it("avviser forklaringsspørsmål med feil ID, ukjente felt eller modellsvar uten punkter (5.6)", () => {
+    const demo = validDemo();
+    const [f1, f2, f3] = demo.chapters[0].subchapters[0].explanationQuestions;
+    f1.id = "demo-1.1-f02";
+    f2.points = [];
+    (f3 as Record<string, unknown>).modelId = "claude";
+    expect(validateDemoData(demo)).toEqual({
+      ok: false,
+      errors: [
+        "chapters[0].subchapters[0].explanationQuestions[0].id: skal være «demo-1.1-f01»",
+        "chapters[0].subchapters[0].explanationQuestions[1].points: skal ha minst ett punkt fra modellsvaret",
+        "chapters[0].subchapters[0].explanationQuestions[2].modelId: ukjent felt",
+      ],
+    });
+    const without = validDemo() as unknown as { chapters: { subchapters: Record<string, unknown>[] }[] };
+    delete without.chapters[0].subchapters[0].explanationQuestions;
+    expect(validateDemoData(without)).toEqual({
+      ok: false,
+      errors: ["chapters[0].subchapters[0].explanationQuestions: mangler"],
+    });
+  });
+
+  it("avviser et kapittel blant 1–3 med delkapitler uten forklaringsspørsmål, men godtar kapittel 4 uten (5.6)", () => {
+    const demo = validDemo();
+    demo.chapters[0].subchapters[0].explanationQuestions = [];
+    expect(validateDemoData(demo)).toEqual({
+      ok: false,
+      errors: ["chapters[0].subchapters: skal ha minst ett forklaringsspørsmål med modellsvar når kapittelet har delkapitler"],
+    });
+    const withFour = validDemo();
+    const four = structuredClone(withFour.chapters[0].subchapters[0]);
+    four.number = "4.1";
+    four.id = "demo-4.1";
+    four.themes = [{ id: "demo-4.1-t1" }, { id: "demo-4.1-t2" }];
+    four.questions.forEach((q, i) => {
+      q.id = `demo-4.1-q${String(i + 1).padStart(2, "0")}`;
+      q.themeId = i % 2 === 0 ? "demo-4.1-t1" : "demo-4.1-t2";
+    });
+    four.explanationQuestions = [];
+    withFour.chapters.push({ number: 4, title: "Kapittel fire", subchapters: [four], reviewQuestions: [] });
+    expect(validateDemoData(withFour).ok).toBe(true);
   });
 
   it("avviser ID-er som ikke er laget av strukturen", () => {

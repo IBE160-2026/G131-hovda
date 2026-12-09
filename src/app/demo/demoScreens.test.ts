@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getSubchapterSummary } from "@/application/chapterOverview";
 import { answerQuiz, getQuiz, startQuiz } from "@/application/quiz";
 import { answerReviewQuestion, assessReviewAnswer, getChapterReview, startChapterReview } from "@/application/chapterReview";
+import { getExplanationPractice } from "@/application/explanationPractice";
 import type { DataSource } from "@/application/dataSource";
 import { createDemo, getDemo } from "@/composition/demo";
 import demoFile from "../../../demo-data/demo.json";
@@ -18,7 +19,14 @@ import {
   completedBadge,
   completedMessage,
   dailySuggestionHeading,
+  endPracticeLabel,
+  explanationEmptyAnswerMessage,
+  explanationNotFoundMessage,
+  explanationPracticeLabel,
   modelAnswerHeading,
+  selfAssessmentMissingMessage,
+  nextQuestionLabel,
+  selfAssessmentSavedMessage,
   reviewQuestionNumberText,
   selfAssessmentLabels,
   selfAssessmentQuestion,
@@ -38,6 +46,13 @@ import { DemoCoursesView } from "./DemoCourses";
 import { dailySuggestionSize, planStatus, relativeDayLabel, studyDaysBetween } from "@/domain/studyPlan";
 import { demoCourseLoader, DemoCourseView, loadDemoCourse } from "./emner/[id]/DemoCourse";
 import { DemoSummaryView } from "./emner/[id]/delkapitler/[nummer]/DemoSummary";
+import {
+  answerDemoPractice,
+  assessDemoPractice,
+  DemoExplanationPracticeView,
+  demoPracticePath,
+  startDemoPractice,
+} from "./emner/[id]/forklaring/[ovingId]/DemoExplanationPractice";
 import { DemoQuizView } from "./emner/[id]/delkapitler/[nummer]/quiz/DemoQuiz";
 import {
   answerDemoReview,
@@ -69,11 +84,11 @@ const courses = (source: DataSource) =>
 const today = getDemo().clock.today();
 const course = (source: DataSource, courseId = id) =>
   loadDemoCourse(source, courseId, today).then((result) =>
-    renderToStaticMarkup(createElement(DemoCourseView, { id: courseId, result })),
+    renderToStaticMarkup(createElement(DemoCourseView, { id: courseId, result, startPracticeAction: noop })),
   );
 const summary = (source: DataSource, nummer: string) =>
   getSubchapterSummary(source, id, nummer).then((result) =>
-    renderToStaticMarkup(createElement(DemoSummaryView, { id, result, startQuizAction: noop })),
+    renderToStaticMarkup(createElement(DemoSummaryView, { id, result, startQuizAction: noop, startPracticeAction: noop })),
   );
 
 /** Teksten uten tagger, slik den står på skjermen. */
@@ -115,7 +130,10 @@ describe("emnekortet i demoen", () => {
       expect(html).toContain(`href="/demo/emner/demo-ibe430/delkapitler/${nummer}"`);
     }
     expect(html.match(/>klart</g)).toHaveLength(subchapterCount);
-    for (const word of ["Bytt emne", "Logg ut", "Aktivt emne", "<form", "<button"]) expect(html).not.toContain(word);
+    for (const word of ["Bytt emne", "Logg ut", "Aktivt emne"]) expect(html).not.toContain(word);
+    // Det eneste skjemaet er «Tren på forklaring» (5.6), som ikke endrer emnet.
+    expect(html.match(/<form/g)).toHaveLength(1);
+    expect(html.match(/<button[^>]*>[^<]*<\/button>/g)).toEqual([expect.stringContaining(`>${explanationPracticeLabel}<`)]);
   });
 
   it("sier fra og lenker til emnene når emnet ikke finnes", async () => {
@@ -304,13 +322,13 @@ describe("dagens forslag og foran/bak i demoen", () => {
     for (const line of planLine(0)) expect(html).toContain(line);
     expect(html).toContain(`<time dateTime="${demoFile.plan.examDate}">`);
     // Forslaget er en lenke, ikke et skjema.
-    for (const word of ["<form", "<button"]) expect(html).not.toContain(word);
+    for (const word of ["<form", "<button"]) expect(part).not.toContain(word);
   });
 
   it("bruker demo-dagen fra klokka når `DemoCourse` laster", async () => {
     const result = await demoCourseLoader(id)(createDemo(demoFile).data);
     expect(result.status === "ok" && result.today).toBe(demoFile.plan.today);
-    const html = renderToStaticMarkup(createElement(DemoCourseView, { id, result }));
+    const html = renderToStaticMarkup(createElement(DemoCourseView, { id, result, startPracticeAction: noop }));
     expect(suggestionPart(html)).toContain(suggestionText(suggested));
     for (const line of planLine(0)) expect(html).toContain(line);
   });
@@ -478,6 +496,153 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
         startAction: noop,
         answerAction: () => noop,
         skipAction: () => noop,
+        assessAction: () => noop,
+      }),
+    );
+    expect(html).toContain(demoLoadingMessage);
+  });
+});
+
+const practice = (source: DataSource, ovingId: string, query = new URLSearchParams()) =>
+  getExplanationPractice(source, id, ovingId).then((result) =>
+    renderToStaticMarkup(
+      createElement(DemoExplanationPracticeView, {
+        id,
+        ovingId,
+        result,
+        query,
+        answerAction: () => noop,
+        assessAction: () => noop,
+      }),
+    ),
+  );
+
+/** ID-en på øvingen i adressen fra `startDemoPractice`. */
+const practiceIdOf = (url: string) => decodeURIComponent(url.split("/forklaring/")[1].split("?")[0]);
+
+describe("trening på forklaring i demoen (5.6)", () => {
+  it("viser «Tren på forklaring» for hele emnet på emnesiden og på delkapittelsiden", async () => {
+    const html = await course(createDemo(demoFile).data);
+    expect(html).toContain('id="forklaring"');
+    expect(html).toMatch(new RegExp(`<button type="submit"[^>]*>${explanationPracticeLabel}</button>`));
+    for (const nummer of ["1.1", "2.1"]) {
+      const page = await summary(createDemo(demoFile).data, nummer);
+      expect(page).toMatch(/<button type="submit"[^>]*>Ta quizen<\/button>/);
+      expect(page).toMatch(new RegExp(`<button type="submit"[^>]*>${explanationPracticeLabel}</button>`));
+    }
+  });
+
+  it("starter en øving for hele emnet og for et delkapittel, og går til første spørsmål", async () => {
+    const source = createDemo(demoFile).data;
+    const whole = await startDemoPractice(source, id, null);
+    expect(whole).toMatch(/^\/demo\/emner\/demo-ibe430\/forklaring\/[^/?]+$/);
+    const html = await practice(source, practiceIdOf(whole));
+    const total = demoFile.chapters.flatMap((c) => c.subchapters.flatMap((s) => s.explanationQuestions)).length;
+    expect(html).toContain("Hele emnet");
+    expect(html).toContain(reviewQuestionNumberText(1, total));
+    expect(html).toContain("<textarea");
+    expect(html).toContain('href="/demo/emner/demo-ibe430"');
+
+    const one = await startDemoPractice(source, id, "1.2");
+    const sub = await practice(source, practiceIdOf(one));
+    expect(sub).toContain(reviewQuestionNumberText(1, 3));
+    expect(sub).toContain('href="/demo/emner/demo-ibe430/delkapitler/1.2"');
+    expect(sub).toContain(endPracticeLabel);
+  });
+
+  it("viser modellsvaret og de tre valgene etter et svar, og lagrer valget i besøket", async () => {
+    const source = createDemo(demoFile).data;
+    const ovingId = practiceIdOf(await startDemoPractice(source, id, "2.1"));
+    const view = await getExplanationPractice(source, id, ovingId);
+    if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+    const form = new FormData();
+    form.set("svar", "Forretningssystemer støtter prosessene.");
+    expect(await answerDemoPractice(source, id, ovingId, view.question.questionId, form)).toBe(
+      demoPracticePath(id, ovingId, "?lagret=1"),
+    );
+
+    const feedback = await practice(source, ovingId, new URLSearchParams("lagret=1"));
+    const question = demoFile.chapters[1].subchapters[0].explanationQuestions.find((q) => q.id === view.question.questionId)!;
+    expect(feedback).toContain(answerSavedMessage);
+    expect(feedback).toContain(modelAnswerHeading);
+    expect(feedback).toContain("Forretningssystemer støtter prosessene.");
+    expect(feedback).toContain(selfAssessmentQuestion);
+    for (const point of question.points) expect(visibleText(feedback)).toContain(point);
+    for (const label of Object.values(selfAssessmentLabels)) expect(feedback).toContain(label);
+
+    const shown = await getExplanationPractice(source, id, ovingId);
+    if (shown.status !== "ok" || shown.stage !== "feedback") throw new Error("ingen modellsvar");
+    const choice = new FormData();
+    choice.set("vurdering", "noe");
+    expect(await assessDemoPractice(source, id, ovingId, shown.feedback.answerId, choice)).toBe(
+      demoPracticePath(id, ovingId, "?vurdert=1"),
+    );
+    const between = await practice(source, ovingId, new URLSearchParams("vurdert=1"));
+    expect(between).toContain(selfAssessmentSavedMessage);
+    expect(between).toContain(nextQuestionLabel);
+    expect(await practice(source, ovingId)).toContain(reviewQuestionNumberText(2, 3));
+
+    // Framdriften og dagens forslag er uendret.
+    expect(await course(source)).toBe(await course(createDemo(demoFile).data));
+  });
+
+  it("viser spørsmålet igjen med feilmelding ved et tomt svar, og lagrer ingenting", async () => {
+    const source = createDemo(demoFile).data;
+    const ovingId = practiceIdOf(await startDemoPractice(source, id, "1.1"));
+    const view = await getExplanationPractice(source, id, ovingId);
+    if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+    const empty = new FormData();
+    empty.set("svar", "");
+    expect(await answerDemoPractice(source, id, ovingId, view.question.questionId, empty)).toBe(
+      demoPracticePath(id, ovingId, "?feil=tom"),
+    );
+    const html = await practice(source, ovingId, new URLSearchParams("feil=tom"));
+    expect(html).toContain(explanationEmptyAnswerMessage);
+    expect(html).toContain(view.question.text);
+    expect(html).toContain(reviewQuestionNumberText(1, 3));
+    const practices = await source.listExplanationPractices(id);
+    expect(practices.status === "ok" && practices.value[0].answers).toEqual([]);
+  });
+
+  it("sier fra om et for langt svar og om en manglende eller ugyldig selvvurdering", async () => {
+    const source = createDemo(demoFile).data;
+    const ovingId = practiceIdOf(await startDemoPractice(source, id, "1.6"));
+    const view = await getExplanationPractice(source, id, ovingId);
+    if (view.status !== "ok" || view.stage !== "question") throw new Error("ingen spørsmål");
+    const long = new FormData();
+    long.set("svar", "x".repeat(5001));
+    expect(await answerDemoPractice(source, id, ovingId, view.question.questionId, long)).toBe(
+      demoPracticePath(id, ovingId, "?feil=lang"),
+    );
+    const form = new FormData();
+    form.set("svar", "Et svar.");
+    await answerDemoPractice(source, id, ovingId, view.question.questionId, form);
+    const shown = await getExplanationPractice(source, id, ovingId);
+    if (shown.status !== "ok" || shown.stage !== "feedback") throw new Error("ingen modellsvar");
+    const invalid = new FormData();
+    invalid.set("vurdering", "alt");
+    for (const choice of [new FormData(), invalid]) {
+      expect(await assessDemoPractice(source, id, ovingId, shown.feedback.answerId, choice)).toBe(
+        demoPracticePath(id, ovingId, "?feil=vurdering"),
+      );
+    }
+    expect(await practice(source, ovingId, new URLSearchParams("feil=vurdering"))).toContain(selfAssessmentMissingMessage);
+  });
+
+  it("sier fra uten øving, viser feilmeldingen når fila er ugyldig, og «Laster …» før øvingen er lest", async () => {
+    expect(await startDemoPractice(createDemo(demoFile).data, id, "9.9")).toBe(demoPracticePath(id, "ny"));
+    const none = await practice(createDemo(demoFile).data, "ny", new URLSearchParams("delkapittel=1.2"));
+    expect(none).toContain(explanationNotFoundMessage);
+    expect(none).toContain('href="/demo/emner/demo-ibe430/delkapitler/1.2"');
+    expect(await startDemoPractice(broken, id, null)).toBe(demoPracticePath(id, "ny", "?feil=1"));
+    expect(await practice(broken, "ny", new URLSearchParams("feil=1"))).toContain(unavailableMessage);
+    const html = renderToStaticMarkup(
+      createElement(DemoExplanationPracticeView, {
+        id,
+        ovingId: "x",
+        result: null,
+        query: new URLSearchParams(),
+        answerAction: () => noop,
         assessAction: () => noop,
       }),
     );

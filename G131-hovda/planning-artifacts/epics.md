@@ -917,7 +917,9 @@ slik at jeg ser at appen trener til muntlig eksamen (FR-26 del 3, SM-6). Endret 
 
 **Gitt** `export-demo`
 **Når** den kjøres
-**Så** tar den med minst ett forklaringsspørsmål med modellsvar for hvert av kapitlene 1–3
+**Så** tar den med minst ett forklaringsspørsmål med modellsvar for hvert av kapitlene 1–3 som har delkapitler i demoen
+
+_Endret 06.12.2026 (Marte): «hvert av kapitlene 1–3» er blitt «kapitlene 1–3 som har delkapitler i demoen». Utvalget av delkapitler i demoen er uendret (bare klare delkapitler med sammendrag og quiz), og 3.1 og 3.2 mangler sammendrag og quiz. Kapittel 3 vises derfor med bare kapittelgjennomgangen og har ingen delkapitler å trene på forklaring i._
 
 **Gitt** demoen
 **Når** den demobesøkende velger «Tren på forklaring» og svarer på et forklaringsspørsmål
