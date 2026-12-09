@@ -33,6 +33,8 @@ Sette Epic 5 til done, kjøre retrospektiv for Epic 5, og rydde i `issues.md` og
   - Punktet i `issues.md` er lukket, og retrodokumentet har fått en merknad.
   - Serveren er stoppet.
 
+- **Pushet til `main`** etter Martes ønske (`b39b9eb..57049a3`). Med i pushen var retroen, README, fjerningen av `technology.md`, loggene og `0fc535d` fra forrige økt.
+
 ### Åpne punkter
 - B2: testene gjenstår, både test av at startsiden sender `(courseId, null)` og en `*.dev.test.ts` som svarer i en øving for hele emnet. Det står alt i `issues.md` (2026-12-06, knappenes omfang).
 - B3 (S1 i retroen): avgjør hva som skjer med forklaringsspørsmål når notatene er endret og importen sier «utdatert»: tilby som nå, skjul eller merk.
