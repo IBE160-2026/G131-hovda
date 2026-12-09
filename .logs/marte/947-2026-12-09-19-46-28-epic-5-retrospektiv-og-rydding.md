@@ -35,8 +35,14 @@ Sette Epic 5 til done, kjøre retrospektiv for Epic 5, og rydde i `issues.md` og
 
 - **Pushet til `main`** etter Martes ønske (`b39b9eb..57049a3`). Med i pushen var retroen, README, fjerningen av `technology.md`, loggene og `0fc535d` fra forrige økt.
 
+- **Testene for B2** (Martes valg: lett, med branch og PR, uten spec og reviewere fordi bare tester endres). Branch `b2-tester-start-hele-emnet`, commit `dd646bb`, PR #35 (https://github.com/IBE160-2026/G131-hovda/pull/35):
+  - `start/page.test.ts`: startknappen binder `(courseId, null)`, og den bundne funksjonen sender emnet, `null` og skjemaet videre. Testen feiler når `null` fjernes fra `bind` (sjekket ved å endre koden en kort stund og sette den tilbake).
+  - `rls.dev.test.ts`: hele flyten i en øving for hele emnet med brukstilfellene og `SupabaseDataSource`: start, svar, modellsvar, vurdering og ferdig, med spørsmål fra to delkapitler.
+  - `npm test` 1077 av 1077, `npm run test:dev` 47 av 47, typecheck og lint er rene.
+
 ### Åpne punkter
-- B2: testene gjenstår, både test av at startsiden sender `(courseId, null)` og en `*.dev.test.ts` som svarer i en øving for hele emnet. Det står alt i `issues.md` (2026-12-06, knappenes omfang).
+- B2 kan settes til `done` i sprint-status når PR #35 er merget.
+- Knappen på delkapittelsiden (ett delkapittel) og knappen for hele emnet i demoen har fortsatt ingen test av hva de binder. Det står i `issues.md` (2026-12-06, knappenes omfang).
 - B3 (S1 i retroen): avgjør hva som skjer med forklaringsspørsmål når notatene er endret og importen sier «utdatert»: tilby som nå, skjul eller merk.
 - B4: lærdom om prosessen. Åpne rettelser fra forrige retro bygges før neste epic, eller står i specen til den første storyen som rører samme kode.
 - AK for 5.1 i `epics.md` sier at «besvarte spørsmål beholdes». Det bør avstemmes med Martes valg (alt trekkes tilbake, men rader og svar beholdes).
