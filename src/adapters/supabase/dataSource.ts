@@ -15,9 +15,12 @@ import type {
   ChapterReviewStatus,
   Course,
   DataSource,
+  ExplanationPractice,
   ExplanationQuestion,
   ExplanationQuestionReplace,
   ModelAnswer,
+  NewExplanationAnswer,
+  NewExplanationPractice,
   NewExplanationQuestion,
   NewModelAnswer,
   NewQuestionBank,
@@ -49,7 +52,14 @@ import type { SelfAssessment } from "@/domain/modelAnswer";
 import type { QuestionBankStatus } from "@/domain/questionBank";
 import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type { SummaryStatus } from "@/domain/summary";
-import { listExplanationQuestions, replaceExplanationQuestions } from "./explanationQuestions";
+import {
+  createExplanationPractice,
+  listExplanationPractices,
+  listExplanationQuestions,
+  replaceExplanationQuestions,
+  saveExplanationAnswer,
+  saveExplanationAssessment,
+} from "./explanationQuestions";
 
 // Bare den delen av Supabase-klienten som adapteren bruker, så testene kan bruke en falsk klient.
 export type SupabaseDataClient = Pick<SupabaseClient, "from" | "rpc">;
@@ -1282,5 +1292,21 @@ export class SupabaseDataSource implements DataSource {
     questions: NewExplanationQuestion[],
   ): Promise<WriteResult<ExplanationQuestionReplace>> {
     return replaceExplanationQuestions(this.client, this.ownerId, subchapterId, questions);
+  }
+
+  listExplanationPractices(courseId: string): Promise<ReadResult<ExplanationPractice[]>> {
+    return listExplanationPractices(this.client, this.ownerId, courseId);
+  }
+
+  createExplanationPractice(practice: NewExplanationPractice): Promise<WriteResult<ExplanationPractice>> {
+    return createExplanationPractice(this.client, this.ownerId, practice);
+  }
+
+  saveExplanationAnswer(answer: NewExplanationAnswer): Promise<WriteResult<boolean>> {
+    return saveExplanationAnswer(this.client, this.ownerId, answer);
+  }
+
+  saveExplanationAssessment(answerId: string, assessment: SelfAssessment): Promise<WriteResult<boolean>> {
+    return saveExplanationAssessment(this.client, this.ownerId, answerId, assessment);
   }
 }

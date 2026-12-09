@@ -6,11 +6,13 @@ import { SummaryArticle } from "../../../../../_screens/SummaryArticle";
 import { UnavailableMessage } from "../../../../../_screens/UnavailableMessage";
 import { OwnerOnly } from "../../../../OwnerOnly";
 import {
+  explanationPracticeLabel,
   subchapterNotFoundMessage,
   summaryReportedMessage,
   summaryReportLabel,
 } from "../../../formState";
-import { pageMain, primaryButton, textLink } from "../../../styles";
+import { pageMain, primaryButton, secondaryButton, textLink } from "../../../styles";
+import { startExplanationPracticeAction } from "../../forklaring/[ovingId]/actions";
 import { reportSummaryAction } from "./actions";
 import { startQuizAction } from "./quiz/actions";
 import { ReportForm } from "./ReportForm";
@@ -57,7 +59,7 @@ export async function SubchapterSummary({
     );
   }
 
-  const { chapter, subchapter, summary, summaryStatus, quizReady, reported } = result;
+  const { chapter, subchapter, summary, summaryStatus, quizReady, reported, explanationQuestions } = result;
   return (
     <SummaryArticle
       chapter={chapter}
@@ -70,6 +72,13 @@ export async function SubchapterSummary({
             <form action={startQuizAction.bind(null, id, nummer)}>
               <button type="submit" className={primaryButton}>
                 Ta quizen
+              </button>
+            </form>
+          )}
+          {explanationQuestions > 0 && (
+            <form action={startExplanationPracticeAction.bind(null, id, nummer)}>
+              <button type="submit" className={secondaryButton}>
+                {explanationPracticeLabel}
               </button>
             </form>
           )}

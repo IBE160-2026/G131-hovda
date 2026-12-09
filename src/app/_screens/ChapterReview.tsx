@@ -12,26 +12,19 @@ import {
   chapterReviewIntroMessage,
   chapterReviewNotReadyMessage,
   emptyAnswerMessage,
-  modelAnswerHeading,
   modelAnswerMissingMessage,
-  modelAnswerOutcomesHeading,
-  modelAnswerPointsHeading,
   nextQuestionLabel,
   retakeChapterReviewLabel,
   reviewQuestionNumberText,
   saveAnswerLabel,
-  selfAssessmentLabels,
-  selfAssessmentMissingMessage,
-  selfAssessmentQuestion,
   selfAssessmentSavedMessage,
   skipQuestionLabel,
   startChapterReviewLabel,
   stopReviewLabel,
   unavailableMessage,
-  yourAnswerHeading,
 } from "../(innlogget)/emner/formState";
-import { SELF_ASSESSMENTS } from "@/domain/modelAnswer";
 import { primaryButton, secondaryButton, textLink } from "../(innlogget)/emner/styles";
+import { ModelAnswerFeedback } from "./ModelAnswerFeedback";
 import type { FormAction } from "./Quiz";
 
 export type ChapterReviewScreenProps = {
@@ -175,62 +168,16 @@ export function ChapterReviewScreen({
         )}
 
         {result.stage === "feedback" && (
-          <section className="flex flex-col gap-6">
-            <p className="text-sm font-semibold text-muted">{reviewQuestionNumberText(result.feedback.number, total)}</p>
-            {result.feedback.byAi && (
-              <p className="self-start rounded-full bg-sky px-3 py-0.5 text-sm font-semibold">{aiMadeBadge}</p>
-            )}
-            <h2 className="text-xl font-semibold break-words whitespace-pre-wrap">{result.feedback.questionText}</h2>
-            <div className="flex flex-col gap-2">
-              <h3 className="font-semibold">{yourAnswerHeading}</h3>
-              <p className="max-w-prose rounded-2xl bg-card px-5 py-3 break-words whitespace-pre-wrap">
-                {result.feedback.answerText}
-              </p>
-            </div>
-            <div className="flex flex-col gap-4">
-              <h3 id="modellsvar" className="text-xl font-semibold">
-                {modelAnswerHeading}
-              </h3>
-              <div className="flex flex-col gap-2">
-                <h4 className="font-semibold">{modelAnswerPointsHeading}</h4>
-                <ul className="flex max-w-prose list-disc flex-col gap-1 pl-6 break-words">
-                  {result.feedback.modelAnswer.points.map((point, i) => (
-                    <li key={i}>{point}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex flex-col gap-2">
-                <h4 className="font-semibold">{modelAnswerOutcomesHeading}</h4>
-                <ul className="flex max-w-prose list-disc flex-col gap-1 pl-6 break-words">
-                  {result.feedback.modelAnswer.learningOutcomes.map((outcome, i) => (
-                    <li key={i}>«{outcome}»</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <form
-              action={assessAction(result.feedback.answerId, result.feedback.modelAnswer.id)}
-              className="flex flex-col gap-4"
-            >
-              <fieldset
-                className="flex flex-col gap-4"
-                aria-describedby={error === "vurdering" ? "vurdering-feil" : undefined}
-              >
-                <legend className="mb-4 text-lg font-semibold">{selfAssessmentQuestion}</legend>
-                {error === "vurdering" && <Alert id="vurdering-feil">{selfAssessmentMissingMessage}</Alert>}
-                <div className="flex flex-wrap gap-4">
-                  {SELF_ASSESSMENTS.map((value) => (
-                    <button key={value} type="submit" name="vurdering" value={value} className={secondaryButton}>
-                      {selfAssessmentLabels[value]}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <Link href={home.href} className={`self-start ${textLink}`}>
-                {stopReviewLabel}
-              </Link>
-            </form>
-          </section>
+          <ModelAnswerFeedback
+            label={reviewQuestionNumberText(result.feedback.number, total)}
+            byAi={result.feedback.byAi}
+            questionText={result.feedback.questionText}
+            answerText={result.feedback.answerText}
+            modelAnswer={result.feedback.modelAnswer}
+            assessAction={assessAction(result.feedback.answerId, result.feedback.modelAnswer.id)}
+            assessmentMissing={error === "vurdering"}
+            stop={{ href: home.href, label: stopReviewLabel }}
+          />
         )}
 
         {result.stage === "start" && (

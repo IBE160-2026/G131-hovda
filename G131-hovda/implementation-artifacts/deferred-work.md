@@ -80,3 +80,6 @@
 - source_spec: `G131-hovda/implementation-artifacts/spec-5-1-importen-legger-inn-forklaringssporsmal.md`
   summary: Lage `## Forklaringsspørsmål` for IBE430 kapittel 1–3 i Claude Code etter `forklaring.v1` og importere dem til `dev`, før 5.2.
   evidence: Martes valg 05.12.2026 — 5.1 bygger bare format, import og instruksjon; innholdet lages i en egen økt.
+- source_spec: `G131-hovda/implementation-artifacts/spec-5-2-eieren-trener-pa-forklaringssporsmal-selv.md`
+  summary: Ingen test sjekker at «Tren på forklaring» på delkapittelsiden starter en øving for delkapittelet og på startsiden for hele emnet.
+  evidence: Sidetestene bruker `renderToStaticMarkup`, som ikke viser hvilken funksjon skjemaet er bundet til. Quiz- og gjennomgangsknappene har samme hull, og repoet har ingen e2e- eller DOM-tester.

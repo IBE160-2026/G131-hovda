@@ -12,6 +12,7 @@ vi.mock("@/composition/server", () => ({ getDataSourceForRender, getDataSource: 
 
 const { SubchapterSummary } = await import("./page");
 const {
+  explanationPracticeLabel,
   noSummaryMessage,
   outdatedMessage,
   subchapterNotFoundMessage,
@@ -33,6 +34,21 @@ async function imported(content: string | null = innhold1) {
   const result = await importChapter(data, kapittel1, { courseCode: "IBE430", chapterNumber: 1 }, { content });
   if (result.status !== "ok") throw new Error(JSON.stringify(result));
   return { data, courseId: created.value.id };
+}
+
+/** Legger inn ett forklaringsspørsmål i delkapittelet, som importen. */
+async function addExplanation(data: MemoryDataSource, index = 0) {
+  const sub = data.chapters[0].subchapters[index];
+  const question = {
+    text: "Forklar hvordan?",
+    learningOutcomes: ["x"],
+    points: ["p"],
+    inputHash: "a".repeat(64),
+    modelId: "claude-code/test",
+    promptVersion: "forklaring.v1",
+  };
+  const replaced = await data.replaceExplanationQuestions(sub.id, [question]);
+  if (replaced.status !== "ok") throw new Error("spørsmålet ble ikke lagt inn");
 }
 
 /** Teksten uten tagger, slik den står på skjermen. */
@@ -105,6 +121,24 @@ describe("lesesiden for sammendraget", () => {
     expect(await render(ready.data, ready.courseId, "1.1")).toContain("Ta quizen");
     const none = await imported(null);
     expect(await render(none.data, none.courseId, "1.1")).not.toContain("Ta quizen");
+  });
+
+  it("viser «Tren på forklaring» bare når delkapittelet har notater og aktive forklaringsspørsmål", async () => {
+    const ready = await imported();
+    expect(await render(ready.data, ready.courseId, "1.1")).not.toContain(explanationPracticeLabel);
+    await addExplanation(ready.data);
+    expect(await render(ready.data, ready.courseId, "1.1")).toContain(`>${explanationPracticeLabel}</button>`);
+    expect(await render(ready.data, ready.courseId, "1.2")).not.toContain(explanationPracticeLabel);
+    // Alle trukket tilbake: ingen knapp.
+    for (const q of ready.data.explanationQuestions) Object.assign(q, { status: "trukket", retiredAt: "2026-12-06T10:00:00.000Z" });
+    expect(await render(ready.data, ready.courseId, "1.1")).not.toContain(explanationPracticeLabel);
+  });
+
+  it("viser ikke «Tren på forklaring» når delkapittelet ikke har notater lenger", async () => {
+    const { data, courseId } = await imported();
+    await addExplanation(data);
+    data.chapters[0].subchapters[0].noteText = "*Ingen notater ennå.*";
+    expect(await render(data, courseId, "1.1")).not.toContain(explanationPracticeLabel);
   });
 
   it("sier fra når delkapittelet ikke har noe sammendrag", async () => {

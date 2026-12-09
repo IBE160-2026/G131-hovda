@@ -1,9 +1,10 @@
 // Sjekker RLS og GRANT for courses, user_settings, chapters, subchapters, summary_versions,
 // question_bank_versions, themes, quiz_questions, sessions, quizzes, quiz_items, subchapter_completions,
 // question_reports, summary_reports, study_plans, review_questions, chapter_reviews,
-// chapter_review_skips, written_answers, review_model_answers og explanation_questions mot
-// Supabase-prosjektet dev (AD-10),
-// og quizmetodene, gjennomgangsmetodene og selvvurderingen i adapteren med testkontoens egne data.
+// chapter_review_skips, written_answers, review_model_answers, explanation_questions,
+// explanation_practices og explanation_answers mot Supabase-prosjektet dev (AD-10),
+// og quizmetodene, gjennomgangsmetodene, selvvurderingen og treningen på forklaring i adapteren med
+// testkontoens egne data.
 // Kjøres bare med `npm run test:dev`. Krever en testkonto i dev som ikke er eieren:
 // RLS_TEST_EMAIL og RLS_TEST_PASSWORD i .env.local, i tillegg til Supabase-nøklene. Gjennomgangen
 // trenger gjennomgangsspørsmål, som bare importen kan lage, så den testen bruker også
@@ -823,6 +824,8 @@ describe("RLS i dev", () => {
       "written_answers",
       "review_model_answers",
       "explanation_questions",
+      "explanation_practices",
+      "explanation_answers",
     ]) {
       const { error } = await anon.from(table).select("id");
       expect(error?.code).toBe("42501");
@@ -831,6 +834,12 @@ describe("RLS i dev", () => {
     expect(skips.error?.code).toBe("42501");
     const created = await anon.rpc("create_chapter_review", { p_chapter_id: "00000000-0000-0000-0000-000000000000" });
     expect(created.error?.code).toBe("42501");
+    const practice = await anon.rpc("create_explanation_practice", {
+      p_course_id: "00000000-0000-0000-0000-000000000000",
+      p_subchapter_id: null,
+      p_question_ids: ["00000000-0000-0000-0000-000000000000"],
+    });
+    expect(practice.error?.code).toBe("42501");
   });
 
   it("gir testkontoen ingen av eierens kapittelgjennomganger, overhopp eller skrevne svar", async () => {
@@ -1102,5 +1111,183 @@ describe("RLS i dev", () => {
     expect(removed.error).toBeNull();
     const modelsAfter = await service.from("review_model_answers").select("id").in("question_id", [q1.id, q2.id]);
     expect(modelsAfter.data).toEqual([]);
+  });
+
+  it("gir testkontoen ingen av eierens forklaringsøvinger eller -svar, og stopper rader med en annen eier", async () => {
+    const practices = await testUser.from("explanation_practices").select("id, owner_id");
+    const answers = await testUser.from("explanation_answers").select("id, owner_id");
+    for (const result of [practices, answers]) {
+      expect(result.error).toBeNull();
+      expect(result.data?.filter((row) => row.owner_id !== testUserId)).toEqual([]);
+    }
+    const other = "00000000-0000-0000-0000-000000000000";
+    // Triggerne kjører før RLS og finner ikke spørsmålene eller øvingen, så de kan stoppe raden først
+    // (55000). Uansett lagres ingenting.
+    const practice = await testUser
+      .from("explanation_practices")
+      .insert({ owner_id: other, session_id: other, course_id: other, question_ids: [other] });
+    expect(["42501", "55000"]).toContain(practice.error?.code);
+    const answer = await testUser
+      .from("explanation_answers")
+      .insert({ owner_id: other, session_id: other, practice_id: other, question_id: other, text: "Svar." });
+    expect(["42501", "55000"]).toContain(answer.error?.code);
+    const foreign = await testUser
+      .from("explanation_answers")
+      .update({ self_assessment: "noe" })
+      .neq("owner_id", testUserId)
+      .select("id");
+    expect(foreign.data ?? []).toEqual([]);
+  });
+
+  it("starter en øving, lagrer svar og selvvurdering én gang gjennom adapteren, og beholder svaret når spørsmålet trekkes tilbake", async () => {
+    const service = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const code = `FO${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+    const course = await testUser.from("courses").insert({ code, name: "Forklaringsøving" }).select("id").single();
+    expect(course.error).toBeNull();
+    const courseId = course.data!.id;
+    createdIds.push(courseId);
+    const otherCourse = await testUser
+      .from("courses")
+      .insert({ code: `${code.slice(0, 18)}X`, name: "Annet emne" })
+      .select("id")
+      .single();
+    expect(otherCourse.error).toBeNull();
+    createdIds.push(otherCourse.data!.id);
+    const chapter = await testUser
+      .from("chapters")
+      .insert({ course_id: courseId, number: 1, title: "En" })
+      .select("id")
+      .single();
+    expect(chapter.error).toBeNull();
+    const subs = await testUser
+      .from("subchapters")
+      .insert([
+        { chapter_id: chapter.data!.id, number: "1.1", position: 1, title: "Del en", note_text: "Notat" },
+        { chapter_id: chapter.data!.id, number: "1.2", position: 2, title: "Del to", note_text: "Notat" },
+      ])
+      .select("id, number");
+    expect(subs.error).toBeNull();
+    const s1 = subs.data!.find((s) => s.number === "1.1")!.id;
+    const s2 = subs.data!.find((s) => s.number === "1.2")!.id;
+
+    // Spørsmålene lages med service role, som importen.
+    const importer = new SupabaseDataSource(service, testUserId);
+    const question = (text: string) => ({
+      text,
+      learningOutcomes: ["kunne forklare flyt"],
+      points: ["Et punkt."],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "forklaring.v1",
+    });
+    expect(await importer.replaceExplanationQuestions(s1, [question("En?"), question("To?")])).toMatchObject({ status: "ok" });
+    expect(await importer.replaceExplanationQuestions(s2, [question("Tre?")])).toMatchObject({ status: "ok" });
+    const data = new SupabaseDataSource(testUser, testUserId);
+    const listed1 = await data.listExplanationQuestions(s1);
+    const listed2 = await data.listExplanationQuestions(s2);
+    if (listed1.status !== "ok" || listed2.status !== "ok") throw new Error("spørsmålene kunne ikke leses");
+    const [q1, q2] = listed1.value;
+    const [q3] = listed2.value;
+
+    // Spørsmålene må høre til emnet og delkapittelet, uten doble.
+    expect(await data.createExplanationPractice({ courseId, subchapterId: s1, questionIds: [q1.id, q3.id] })).toEqual({
+      status: "unavailable",
+    });
+    expect(
+      await data.createExplanationPractice({ courseId: otherCourse.data!.id, subchapterId: null, questionIds: [q1.id] }),
+    ).toEqual({ status: "unavailable" });
+    expect(await data.createExplanationPractice({ courseId, subchapterId: null, questionIds: [q1.id, q1.id] })).toEqual({
+      status: "unavailable",
+    });
+    expect(await data.createExplanationPractice({ courseId, subchapterId: null, questionIds: [] })).toEqual({
+      status: "unavailable",
+    });
+
+    // Økt og øving lages sammen, med rekkefølgen som ble gitt.
+    const created = await data.createExplanationPractice({ courseId, subchapterId: s1, questionIds: [q2.id, q1.id] });
+    if (created.status !== "ok") throw new Error(`øvingen ble ikke laget: ${created.status}`);
+    const practice = created.value;
+    expect(practice).toMatchObject({ courseId, subchapterId: s1, questionIds: [q2.id, q1.id], answers: [] });
+    const sessions = await testUser.from("sessions").select("id").eq("id", practice.sessionId);
+    expect(sessions.data).toHaveLength(1);
+    const whole = await data.createExplanationPractice({ courseId, subchapterId: null, questionIds: [q3.id, q1.id] });
+    expect(whole).toMatchObject({ status: "ok", value: { subchapterId: null } });
+
+    // Første svar gjelder, og et spørsmål utenfor øvingen lagres ikke.
+    const answer = { practiceId: practice.id, sessionId: practice.sessionId };
+    expect(await data.saveExplanationAnswer({ ...answer, questionId: q3.id, text: "Feil." })).toEqual({ status: "ok", value: false });
+    expect(await data.saveExplanationAnswer({ ...answer, questionId: q2.id, text: "Første." })).toEqual({ status: "ok", value: true });
+    expect(await data.saveExplanationAnswer({ ...answer, questionId: q2.id, text: "Andre." })).toEqual({ status: "ok", value: false });
+    // Databasen stopper tomme, utrimmede og for lange svar, og et svar i en annen økt.
+    for (const text of ["", " Svar.", "x".repeat(5001)]) {
+      const bad = await testUser
+        .from("explanation_answers")
+        .insert({ session_id: practice.sessionId, practice_id: practice.id, question_id: q1.id, text });
+      expect(bad.error?.code).toBe("23514");
+    }
+    const otherSession = await testUser.from("sessions").insert({}).select("id").single();
+    expect(otherSession.error).toBeNull();
+    const wrongSession = await testUser
+      .from("explanation_answers")
+      .insert({ session_id: otherSession.data!.id, practice_id: practice.id, question_id: q1.id, text: "Svar." });
+    expect(wrongSession.error?.code).toBe("23503");
+    await testUser.from("sessions").delete().eq("id", otherSession.data!.id);
+
+    // En ny import trekker spørsmålene tilbake mens q1 vises. Svaret lagres likevel.
+    expect(await importer.replaceExplanationQuestions(s1, [question("Ny?")])).toMatchObject({ status: "ok" });
+    expect(await data.saveExplanationAnswer({ ...answer, questionId: q1.id, text: "Etter importen." })).toEqual({
+      status: "ok",
+      value: true,
+    });
+
+    const listed = await data.listExplanationPractices(courseId);
+    if (listed.status !== "ok") throw new Error("utilgjengelig");
+    expect(listed.value.map((p) => p.id)).toEqual([whole.status === "ok" ? whole.value.id : "", practice.id]);
+    const saved = listed.value[1].answers;
+    expect(saved.map((a) => [a.questionId, a.text, a.selfAssessment, a.assessedAt])).toEqual([
+      [q2.id, "Første.", null, null],
+      [q1.id, "Etter importen.", null, null],
+    ]);
+    expect(await data.listExplanationPractices(otherCourse.data!.id)).toEqual({ status: "ok", value: [] });
+    expect(await data.listExplanationPractices("abc")).toEqual({ status: "ok", value: [] });
+
+    // Selvvurderingen settes én gang, med tidspunkt fra databasen, og svaret endres aldri.
+    const badValue = await testUser.from("explanation_answers").update({ self_assessment: "alt" }).eq("id", saved[0].id);
+    expect(badValue.error?.code).toBe("23514");
+    expect(await data.saveExplanationAssessment(saved[0].id, "noe")).toEqual({ status: "ok", value: true });
+    expect(await data.saveExplanationAssessment(saved[0].id, "lite")).toEqual({ status: "ok", value: false });
+    const direct = await testUser.from("explanation_answers").update({ self_assessment: "lite" }).eq("id", saved[0].id);
+    expect(direct.error?.code).toBe("55000");
+    const text = await testUser.from("explanation_answers").update({ text: "x" }).eq("id", saved[0].id).select("id");
+    expect(text.error?.code).toBe("42501");
+    const assessedAt = await testUser
+      .from("explanation_answers")
+      .update({ assessed_at: new Date().toISOString() })
+      .eq("id", saved[1].id)
+      .select("id");
+    expect(assessedAt.error?.code).toBe("42501");
+    const deleted = await testUser.from("explanation_answers").delete().eq("id", saved[0].id).select("id");
+    expect(deleted.error?.code).toBe("42501");
+    const removedPractice = await testUser.from("explanation_practices").delete().eq("id", practice.id).select("id");
+    expect(removedPractice.error?.code).toBe("42501");
+    const changedPractice = await testUser
+      .from("explanation_practices")
+      .update({ question_ids: [q1.id] })
+      .eq("id", practice.id)
+      .select("id");
+    expect(changedPractice.error?.code).toBe("42501");
+    const after = await data.listExplanationPractices(courseId);
+    if (after.status !== "ok") throw new Error("utilgjengelig");
+    expect(after.value[1].answers[0]).toMatchObject({ selfAssessment: "noe", assessedAt: expect.any(String) });
+
+    // Alt forsvinner med emnet (cascade).
+    const removed = await testUser.from("courses").delete().eq("id", courseId);
+    expect(removed.error).toBeNull();
+    const practicesAfter = await testUser.from("explanation_practices").select("id").eq("course_id", courseId);
+    expect(practicesAfter.data).toEqual([]);
+    const answersAfter = await testUser.from("explanation_answers").select("id").eq("practice_id", practice.id);
+    expect(answersAfter.data).toEqual([]);
   });
 });
