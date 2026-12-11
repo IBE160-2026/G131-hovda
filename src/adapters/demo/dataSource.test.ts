@@ -85,6 +85,13 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(await data.listReviewQuestions("ukjent")).toEqual({ status: "ok", value: [] });
   });
 
+  it("gir 3 gjennomgangsspørsmål i kapittel 2, uten spørsmålene om SSB som ble tatt ut 11.12.2026", async () => {
+    const listed = await data.listReviewQuestions("demo-kapittel-2");
+    if (listed.status !== "ok") throw new Error(listed.status);
+    expect(listed.value.map((q) => q.id)).toEqual(["demo-k2-r01", "demo-k2-r02", "demo-k2-r03"]);
+    expect(listed.value.some((q) => q.text.includes("SSB"))).toBe(false);
+  });
+
   it("gir forklaringsspørsmålene fra fila, alle aktive på plass 1, 2 og så videre (5.6)", async () => {
     const listed = await data.listExplanationQuestions("demo-1.2");
     if (listed.status !== "ok") throw new Error(listed.status);
@@ -112,7 +119,7 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     if (overview.status !== "ok") throw new Error(overview.status);
     expect(overview.value.map((c) => [c.number, c.reviewQuestionCount, c.review.open, c.reviewAlwaysOpen])).toEqual([
       [1, 5, true, true],
-      [2, 5, true, true],
+      [2, 3, true, true],
       [3, 5, true, true],
     ]);
     expect(overview.value.every((c) => !c.review.inProgress && !c.review.finished)).toBe(true);

@@ -2386,30 +2386,6 @@
             "Masterdata beskriver faste enheter bedriften jobber med, for eksempel leverandørnavn.",
             "Transaksjonsdata gjelder den enkelte hendelsen i en prosess, for eksempel antall varer bestilt."
           ]
-        },
-        {
-          "id": "demo-k2-r04",
-          "text": "Hvilke funksjonsområder er inkludert i SSBs organisasjonsstruktur? Er dette en vanlig organisasjonsstruktur?",
-          "learningOutcomes": [
-            "kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser"
-          ],
-          "points": [
-            "Notatene har ikke stoff om SSB (Super Skateboard Builders), så de sier ikke hvilke funksjonsområder SSB har.",
-            "Det notatene har: typiske ERP-systemer dekker funksjonsområdene produksjon, personaladministrasjon, økonomi og regnskap, salg og distribusjon og innkjøp. Det kan være et utgangspunkt for svaret.",
-            "Om dette er en vanlig organisasjonsstruktur, må du hente fra læreboka. Notatene sier det ikke."
-          ]
-        },
-        {
-          "id": "demo-k2-r05",
-          "text": "Beskriv de viktigste problemene SSB møtte med bruken av teknologi for å administrere driften før de implementerte et bedriftssystem. Hvordan kan ES forbedre SSBs drift?",
-          "learningOutcomes": [
-            "bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift"
-          ],
-          "points": [
-            "Notatene har ikke stoff om SSB, så de sier ikke hvilke problemer SSB møtte.",
-            "Generelt fra notatene: et ES administrerer og utfører forretningsprosesser, og ERP-systemet integrerer funksjonelle og tverrfunksjonelle prosesser og deler data i hele organisasjonen.",
-            "Programpakker har fordelen av å samle de fleste prosessene i en tett integrert pakke, mens beste løsninger koster ekstra å integrere med andre systemer."
-          ]
         }
       ]
     },

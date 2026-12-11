@@ -446,7 +446,7 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
     await startDemoReview(source, id, "2");
     const question = await review(source, "2");
     const first = demoFile.chapters[1].reviewQuestions[0];
-    expect(question).toContain(reviewQuestionNumberText(1, 5));
+    expect(question).toContain(reviewQuestionNumberText(1, 3));
     expect(question).toContain("<textarea");
 
     const view = await getChapterReview(source, id, "2");
@@ -470,7 +470,7 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
     choice.set("vurdering", "det meste");
     const assessed = await assessDemoReview(source, id, "2", shown.feedback.answerId, shown.feedback.modelAnswer.id, choice);
     expect(assessed).toBe(demoReviewPath(id, "2", "?vurdert=1"));
-    expect(await review(source, "2")).toContain(reviewQuestionNumberText(2, 5));
+    expect(await review(source, "2")).toContain(reviewQuestionNumberText(2, 3));
   });
 
   it("lar et spørsmål hoppes over, og sier fra om et tomt svar", async () => {

@@ -65,8 +65,8 @@ context:
 - [x] `demoData.ts` (+ test) -- opptil 5 og minst 1, meldinger og kommentarer, med testene for «Eksport», «Ingen spørsmål» og «Validering»
 - [x] `export-demo.ts`, `README.md`, `epics.md`, `prd.md` -- «opptil 5»
 - [x] Import av kapittel 2 til `dev` to ganger -- «Import» og «Ny import»
-- [ ] Import til `prod` og `npm run export-demo` -- bare etter Martes ja, `demo.json` med 5, 3 og 5
-- [ ] `.logs/marte/issues.md` -- lukk punktet om SSB fra story-4-6-bygg
+- [x] Import til `prod` og `npm run export-demo` -- bare etter Martes ja, `demo.json` med 5, 3 og 5
+- [x] `.logs/marte/issues.md` -- lukk punktet om SSB fra story-4-6-bygg
 
 **Acceptance Criteria:**
 - Gitt kapittelgjennomgangen for kapittel 2 i appen, når eieren åpner den etter importen, så vises bare spørsmål 1–3.
@@ -74,7 +74,7 @@ context:
 
 ## Implementation Notes
 
-- Koden, testene, dokumentene og importen til `dev` er ferdige og committet. Importen til `prod`, `npm run export-demo` (ny `demo.json` med 5, 3 og 5) og lukkingen av punktet i `issues.md` venter på Martes ja. Testen for kapittellisten i demoen leser antallet fra fila, så den holder både før og etter eksporten.
+- Koden, testene, dokumentene og importen til `dev` er ferdige og committet. Etter Martes ja er kapittel 2 importert til `prod` («3 (2 trukket tilbake)»), og `npm run export-demo` skrev `demo.json` med 5, 3 og 5 gjennomgangsspørsmål og uten SSB. Demotestene for kapittel 2 forventer nå 3, og en ny test låser `demo-k2-r01` til `r03`. Testen for kapittellisten i demoen leser antallet fra fila, så den holder både før og etter eksporten.
 
 ## Spec Change Log
 
