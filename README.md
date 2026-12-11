@@ -8,6 +8,29 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 - Marte Hovda Hansen
 
+## Studievenn
+
+Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studietid om kvelden. Appen gjør hver kveld om til en konkret økt mot eksamensdatoen. Studenten leser et sammendrag av et delkapittel, tar en quiz og trener på å forklare med egne ord. Appen sier også fra om studenten ligger foran eller bak planen. Første emne er IBE430 Forretningsprosesser og ERP, med muntlig eksamen i desember 2026. Bakgrunnen står i produktbriefen (`G131-hovda/planning-artifacts/briefs/`).
+
+- **Appen:** https://g131-hovda.vercel.app
+- **Prøv uten konto:** «Prøv demoen» på forsiden, eller https://g131-hovda.vercel.app/demo. Demoen har IBE430 med sammendrag, quiz, dagens forslag, framdrift, kapittelgjennomgang og trening på forklaring. Den trenger ingen innlogging og lagrer ingenting på serveren. Resten av appen krever eierens konto, og registrering er slått av.
+- **Lokalt:** se «Kjøre appen lokalt». Demoen virker lokalt på `/demo` uten Supabase-nøkler.
+
+## Hva er levert
+
+Planen er delt i seks epics (`G131-hovda/planning-artifacts/epics.md`). Status per story står i `G131-hovda/implementation-artifacts/sprint-status.yaml`.
+
+| Epic | Innhold | Status |
+|------|---------|--------|
+| 1. Kveldsøkta virker | Innlogging, emner med læringsutbytte, import av kapitler, notater, sammendrag og spørsmålsbanker, quiz med avkrysning ved 80 %, framdrift og feilrapporter | Levert. Endringshåndtering for spørsmålsbanken (1.6b) er utsatt |
+| 2. Demoen | Demo for faglærer og sensor uten konto, med sammendrag, quiz og framdrift | Levert |
+| 3. Plan mot eksamen | Eksamensdato og planstart, dagens forslag og foran eller bak planen | Levert |
+| 4. Kapittelgjennomgang | Gjennomgangsspørsmål med egne svar, modellsvar målt mot læringsutbyttet og selvvurdering | Levert |
+| 5. Trening til muntlig eksamen | Forklaringsspørsmål med modellsvar og selvvurdering, i appen og i demoen | Delvis levert. Vurdering etter økta (5.3), forklaringsspørsmål etter quizen (5.4) og repetisjon av svake temaer (5.5) er utsatt |
+| 6. Kontoen din | Tilbakestilling av passord, innlogging i 30 dager og sletting av kontoen | Utsatt |
+
+Utsettelsene er besluttet med begrunnelse i `G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md`. Kort fortalt: tiden fram til innleveringen ga mer igjen brukt på kvalitet og sporbarhet enn på flere funksjoner. 1.6b står i `G131-hovda/implementation-artifacts/deferred-work.md`. Det som ellers gjenstår, står i `.logs/marte/issues.md` og i handlingspunktene fra retroene.
+
 ## Prosess og KI-bruk
 
 Appen er utviklet med Claude Code i VS Code og BMAD Method 6.12 (`_bmad/` og `.claude/skills/`). KI-en har skrevet koden og innholdet. Marte har tatt valgene, godkjent hvert steg og kontrollert resultatet. Alle valg og alle steg er sporbare i repoet.

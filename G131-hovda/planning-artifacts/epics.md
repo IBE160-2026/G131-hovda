@@ -333,6 +333,8 @@ slik at jeg kan lese det om kvelden uten å vente (FR-8, FR-11, AD-4, AD-7, AD-8
 
 ### Story 1.6: Importen legger inn spørsmålsbanken
 
+*Delt 20.11.2026 (Martes valg): 1.6a, første import av banken, er levert (`spec-1-6a-importen-legger-inn-sporsmalsbanken.md`). 1.6b, endringshåndteringen (utdatert bank, tilbaketrekking og påfylling), er utsatt til etter innleveringen (`implementation-artifacts/deferred-work.md`).*
+
 Som eier
 vil jeg at importen legger inn 20 quizspørsmål per delkapittel, laget i Claude Code, med mine egne spørsmål med,
 slik at jeg kan ta flere quizer uten å få de samme spørsmålene (FR-13, AD-6, AD-14).
