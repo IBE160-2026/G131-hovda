@@ -46,3 +46,18 @@ Sette Epic 5 til done, kjøre retrospektiv for Epic 5, og rydde i `issues.md` og
 - B3 (S1 i retroen): avgjør hva som skjer med forklaringsspørsmål når notatene er endret og importen sier «utdatert»: tilby som nå, skjul eller merk.
 - B4: lærdom om prosessen. Åpne rettelser fra forrige retro bygges før neste epic, eller står i specen til den første storyen som rører samme kode.
 - AK for 5.1 i `epics.md` sier at «besvarte spørsmål beholdes». Det bør avstemmes med Martes valg (alt trekkes tilbake, men rader og svar beholdes).
+
+## 2026-12-11 kl. 20:25 — Marte
+
+### Oppgave
+Merge PR #35 (testene for B2 fra retroen for Epic 5).
+
+### Plan
+- Sjekket at PR-en var `MERGEABLE`/`CLEAN`, og at `sjekk` og Vercel hadde passert. Så `gh pr merge 35 --merge` med låst head-commit (`8deda55`).
+
+### Resultat
+- PR #35 er merget til `main` (merge-commit `41974b6`).
+- Lokal `main` er oppdatert.
+
+### Åpne punkter
+- B2 (`epic-5-retro-item-5-start-fra-startsiden-h17-manuell-sjekk-a`) står fortsatt som `open` i sprint-status. Den settes til `done` når Marte bekrefter det.
