@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden og forklaringssiden i samme stil.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden og kapittelgjennomgangen i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -30,8 +30,14 @@ Fjerde runde, forklaringssiden (spørsmål 1.6-f01 fra demoen, tekstene fra form
 - **Forklaring · spørsmålet:** rosa toppdel med «Spørsmål 1 av 3», introteksten, spørsmålet med læringsutbyttet, feltet «Svaret ditt» med et eksempelsvar og tegnteller, «Avslutt» og «Lagre svaret».
 - **Forklaring · modellsvar og selvvurdering (klikkbar, 390×1280):** «Svaret er lagret.», svaret ditt, modellsvaret med de tre hovedpunktene og læringsutbyttet, og de tre valgene «Fikk med det meste/noe/lite». Hvert valg gir sitt skryt: «Godt forklart!», «Fin start!» og «Bra at du prøvde!».
 - «Godt forklart!» er lagt til i skrytebanken, og «Forklaring» på C og «Tren på forklaring» på lesesiden går til forklaringssiden.
+Femte runde, kapittelgjennomgangen (spørsmål k1-r01 fra demoen, tekstene fra formState.ts):
+- **Start:** himmelblå toppdel, skrytet «Hele kapittel 1 er gjennomført! Nå binder du det sammen.», delkapitlene 1.1–1.6 med «Kapittelgjennomgang klar», «0 av 29 besvart», «I kveld: 10 gjennomgangsspørsmål fra kapittel 1», introteksten og «Start kapittelgjennomgangen».
+- **Spørsmål (klikkbar):** «Spørsmål 5 av 29» med ti streker for kveldens del, spørsmålet med læringsutbyttet, «Svaret ditt», «Lagre svaret», «Hopp over» og «Stopp». Popupen «Halvveis! Fem igjen i kveld, du klarer det.» kan lukkes.
+- **Dagens del gjort:** konfetti, «Sterk kveld!», «Du har svart på dagens 10 spørsmål.», kapittelframdrift 10 av 29, kveldens selvvurderinger (6/3/1, eksempeltall) og «Økende kompetanse». Knappene er «Til startsiden» og «Svar videre».
+- Modellsvaret og selvvurderingen er ikke tegnet på nytt: «Lagre svaret» lenker til samme steg på forklaringssiden. I prototypen går «Hopp over» rett til «dagens del gjort». Begge deler står i en lapp på lerretet.
+- Gjennomgangslinjen i dagens forslag på C går nå til kapittelgjennomgangen.
 
-- C, lesesiden, quizen, ferdig-skjermen og forklaringssidene henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
+- C, lesesiden, quizen, ferdig-skjermen, forklaringssidene og kapittelgjennomgangen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
 Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
 
