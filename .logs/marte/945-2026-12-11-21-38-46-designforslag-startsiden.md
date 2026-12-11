@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden og kapittelgjennomgangen i samme stil.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden, kapittelgjennomgangen og en kapitteltest i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -36,6 +36,11 @@ Femte runde, kapittelgjennomgangen (spørsmål k1-r01 fra demoen, tekstene fra f
 - **Dagens del gjort:** konfetti, «Sterk kveld!», «Du har svart på dagens 10 spørsmål.», kapittelframdrift 10 av 29, kveldens selvvurderinger (6/3/1, eksempeltall) og «Økende kompetanse». Knappene er «Til startsiden» og «Svar videre».
 - Modellsvaret og selvvurderingen er ikke tegnet på nytt: «Lagre svaret» lenker til samme steg på forklaringssiden. I prototypen går «Hopp over» rett til «dagens del gjort». Begge deler står i en lapp på lerretet.
 - Gjennomgangslinjen i dagens forslag på C går nå til kapittelgjennomgangen.
+Sjette runde, kapitteltest. Den finnes ikke i appen eller planen (søk i planning-artifacts, src og briefen ga ingen treff), så den er tolket som en ny funksjon: 18 flervalgsspørsmål, tre fra hvert delkapittel i kapittelet, hentet fra quizbankene, med fasit først til slutt:
+- **Start:** ferskenfarget toppdel, «Klar for en test? Du har tatt quizen i alle seks delkapitlene.», hvordan testen er (18 spørsmål, ingen tidsfrist, fasit til slutt), delkapitlene 1.1–1.6 og «Start kapitteltesten».
+- **Spørsmål (klikkbar):** «Spørsmål 10 av 18», «Fra 1.4 Flyter i forretningsprosesser», spørsmålet «Hva flyter gjennom organisasjonen i en forretningsprosess?» fra demoen, svaret markeres uten å vise fasit. Popupen «Over halvveis! Åtte igjen. Du holder et godt tempo.» kan lukkes.
+- **Resultat:** konfetti, ring med 15/18, «Godt jobbet! Du klarte 15 av 18. Kapittel 1 sitter godt.», stolper per delkapittel, «Neste steg» med «Les 1.6 igjen» og «Quiz på 1.5», «Se fasiten» og «Til startsiden». Tallene er eksempler.
+- En oransje lapp på lerretet sier at kapitteltesten er en ny funksjon.
 
 - C, lesesiden, quizen, ferdig-skjermen, forklaringssidene og kapittelgjennomgangen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
@@ -43,4 +48,5 @@ Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26
 
 ### Åpne punkter
 - Kortene på lesesiden forutsetter at sammendraget tolkes mer enn i dag (avsnitt med fet start blir kort). Det må med i en eventuell story, sammen med skrytet.
+- Kapitteltesten er en ny funksjon som ikke står i PRD-en eller epics. Skal den bygges, må den inn i planen først (f.eks. med bmad-correct-course).
 - Skrytet og pastelldesignet er bare skisser. Skal det inn i appen, trengs en story med regler for når skryt vises (f.eks. hva «rask» betyr, og hva «økende kompetanse» måles mot), og hvor dataene om svartid og rekker kommer fra.
