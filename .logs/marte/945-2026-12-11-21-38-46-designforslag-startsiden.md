@@ -3,19 +3,29 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»).
 
 ### Plan
-- Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene i `demo-data/demo.json`.
+- Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
 - Tegne startsiden (dagens forslag) som mobilskisse 390×844 i tre retninger, på et designlerret (Claude-artefakt). Innholdet er det samme i alle tre, så bare designet skiller dem.
+- Etter valget: gjøre C om til pastell, og legge til en ny rad med quiz, ferdig-skjerm og en oversikt over skrytemeldingene.
 
 ### Resultat
 Designlerret «Studievenn – tre designforslag» (privat): https://claude.ai/artifact/4TJdbRHiYHANpQEVyRXqm5
-- **A · Rolig kveld:** bygger videre på dagens farger (krem, indigo, himmelblå/mint/gul kort), Nunito og Inter, bunnmeny. Viser «Du er i rute.».
-- **B · Kveldsmodus:** mørk, samler kvelden i én nummerert økt med framdriftsring, varm boks for etterslep («1 delkapittel bak planen. 2 delkapitler i kveld, så er du i rute i morgen.»).
-- **C · Tidslinje mot eksamen:** lys, nedtelling til eksamen, ukestripe, delkapitlene som ruter per kapittel, fast «Start økta» nederst. Viser «1 foran planen».
 
-Tekstene følger appens egne (ingen skyldspråk, UX-3). Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
+Første runde, tre retninger for startsiden:
+- **A · Rolig kveld:** dagens farger (krem, indigo, lyse kort), Nunito og Inter, bunnmeny.
+- **B · Kveldsmodus:** mørk, én nummerert økt med framdriftsring og varm boks for etterslep.
+- **C · Tidslinje mot eksamen:** nedtelling, ukestripe, delkapitlene som ruter per kapittel, fast «Start økta» nederst.
+
+Andre runde, etter at Marte valgte C:
+- **C i pastell:** lavendel, mint, fersken, smørgul, rosa og himmelblå, med lilla knapper. Nytt banner «Tre kvelder på rad!».
+- **Quiz med skryt (klikkbar):** spørsmålet «Hva er en kontoplan?» fra demoen for 1.6. Riktig svar gir popupen «Rask på avtrekkeren! Denne kunne du.», feil svar gir «Godt forsøk! Nå vet du det til neste gang.». Popupen kan lukkes.
+- **Quiz ferdig:** stort vindu med konfetti, «Godt jobbet! Du klarte alle 10 oppgavene.», «1.6 er krysset av» og «Økende kompetanse. Hele kapittel 1 er gjennomført.».
+- **Skrytebanken:** åtte meldinger med når hver vises (rask riktig, tre på rad, halvveis, feil svar, alle riktige, økende kompetanse, tre kvelder på rad, dagens økt gjort).
+- C, quizen og ferdig-skjermen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
+
+Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
 
 ### Åpne punkter
-- Velg en av de tre retningene (eller en blanding) før noe av designet bygges inn i appen.
+- Skrytet og pastelldesignet er bare skisser. Skal det inn i appen, trengs en story med regler for når skryt vises (f.eks. hva «rask» betyr, og hva «økende kompetanse» måles mot), og hvor dataene om svartid og rekker kommer fra.
