@@ -62,3 +62,20 @@ Merge PR #35 (testene for B2 fra retroen for Epic 5).
 
 ### Åpne punkter
 Ingen nye. B1, B3 og B4 står åpne i sprint-status.
+
+## 2026-12-11 kl. 21:10 — Marte
+
+### Oppgave
+Gå gjennom repoet mot vurderingskriteriene i IBE160 og rette de tre hullene som ble funnet: innledning med lenker i README, hva som er levert, og story 1.6 som sto som `in-progress`.
+
+### Plan
+- Sjekket ryddighet (ingen hemmeligheter, `.env` eller byggeartefakter i git) og README mot kriteriene. Marte valgte å gjøre alle tre.
+
+### Resultat
+- Commit `58c31ce` på `main`:
+  - **README «Studievenn»:** hva appen er, lenke til https://g131-hovda.vercel.app og `/demo`, og at demoen virker lokalt uten nøkler. Sjekket med `next dev` på port 3001 med tomme Supabase-variabler: `/demo` gir 200 uten feil, mens forsiden feiler som README alt sier.
+  - **README «Hva er levert»:** tabell over Epic 1–6 med det som er levert og det som er utsatt, med lenke til sprint change proposal og `deferred-work.md`.
+  - **Story 1.6:** merknad i `epics.md` om at 1.6a er levert og 1.6b utsatt (delt 20.11.2026). I sprint-status står `1-6` og `epic-1` som `done` med kommentar. `detect-epic --epic 1` gir ingen uferdige stories.
+
+### Åpne punkter
+Ingen nye.
