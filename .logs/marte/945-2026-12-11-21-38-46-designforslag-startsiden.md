@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden, kapittelgjennomgangen og en kapitteltest i samme stil.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden, kapittelgjennomgangen, en kapitteltest og til slutt resten av appen i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -41,10 +41,19 @@ Sjette runde, kapitteltest. Den finnes ikke i appen eller planen (søk i plannin
 - **Spørsmål (klikkbar):** «Spørsmål 10 av 18», «Fra 1.4 Flyter i forretningsprosesser», spørsmålet «Hva flyter gjennom organisasjonen i en forretningsprosess?» fra demoen, svaret markeres uten å vise fasit. Popupen «Over halvveis! Åtte igjen. Du holder et godt tempo.» kan lukkes.
 - **Resultat:** konfetti, ring med 15/18, «Godt jobbet! Du klarte 15 av 18. Kapittel 1 sitter godt.», stolper per delkapittel, «Neste steg» med «Les 1.6 igjen» og «Quiz på 1.5», «Se fasiten» og «Til startsiden». Tallene er eksempler.
 - En oransje lapp på lerretet sier at kapitteltesten er en ny funksjon.
+Sjuende runde, resten av appen (tekstene fra sidene og formState.ts, emnet fra demo.json):
+- **Forsiden:** «Kveldsøkta di, klar på ett trykk», de tre kortene (Les sammendraget, Ta quizen, Hold planen), «Logg inn» og «Prøv demoen».
+- **Logg inn:** «Velkommen tilbake!», e-post og passord, «Bare eieren av appen har konto.» og en boks for demoen.
+- **Emnene dine:** kortet for IBE430 med «Aktivt emne», framdrift, eksamensdato og -form, «Åpne emnet», og et stiplet kort for «Nytt emne». «Logg ut» øverst.
+- **Emnesiden (390×1580):** emnekode og navn, eksamensdato og eksamensform, framdrift, «Tren på forklaring» for hele emnet, kapittel 1 med de seks delkapitlene avkrysset og knapper til kapittelgjennomgang og kapitteltest, kapittel 2 og 3 sammenfoldet, læringsutbyttet sammenfoldet, og studieplanen med eksamensdato, «Planstart (valgfri)» og «Lagre planen». «Endre emne» og slett øverst.
+- **Nytt emne / endre emne (390×1000):** emnekode, navn, læringsutbytte og eksamensform, «Lagre emnet».
+- **Slett emne:** «Vil du slette IBE430 Forretningsprosesser og ERP? Emnet blir borte for godt.», «Slett emnet» og «Avbryt».
+- **Quiz under 80 %:** «Nesten der! 7 av 10 riktige. Du er bare ett riktig svar unna å krysse av.», appens melding om under 80 %, «Les sammendraget igjen» og «Ta en ny quiz».
+- En lilla lapp sier at demoen bruker de samme skjermene, og at feilrapporten og feilmeldingene ikke er tegnet.
 
-- C, lesesiden, quizen, ferdig-skjermen, forklaringssidene og kapittelgjennomgangen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
+- Alle skjermene henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
-Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
+Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler. Testene i repoet bruker eksamen 10. desember.
 
 ### Åpne punkter
 - Kortene på lesesiden forutsetter at sammendraget tolkes mer enn i dag (avsnitt med fet start blir kort). Det må med i en eventuell story, sammen med skrytet.
