@@ -58,7 +58,7 @@ Sjuende runde, resten av appen (tekstene fra sidene og formState.ts, emnet fra d
 - Alle skjermene henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
 Ingen endringer i koden eller repoet utover denne loggen. «I dag» i skissene er torsdag 26. november. Etter Martes beskjed er eksamensdatoen rettet til tirsdag 15. desember (innleveringen) i alle skissene, og nedtellingen er endret fra 18 til 19 dager (A, B, C, Emnene dine og Emnesiden). Datoene som står tidligere i repoet (f.eks. 10. desember i testene) er bevisst buffer og er ikke endret.
-Loggcommitene for økten (db3c683 til bb5ef0e) er pushet til origin/main etter Martes beskjed.
+Loggcommitene for økten (db3c683 til bb5ef0e) er pushet til origin/main etter Martes beskjed. Loggen for feilrapporten (abc11d7) er pushet etterpå, også etter Martes beskjed.
 
 ### Åpne punkter
 - Kortene på lesesiden forutsetter at sammendraget tolkes mer enn i dag (avsnitt med fet start blir kort). Det må med i en eventuell story, sammen med skrytet.
