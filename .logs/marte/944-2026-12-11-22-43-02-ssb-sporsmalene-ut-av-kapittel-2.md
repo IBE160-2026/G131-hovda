@@ -27,7 +27,7 @@ Fjerne gjennomgangsspørsmålene om SSB i IBE430 kapittel 2. SSB (Super Skateboa
   - Triagen står i specen. Ingenting er utsatt.
 - Etter Martes ja: kapittel 2 er importert til `prod` («Gjennomgangsspørsmål: 3 (2 trukket tilbake)»), og `npm run export-demo` skrev `demo-data/demo.json` med 5, 3 og 5 gjennomgangsspørsmål, uten SSB. To demotester forventet fortsatt 5 for kapittel 2 og er rettet. En ny test låser `demo-k2-r01` til `r03`. 1079 tester er grønne. Commit `ca4f4b6`.
 - Punktet om SSB fra story-4-6-bygg i `issues.md` er lukket.
-- Ikke pushet, og ingen PR er opprettet.
+- Pushet til `ssb-ut-av-kapittel-2`, og PR #36 er opprettet: https://github.com/IBE160-2026/G131-hovda/pull/36
 
 ### Åpne punkter
 - Ingen.
