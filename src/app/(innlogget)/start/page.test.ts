@@ -7,7 +7,9 @@ const getDataSourceForRender = vi.fn();
 let today = "2026-12-03";
 vi.mock("@/composition/server", () => ({ getDataSourceForRender, getClock: () => ({ today: () => today }) }));
 vi.mock("./actions", () => ({ logOut: async () => {} }));
-vi.mock("../emner/[id]/forklaring/[ovingId]/actions", () => ({ startExplanationPracticeAction: async () => {} }));
+// Startknappen binder emnet og delkapittelet til denne. Testene ser hva som bindes (B2 i retroen for epic 5).
+const startExplanationPracticeAction = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
+vi.mock("../emner/[id]/forklaring/[ovingId]/actions", () => ({ startExplanationPracticeAction }));
 
 const { ActiveCourse } = await import("./page");
 const {
@@ -377,6 +379,25 @@ describe("«Tren på forklaring» på startsiden", () => {
     const html = await render(ok(course), ok([course]), ok(chapters));
     expect(html).not.toContain(explanationPracticeLabel);
     expect(html).not.toContain(unavailableMessage);
+  });
+
+  it("knappen starter en øving for hele emnet: skjemaet binder emnet og null, ikke et delkapittel", async () => {
+    explanationCounts = { d3: 3 };
+    startExplanationPracticeAction.mockClear();
+    const bind = vi.spyOn(startExplanationPracticeAction as unknown as { bind: (...args: unknown[]) => unknown }, "bind");
+    try {
+      const html = await render(ok(course), ok([course]), ok(chapters));
+      expect(html).toContain(`>${explanationPracticeLabel}</button>`);
+      expect(bind).toHaveBeenCalledTimes(1);
+      expect(bind).toHaveBeenCalledWith(null, course.id, null);
+      // Den bundne funksjonen er den skjemaet sender: et klikk gir emnet, null og skjemadataene.
+      const bound = bind.mock.results[0].value as (form: FormData) => Promise<void>;
+      const form = new FormData();
+      await bound(form);
+      expect(startExplanationPracticeAction).toHaveBeenCalledWith(course.id, null, form);
+    } finally {
+      bind.mockRestore();
+    }
   });
 });
 
