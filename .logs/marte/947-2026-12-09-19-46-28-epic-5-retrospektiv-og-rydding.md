@@ -58,6 +58,7 @@ Merge PR #35 (testene for B2 fra retroen for Epic 5).
 ### Resultat
 - PR #35 er merget til `main` (merge-commit `41974b6`).
 - Lokal `main` er oppdatert.
+- B2 står som `done` i sprint-status (Martes ja), satt med `sprint_status.py --set-action-status`.
 
 ### Åpne punkter
-- B2 (`epic-5-retro-item-5-start-fra-startsiden-h17-manuell-sjekk-a`) står fortsatt som `open` i sprint-status. Den settes til `done` når Marte bekrefter det.
+Ingen nye. B1, B3 og B4 står åpne i sprint-status.
