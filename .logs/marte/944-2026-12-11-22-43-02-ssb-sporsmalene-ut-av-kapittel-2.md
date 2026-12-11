@@ -25,7 +25,9 @@ Fjerne gjennomgangsspørsmålene om SSB i IBE430 kapittel 2. SSB (Super Skateboa
   - Avvist med begrunnelse: 7, blant annet påstanden om at gamle demobesøk beholder svar på de fjernede spørsmålene. `reviewFor` avviser slike svar, og da får besøket ny, tom tilstand.
   - Gjenstår: den gamle `demo.json`, som eksporten fra `prod` løser.
   - Triagen står i specen. Ingenting er utsatt.
+- Etter Martes ja: kapittel 2 er importert til `prod` («Gjennomgangsspørsmål: 3 (2 trukket tilbake)»), og `npm run export-demo` skrev `demo-data/demo.json` med 5, 3 og 5 gjennomgangsspørsmål, uten SSB. To demotester forventet fortsatt 5 for kapittel 2 og er rettet. En ny test låser `demo-k2-r01` til `r03`. 1079 tester er grønne. Commit `ca4f4b6`.
+- Punktet om SSB fra story-4-6-bygg i `issues.md` er lukket.
 - Ikke pushet, og ingen PR er opprettet.
 
 ### Åpne punkter
-- Import av kapittel 2 til `prod` og `npm run export-demo` venter på Martes ja. Til da viser demoen fortsatt de to SSB-spørsmålene, fordi `demo-data/demo.json` lages fra `prod`. Etter eksporten skal fila ha 5, 3 og 5 gjennomgangsspørsmål. Lukk da også punktet om SSB fra story-4-6-bygg.
+- Ingen.
