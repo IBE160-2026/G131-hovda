@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden, kapittelgjennomgangen, en kapitteltest og til slutt resten av appen i samme stil.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden, forklaringssiden, kapittelgjennomgangen, en kapitteltest, resten av appen og feilrapporten i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -50,6 +50,10 @@ Sjuende runde, resten av appen (tekstene fra sidene og formState.ts, emnet fra d
 - **Slett emne:** «Vil du slette IBE430 Forretningsprosesser og ERP? Emnet blir borte for godt.», «Slett emnet» og «Avbryt».
 - **Quiz under 80 %:** «Nesten der! 7 av 10 riktige. Du er bare ett riktig svar unna å krysse av.», appens melding om under 80 %, «Les sammendraget igjen» og «Ta en ny quiz».
 - En lilla lapp sier at demoen bruker de samme skjermene, og at feilrapporten og feilmeldingene ikke er tegnet.
+Åttende runde, feilrapporten (ReportForm.tsx og tekstene i formState.ts), tegnet som et ark som glir opp nederst i stedet for en seksjon som foldes ut:
+- **Quizspørsmål (klikkbar):** «Meld feil i spørsmålet», hvilket spørsmål det gjelder, «Hva er feil? (valgfritt)» med tegnteller (høyst 500), at spørsmålet tas ut av quizen, og «Send feilrapport». Etter sending: «Takk for at du sa fra!», «Spørsmålet er meldt som feil og tatt ut av quizen.» og «Fortsett quizen».
+- **Sammendrag med feilmelding:** «Meld feil i sammendraget» med for lang kommentar (612 / 500), rød ramme og «Kommentaren kan være på høyst 500 tegn.», og at teksten blir stående.
+- Quizen har fått lenken «Meld feil i spørsmålet», og «Meld feil i sammendraget» på lesesiden går til feilrapporten. En lapp forklarer arket, og lappen om det som ikke var tegnet er rettet.
 
 - Alle skjermene henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
