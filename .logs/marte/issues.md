@@ -175,3 +175,4 @@
 - [ ] 2026-12-09 [epic-5-retrospektiv-og-rydding](947-2026-12-09-19-46-28-epic-5-retrospektiv-og-rydding.md) — B4: åpne rettelser fra forrige retro bygges før neste epic, eller står i specen til første story som rører samme kode
 - [ ] 2026-12-09 [epic-5-retrospektiv-og-rydding](947-2026-12-09-19-46-28-epic-5-retrospektiv-og-rydding.md) — avstem AK for 5.1 i `epics.md` («besvarte spørsmål beholdes») med Martes valg: alt trekkes tilbake, men rader og svar beholdes
 - [x] 2026-12-11 [test-mot-prd](946-2026-12-11-21-17-27-test-mot-prd.md) — klikk gjennom demoen i nettleser (forslag, sammendrag, quiz med feil svar, gjennomgang, forklaringsspørsmål); røyktesten med curl ser ikke det som tegnes i nettleseren (løst 2026-12-11)
+- [ ] 2026-12-11 [designforslag-startsiden](945-2026-12-11-21-38-46-designforslag-startsiden.md) — velg en av de tre designretningene for startsiden (A rolig kveld, B kveldsmodus, C tidslinje) før noe bygges inn i appen
