@@ -294,7 +294,8 @@ describe("## Gjennomgangsspørsmål", () => {
   });
 
   it("leser de andre ekte filene, med underpunkter og uten «Må avklares før bruk» i kapittel 3", () => {
-    expect(parsed(kapittel2).reviewQuestions).toHaveLength(5);
+    // Spørsmål 4 og 5 om SSB er tatt ut 11.12.2026.
+    expect(parsed(kapittel2).reviewQuestions).toHaveLength(3);
     const chapter3 = parsed(kapittel3).reviewQuestions!;
     expect(chapter3).toHaveLength(5);
     expect(chapter3[4].text).toBe(

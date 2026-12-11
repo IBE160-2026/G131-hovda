@@ -26,7 +26,10 @@ export const DEMO_REVIEW_CHAPTERS: readonly number[] = [1, 2, 3];
  */
 export const DEMO_EXPLANATION_CHAPTERS: readonly number[] = [1, 2, 3];
 
-/** Så mange gjennomgangsspørsmål tas med per kapittel i `DEMO_REVIEW_CHAPTERS`, de første etter plass. */
+/**
+ * Høyst så mange gjennomgangsspørsmål tas med per kapittel i `DEMO_REVIEW_CHAPTERS`, de første etter
+ * plass. Har kapittelet færre, tas alle med, men det må ha minst ett.
+ */
 export const DEMO_REVIEW_QUESTIONS = 5;
 
 /** Minst så mange aktive spørsmål per delkapittel og per tema (NFR-8). */
@@ -108,7 +111,7 @@ export type DemoReviewQuestion = {
 };
 
 /**
- * Et kapittel i demoen. Kapitlene i `DEMO_REVIEW_CHAPTERS` har `DEMO_REVIEW_QUESTIONS`
+ * Et kapittel i demoen. Kapitlene i `DEMO_REVIEW_CHAPTERS` har 1 til `DEMO_REVIEW_QUESTIONS`
  * gjennomgangsspørsmål, de andre ingen. Et kapittel uten klare delkapitler er med når det har
  * gjennomgangsspørsmål.
  */
@@ -228,8 +231,11 @@ export function validateDemoData(input: unknown): DemoValidation {
     const path = `${cPath}.reviewQuestions`;
     if (!list(value, path)) return 0;
     if (chapterNumber !== null) {
-      const wanted = DEMO_REVIEW_CHAPTERS.includes(chapterNumber) ? DEMO_REVIEW_QUESTIONS : 0;
-      if (value.length !== wanted) fail(path, `har ${value.length} gjennomgangsspørsmål, skal ha ${wanted}`);
+      if (!DEMO_REVIEW_CHAPTERS.includes(chapterNumber)) {
+        if (value.length !== 0) fail(path, `har ${value.length} gjennomgangsspørsmål, skal ha 0`);
+      } else if (value.length < 1 || value.length > DEMO_REVIEW_QUESTIONS) {
+        fail(path, `har ${value.length} gjennomgangsspørsmål, skal ha 1–${DEMO_REVIEW_QUESTIONS}`);
+      }
     }
     value.forEach((question, r) => {
       const rPath = `${path}[${r}]`;
@@ -421,12 +427,11 @@ export const demoMessages = {
   noReadySubchapters: (code: string) =>
     `Ingen delkapitler i ${code} kapittel ${DEMO_CHAPTERS[0]}–${DEMO_CHAPTERS[DEMO_CHAPTERS.length - 1]} er klare. Ingenting er skrevet.`,
   invalid: "Demodataene følger ikke skjemaet. Ingenting er skrevet.",
-  reviewMissing: `Kapittel ${DEMO_REVIEW_CHAPTERS.join(", ")} må hvert ha minst ${DEMO_REVIEW_QUESTIONS} gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.`,
+  reviewMissing: `Kapittel ${DEMO_REVIEW_CHAPTERS.join(", ")} må hvert ha minst ett gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.`,
   explanationMissing: (chapters: number[]) =>
     `${chapters.length === 1 ? "Kapittel" : "Kapitlene"} ${chapters.join(", ")} har delkapitler i demoen, men ingen aktive forklaringsspørsmål med modellsvar. Ingenting er skrevet.`,
   chapterMissing: (n: number) => `kapittel ${n}: finnes ikke i emnet`,
-  tooFewReviewQuestions: (n: number, count: number) =>
-    `kapittel ${n}: har ${count} gjennomgangsspørsmål fra notatfila, færre enn ${DEMO_REVIEW_QUESTIONS}`,
+  noReviewQuestions: (n: number) => `kapittel ${n}: har ingen gjennomgangsspørsmål fra notatfila`,
   modelAnswersMissing: (n: number, positions: number[]) =>
     `kapittel ${n}: mangler modellsvar til spørsmål ${positions.join(", ")}`,
   notReady: (status: string) => `status «${status}»`,
@@ -447,8 +452,8 @@ export const demoMessages = {
 } as const;
 
 /**
- * De første `DEMO_REVIEW_QUESTIONS` aktive gjennomgangsspørsmålene fra notatfila i kapittelet, etter
- * plass, med siste modellsvar. `errors` når det er færre, eller når et av dem mangler modellsvar.
+ * Opptil `DEMO_REVIEW_QUESTIONS` aktive gjennomgangsspørsmål fra notatfila i kapittelet, de første
+ * etter plass, med siste modellsvar. `errors` når det ikke er noen, eller når et av dem mangler modellsvar.
  */
 async function demoReviewQuestions(
   data: DataSource,
@@ -462,7 +467,7 @@ async function demoReviewQuestions(
     .sort((a, b) => a.position - b.position)
     .slice(0, DEMO_REVIEW_QUESTIONS);
   const none = (error: string) => ({ status: "ok" as const, value: { questions: [], errors: [error] } });
-  if (chosen.length < DEMO_REVIEW_QUESTIONS) return none(demoMessages.tooFewReviewQuestions(chapterNumber, chosen.length));
+  if (chosen.length === 0) return none(demoMessages.noReviewQuestions(chapterNumber));
   const models = await data.listModelAnswers(chosen.map((q) => q.id));
   if (models.status !== "ok") return models;
   const byQuestion = new Map(models.value.map((m) => [m.questionId, m]));
@@ -506,9 +511,9 @@ async function demoExplanationQuestions(
 /**
  * Bygger demodataene for emnet `courseCode` fra datakilden: kapittel 1–4 med de delkapitlene som er
  * `klart` i `listChapterOverview` og har minst 20 aktive spørsmål og minst 2 per tema (NFR-8).
- * Delkapitler som hoppes over, står i `skipped` med årsak. Kapittel 1–3 får de 5 første
- * gjennomgangsspørsmålene fra notatfila med siste modellsvar. Mangler et av dem spørsmål eller
- * modellsvar, er svaret `reviewMissing`. Et kapittel uten klare delkapitler er med når det har
+ * Delkapitler som hoppes over, står i `skipped` med årsak. Kapittel 1–3 får opptil 5
+ * gjennomgangsspørsmål fra notatfila, de første etter plass, med siste modellsvar. Mangler et av dem
+ * spørsmål eller modellsvar, er svaret `reviewMissing`. Et kapittel uten klare delkapitler er med når det har
  * gjennomgangsspørsmål. Hvert delkapittel får alle sine aktive forklaringsspørsmål (5.6). Har et av
  * kapitlene i `DEMO_EXPLANATION_CHAPTERS` delkapitler i demoen, men ingen forklaringsspørsmål, er
  * svaret `explanationMissing`. Resultatet er validert mot skjemaet.

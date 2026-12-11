@@ -71,7 +71,7 @@ describe("DemoDataSource med demo-data/demo.json", () => {
     expect(bank.status === "ok" && bank.value.length).toBeGreaterThanOrEqual(20);
   });
 
-  it("gir 5 gjennomgangsspørsmål fra notatfila per kapittel 1–3, med modellsvaret fra fila", async () => {
+  it("gir opptil 5 gjennomgangsspørsmål fra notatfila per kapittel 1–3, med modellsvaret fra fila", async () => {
     const listed = await data.listReviewQuestions("demo-kapittel-3");
     if (listed.status !== "ok") throw new Error(listed.status);
     expect(listed.value.map((q) => [q.id, q.position, q.status, q.source])).toEqual(
