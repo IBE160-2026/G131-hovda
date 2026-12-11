@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Til slutt ba Marte om lesesiden i samme stil.
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Så ba Marte om lesesiden og forklaringssiden i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -26,8 +26,12 @@ Andre runde, etter at Marte valgte C:
 Tredje runde, lesesiden:
 - **Lesesiden:** hele sammendraget for 1.6 fra demoen, tegnet som en side du blar i (390×1900). Øverst står «Kveldens økt · del 2 av 3» med fremdriftsstrek. Avsnitt som starter med fet tekst blir pastellkort (begrep, spørsmål, de to dokumentene), brødteksten er i Literata. Nederst popper «Lest ferdig! Ta quizen mens det er ferskt.» opp, så kommer «Ta quizen», «Tren på forklaring» og «Meld feil i sammendraget».
 - «Lest ferdig!» er lagt til i skrytebanken, og «Start økta» på C går nå til lesesiden.
+Fjerde runde, forklaringssiden (spørsmål 1.6-f01 fra demoen, tekstene fra formState.ts):
+- **Forklaring · spørsmålet:** rosa toppdel med «Spørsmål 1 av 3», introteksten, spørsmålet med læringsutbyttet, feltet «Svaret ditt» med et eksempelsvar og tegnteller, «Avslutt» og «Lagre svaret».
+- **Forklaring · modellsvar og selvvurdering (klikkbar, 390×1280):** «Svaret er lagret.», svaret ditt, modellsvaret med de tre hovedpunktene og læringsutbyttet, og de tre valgene «Fikk med det meste/noe/lite». Hvert valg gir sitt skryt: «Godt forklart!», «Fin start!» og «Bra at du prøvde!».
+- «Godt forklart!» er lagt til i skrytebanken, og «Forklaring» på C og «Tren på forklaring» på lesesiden går til forklaringssiden.
 
-- C, lesesiden, quizen og ferdig-skjermen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
+- C, lesesiden, quizen, ferdig-skjermen og forklaringssidene henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
 Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
 
