@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 21:38 — Marte
 
 ### Oppgave
-Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»).
+Marte ba om design av appen med tre eksempler. Målet er å ha tre retninger å velge mellom for hvordan Studievenn kan se ut. Etterpå valgte Marte retning C og ba om pastellfarger, glade farger og popup-vinduer med skryt underveis som motiverer til å fortsette (f.eks. «Godt jobbet, du klarte alle 10 oppgavene», «Rask på avtrekkern, denne kunne du», «Økende kompetanse»). Til slutt ba Marte om lesesiden i samme stil.
 
 ### Plan
 - Lese hva startsiden viser i dag (`DailySuggestion.tsx`, `Progress.tsx`), tekstene i `formState.ts`, fargene i `globals.css` og delkapitteltitlene og quizspørsmålene i `demo-data/demo.json`.
@@ -23,9 +23,14 @@ Andre runde, etter at Marte valgte C:
 - **Quiz med skryt (klikkbar):** spørsmålet «Hva er en kontoplan?» fra demoen for 1.6. Riktig svar gir popupen «Rask på avtrekkeren! Denne kunne du.», feil svar gir «Godt forsøk! Nå vet du det til neste gang.». Popupen kan lukkes.
 - **Quiz ferdig:** stort vindu med konfetti, «Godt jobbet! Du klarte alle 10 oppgavene.», «1.6 er krysset av» og «Økende kompetanse. Hele kapittel 1 er gjennomført.».
 - **Skrytebanken:** åtte meldinger med når hver vises (rask riktig, tre på rad, halvveis, feil svar, alle riktige, økende kompetanse, tre kvelder på rad, dagens økt gjort).
-- C, quizen og ferdig-skjermen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
+Tredje runde, lesesiden:
+- **Lesesiden:** hele sammendraget for 1.6 fra demoen, tegnet som en side du blar i (390×1900). Øverst står «Kveldens økt · del 2 av 3» med fremdriftsstrek. Avsnitt som starter med fet tekst blir pastellkort (begrep, spørsmål, de to dokumentene), brødteksten er i Literata. Nederst popper «Lest ferdig! Ta quizen mens det er ferskt.» opp, så kommer «Ta quizen», «Tren på forklaring» og «Meld feil i sammendraget».
+- «Lest ferdig!» er lagt til i skrytebanken, og «Start økta» på C går nå til lesesiden.
+
+- C, lesesiden, quizen og ferdig-skjermen henger sammen som en klikkbar flyt (Play på C, så «Start økta»).
 
 Ingen endringer i koden eller repoet utover denne loggen. Datoene i skissene (26. november, eksamen 14. desember) er eksempler.
 
 ### Åpne punkter
+- Kortene på lesesiden forutsetter at sammendraget tolkes mer enn i dag (avsnitt med fet start blir kort). Det må med i en eventuell story, sammen med skrytet.
 - Skrytet og pastelldesignet er bare skisser. Skal det inn i appen, trengs en story med regler for når skryt vises (f.eks. hva «rask» betyr, og hva «økende kompetanse» måles mot), og hvor dataene om svartid og rekker kommer fra.
