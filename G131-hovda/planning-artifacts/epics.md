@@ -26,7 +26,7 @@ Trinnmerking: [D1] = del 1, [D2] = del 2, [D3] = del 3 (alle Må). [Bør] og [St
 - **FR-25 [D1]: Tilgangslås.** Vanlig innlogging med bare utviklerens konto og registrering slått av. Uinnloggede kommer bare til demoen. Data fra del 1 hører allerede til eierens konto.
 - **FR-1 [D2]: Opprette konto og logge inn.** Brukeren ser bare egne data, og forsøk på å hente andres data avvises. Innloggingen huskes i minst 30 dager. Passord kan tilbakestilles via e-post. (AD-9: registrering forblir av til appen åpnes for andre.)
 - **FR-2 [D2]: Slette konto og data.** Etter sletting finnes ingen notater, svar eller vurderinger som kan knyttes til brukeren.
-- **FR-26 [D1, utvides D2/D3]: Demo uten innlogging.** Åpnes med ett trykk fra forsiden og er tydelig merket. IBE430 kap. 1–4 (eller de som er klare) har struktur, læringsutbytte, sammendrag og spørsmålsbank, med minst 20 spørsmål per delkapittel og minst 2 per tema. D1: emneliste, kapittelliste, sammendrag, quiz (FR-14/15) og andel gjennomført, og en avbrutt quiz kan fortsettes i samme besøk. D2: dagens forslag og foran/bak med fast demo-eksamensdato og demo-dag, og kapittelgjennomgang for kap. 1–3 med 5 spørsmål hver og modellsvar. D3: minst ett forklaringsspørsmål per kapittel med modellsvar, og en eksempelvurdering. Ingen KI-kall, ingen varig lagring og ingen innsamling av personopplysninger. Funksjoner som oppretter eller endrer data, er skjult. Demodata lages bare med en egen kommando.
+- **FR-26 [D1, utvides D2/D3]: Demo uten innlogging.** Åpnes med ett trykk fra forsiden og er tydelig merket. IBE430 kap. 1–4 (eller de som er klare) har struktur, læringsutbytte, sammendrag og spørsmålsbank, med minst 20 spørsmål per delkapittel og minst 2 per tema. D1: emneliste, kapittelliste, sammendrag, quiz (FR-14/15) og andel gjennomført, og en avbrutt quiz kan fortsettes i samme besøk. D2: dagens forslag og foran/bak med fast demo-eksamensdato og demo-dag, og kapittelgjennomgang for kap. 1–3 med opptil 5 spørsmål hver og modellsvar. D3: minst ett forklaringsspørsmål per kapittel med modellsvar, og en eksempelvurdering. Ingen KI-kall, ingen varig lagring og ingen innsamling av personopplysninger. Funksjoner som oppretter eller endrer data, er skjult. Demodata lages bare med en egen kommando.
 - **FR-3 [D1, eksamensdato D2]: Opprette og velge emne.** Emnekode og navn kan opprettes, endres og slettes. Brukeren kan ha flere emner med hver sin framdrift og velger aktivt emne i emnelisten. Nye emner krever ingen kodeendring. D2: eksamensdato og planstart (standard samme dag, IBE430 = 1.10.2026). Endres eksamensdatoen, beregnes planen på nytt.
 - **FR-4 [Bør]: Lime inn kapittelstruktur** (bare for emner uten notatfiler). Deterministisk tolking: «1.» blir kapittel, «-» eller «1.1» blir delkapittel. Testdata fra addendumet gir 6 kapitler og 21 delkapitler. Resultatet kan redigeres før lagring.
 - **FR-5 [Bør]: Oversette titler til norsk.** Titlene kan rettes, og den engelske originalen tas vare på.
@@ -786,7 +786,7 @@ slik at jeg ser at appen trener til muntlig eksamen (FR-26 del 2). *Kan kuttes h
 
 **Gitt** `export-demo`
 **Når** den kjøres
-**Så** tar den med 5 gjennomgangsspørsmål for hvert av kapitlene 1–3, uten skrivefeil, og modellsvaret på hvert
+**Så** tar den med opptil 5 gjennomgangsspørsmål for hvert av kapitlene 1–3, uten skrivefeil, og modellsvaret på hvert
 **Og** valideringen feiler hvis et av kapitlene mangler spørsmål
 
 **Gitt** demoen

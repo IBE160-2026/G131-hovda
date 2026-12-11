@@ -426,7 +426,9 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
       );
     }
     expect(list).toContain("Kapittel 3: ");
-    expect(list.match(/5 gjennomgangsspørsmål/g)).toHaveLength(3);
+    // Antallet følger fila: opptil 5 per kapittel (kapittel 2 har 3 etter at SSB-spørsmålene ble tatt ut).
+    const counts = [...list.matchAll(/(\d+) gjennomgangsspørsmål/g)].map((m) => Number(m[1]));
+    expect(counts).toEqual(demoFile.chapters.slice(0, 3).map((c) => c.reviewQuestions.length));
   });
 
   it("kan startes for kapittel 1–3 uten at en quiz er tatt", async () => {
@@ -444,7 +446,7 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
     await startDemoReview(source, id, "2");
     const question = await review(source, "2");
     const first = demoFile.chapters[1].reviewQuestions[0];
-    expect(question).toContain(reviewQuestionNumberText(1, 5));
+    expect(question).toContain(reviewQuestionNumberText(1, 3));
     expect(question).toContain("<textarea");
 
     const view = await getChapterReview(source, id, "2");
@@ -468,7 +470,7 @@ describe("kapittelgjennomgangen i demoen (4.6)", () => {
     choice.set("vurdering", "det meste");
     const assessed = await assessDemoReview(source, id, "2", shown.feedback.answerId, shown.feedback.modelAnswer.id, choice);
     expect(assessed).toBe(demoReviewPath(id, "2", "?vurdert=1"));
-    expect(await review(source, "2")).toContain(reviewQuestionNumberText(2, 5));
+    expect(await review(source, "2")).toContain(reviewQuestionNumberText(2, 3));
   });
 
   it("lar et spørsmål hoppes over, og sier fra om et tomt svar", async () => {

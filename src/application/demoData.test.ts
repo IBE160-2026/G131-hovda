@@ -169,7 +169,7 @@ describe("buildDemoData", () => {
     const result = await build(data);
     expect(numbers(result.data)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "2.1"]);
     expect(result.written).toBe(7);
-    expect(result.reviewQuestions).toBe(15);
+    expect(result.reviewQuestions).toBe(13);
     expect(result.skipped.map((s) => [s.number, s.reason])).toEqual([
       ["2.2", demoMessages.notReady("mangler innhold")],
       ["2.4", demoMessages.notReady("mangler innhold")],
@@ -206,7 +206,7 @@ describe("buildDemoData", () => {
     expect(firstUse[0]).toBe("demo-1.1-t1");
   });
 
-  it("tar med de 5 første gjennomgangsspørsmålene etter plass med siste modellsvar for kapittel 1–3", async () => {
+  it("tar med opptil 5 gjennomgangsspørsmål, de første etter plass, med siste modellsvar for kapittel 1–3", async () => {
     const data = await withChapters();
     const k1 = chapterNumber(data, 1);
     const all = await data.listReviewQuestions(k1.id);
@@ -219,7 +219,8 @@ describe("buildDemoData", () => {
     const result = await build(data);
     expect(result.data.chapters.map((c) => [c.number, c.subchapters.length, c.reviewQuestions.length])).toEqual([
       [1, 6, 5],
-      [2, 1, 5],
+      // Kapittel 2 har bare 3 etter at spørsmålene om SSB ble tatt ut 11.12.2026.
+      [2, 1, 3],
       [3, 0, 5],
     ]);
     const [r1, r2] = result.data.chapters[0].reviewQuestions;
@@ -315,11 +316,11 @@ describe("buildDemoData", () => {
     const result = await buildDemoData(data, "IBE430");
     expect(result).toEqual({ status: "reviewMissing", errors: ["kapittel 3: mangler modellsvar til spørsmål 1, 2, 3, 4, 5"] });
     expect(demoMessages.reviewMissing).toBe(
-      "Kapittel 1, 2, 3 må hvert ha minst 5 gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.",
+      "Kapittel 1, 2, 3 må hvert ha minst ett gjennomgangsspørsmål med modellsvar. Ingenting er skrevet.",
     );
   });
 
-  it("gir «reviewMissing» når kapittel 3 ikke finnes, eller har færre enn 5 spørsmål fra notatfila", async () => {
+  it("gir «reviewMissing» når kapittel 3 ikke finnes, og tar med kapittel 2 med bare ett spørsmål", async () => {
     const data = await setup();
     await importFile(data, 1, kapittel1, innhold1);
     await importFile(data, 2, kapittel2, innhold2);
@@ -329,10 +330,24 @@ describe("buildDemoData", () => {
     });
     await importFile(data, 3, kapittel3, innhold3);
     const k2 = chapterNumber(data, 2);
-    data.reviewQuestions.find((q) => q.chapterId === k2.id && q.position === 4)!.status = "trukket";
+    const k2Questions = data.reviewQuestions.filter((q) => q.chapterId === k2.id);
+    // Ett aktivt spørsmål holder.
+    for (const q of k2Questions.slice(1)) q.status = "trukket";
+    const one = await buildDemoData(data, "IBE430");
+    if (one.status !== "ok") throw new Error(one.status);
+    expect(one.data.chapters[1].reviewQuestions.map((q) => q.id)).toEqual(["demo-k2-r01"]);
+  });
+
+  it("gir «reviewMissing» når kapittel 2 ikke har noen spørsmål fra notatfila", async () => {
+    const data = await setup();
+    await importFile(data, 1, kapittel1, innhold1);
+    await importFile(data, 2, kapittel2, innhold2);
+    await importFile(data, 3, kapittel3, innhold3);
+    const k2 = chapterNumber(data, 2);
+    for (const q of data.reviewQuestions.filter((x) => x.chapterId === k2.id)) q.status = "trukket";
     expect(await buildDemoData(data, "IBE430")).toEqual({
       status: "reviewMissing",
-      errors: ["kapittel 2: har 4 gjennomgangsspørsmål fra notatfila, færre enn 5"],
+      errors: ["kapittel 2: har ingen gjennomgangsspørsmål fra notatfila"],
     });
   });
 
@@ -342,7 +357,7 @@ describe("buildDemoData", () => {
     for (const q of data.reviewQuestions.filter((x) => x.chapterId === k3.id)) q.source = "ki";
     expect(await buildDemoData(data, "IBE430")).toEqual({
       status: "reviewMissing",
-      errors: ["kapittel 3: har 0 gjennomgangsspørsmål fra notatfila, færre enn 5"],
+      errors: ["kapittel 3: har ingen gjennomgangsspørsmål fra notatfila"],
     });
   });
 
@@ -561,7 +576,8 @@ describe("validateDemoData", () => {
 
   it("avviser feil antall gjennomgangsspørsmål, ID-er som ikke følger strukturen og modellsvar uten punkter", () => {
     const demo = validDemo();
-    demo.chapters[1].reviewQuestions.pop();
+    demo.chapters[0].reviewQuestions = [];
+    demo.chapters[1].reviewQuestions.push({ ...demo.chapters[1].reviewQuestions[0], id: "demo-k2-r06" });
     demo.chapters[2].reviewQuestions[1].id = "demo-k2-r02";
     demo.chapters[2].reviewQuestions[3].points = [];
     demo.chapters[2].reviewQuestions[2].learningOutcomes = [];
@@ -570,7 +586,8 @@ describe("validateDemoData", () => {
     expect(validateDemoData(demo)).toEqual({
       ok: false,
       errors: [
-        "chapters[1].reviewQuestions: har 4 gjennomgangsspørsmål, skal ha 5",
+        "chapters[0].reviewQuestions: har 0 gjennomgangsspørsmål, skal ha 1–5",
+        "chapters[1].reviewQuestions: har 6 gjennomgangsspørsmål, skal ha 1–5",
         "chapters[2].reviewQuestions[1].id: skal være «demo-k3-r02»",
         "chapters[2].reviewQuestions[2].learningOutcomes: skal ha minst ett læringsutbytte fra modellsvaret",
         "chapters[2].reviewQuestions[3].points: skal ha minst ett punkt fra modellsvaret",

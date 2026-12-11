@@ -58,13 +58,11 @@ Fra innliming 2. **Må sjekkes før bruk:** Listen ser ut til å være kopiert f
 
 ## Gjennomgangsspørsmål
 
-Spørsmålene dekker hele kapittelet og stilles i kapittelgjennomgangen (FR-28), ikke per delkapittel. Spørsmål 1–3 er fra innliming 3 og 4–5 fra innliming 4.
+Spørsmålene dekker hele kapittelet og stilles i kapittelgjennomgangen (FR-28), ikke per delkapittel. Spørsmål 1–3 er fra innliming 3. De to spørsmålene om SSB fra innliming 4 er tatt ut (se Rettelser).
 
 1. Beskriv forskjellene mellom de tre generasjonene av bedriftssystemer: stormaskinarkitektur, klient-server-arkitektur og tjenesteorientert arkitektur.
 2. Forklar funksjonen til de ulike systemene i en applikasjonssuite. Hvordan er de relatert?
 3. Hva er rollene til organisasjonsdata, masterdata og transaksjonsdata i et ES?
-4. Hvilke funksjonsområder er inkludert i SSBs organisasjonsstruktur? Er dette en vanlig organisasjonsstruktur?
-5. Beskriv de viktigste problemene SSB møtte med bruken av teknologi for å administrere driften før de implementerte et bedriftssystem. Hvordan kan ES forbedre SSBs drift?
 
 ## Spørsmålsbank
 
@@ -88,6 +86,7 @@ Spørsmål med fasit, fra innliming 5. Brukeren merket dem «kap. 3», men stoff
 ## Rettelser
 
 - Alle skrivefeil er rettet 08.10.2026 (brukerens beskjed: rett alltid feilskrevne ord). Blant annet «BRP» → «BPR», «oracel» → «Oracle» og «ISVS» → «ISV».
+- Gjennomgangsspørsmål 4 og 5 om SSB (Super Skateboard Builders) er tatt ut 11.12.2026 etter brukerens beskjed. SSB er en casebedrift som læreboka bruker for å forklare teorien gjennom hele boka, og ikke selve teorien. Notatene har heller ikke stoff om caset. Spørsmålene står fortsatt i innliming 4 i råteksten.
 
 ## Råtekst
 
