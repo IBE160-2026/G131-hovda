@@ -77,4 +77,4 @@ Marte så over rettelsene i `dev` («ser bra ut») og ba om PR og import til `pr
 - `npm test`: 1079 grønne. Branchen `faglige-rettelser` er pushet, og PR-en er opprettet.
 
 ### Åpne punkter
-- Merge PR-en når CI er grønn, slik at demoen i produksjon får rettelsene.
+- Ingen. PR #38 er merget til `main` (`0c68931`) etter Martes ja, med grønn CI. Den lokale appen er stoppet.
