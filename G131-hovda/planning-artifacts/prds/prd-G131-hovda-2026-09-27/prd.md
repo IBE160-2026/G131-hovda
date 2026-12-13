@@ -149,6 +149,10 @@ Krav merket [Del 1], [Del 2] eller [Del 3] er **Må**-krav. De skal være med i 
 
 **Endring 19.11.2026:** Appen kaller ingen KI-leverandør. Alt KI-innhold lages på forhånd i Claude Code og ligger i innholdsfiler ved siden av notatfilene, som importen leser (FR-8). Tilbakemelding blir modellsvar og selvvurdering (FR-19), og vurderingen regnes ut med vanlig kode (FR-21). Se `planning-artifacts/sprint-change-proposal-2026-11-19.md`.
 
+**Endring 09.11.2026 (ført inn 13.12.2026):** Måldatoen for det som leveres, er 10.12.2026. Planstart for IBE430 er dagen eksamensdatoen legges inn (standarden i FR-3), ikke 1.10.2026, fordi appen ikke var i bruk i oktober. Kontrollpunktene under SM-2 som bygger på planstart 1.10, gjelder derfor ikke. Se `.logs/marte/997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md`.
+
+**Endring 18.11.2026 (ført inn 13.12.2026):** Notatene har færre delkapitler enn pensumbokas 21, og kapittel 6 har ingen notatfil. Målet på 90 % regnes derfor av delkapitlene som finnes i emnet, rundet opp. Med notatene per 13.12.2026 er det 15 delkapitler, og målet er 14 (FR-20, SM-2). Lista med 21 delkapitler i addendumet er fortsatt testdata for innliming (FR-4).
+
 Kolonnen «IBE430 lagt inn» er et forventet minimum når trinnet er ferdig, ikke en avhengighet. Notater legges inn når forelesningene har vært, uavhengig av hvilket trinn som er i drift. 22.11.2026 er leveringsfrist og buffer.
 
 **[Bør]** er med hvis tiden strekker til, og **[Strekkmål]** bygges bare når alle Må-krav fungerer.
@@ -201,7 +205,7 @@ En bruker kan opprette et emne med emnekode og navn, og velge hvilket emne som e
 - Et nytt emne kan legges til uten endringer i koden.
 - Brukeren kan endre emnekode og navn og slette emnet.
 - [Del 2] Brukeren legger inn og kan endre eksamensdatoen. Endres eksamensdatoen, beregnes studieplanen på nytt (FR-9).
-- [Del 2] Når eksamensdatoen legges inn, kan brukeren velge planstart. Standard er samme dag. For IBE430 settes planstart til 1.10.2026, slik at etterslep fra oktober blir synlig.
+- [Del 2] Når eksamensdatoen legges inn, kan brukeren velge planstart. Standard er samme dag. (Endret 09.11.2026: planstart for IBE430 er dagen eksamensdatoen legges inn, ikke 1.10.2026.)
 
 #### FR-4: Lime inn kapittelstruktur [Bør, for emner uten notatfiler]
 En bruker kan lime inn en innholdsfortegnelse som ren tekst, og appen gjør den om til kapitler og delkapitler. For IBE430 kommer strukturen i stedet fra overskriftene (`### n.m Tittel`) i notatfilene via importen (FR-8), og innlimingen trengs ikke før et nytt emne uten notatfiler legges til.
@@ -350,7 +354,7 @@ Når alle delkapitlene i et kapittel er gjennomført (FR-15), blir kapittelgjenn
 
 #### FR-20: Framdriftsindikator [Del 1: andel gjennomført · Del 2: foran/bak planen]
 Startsiden viser framdriftsindikatoren for det valgte emnet.
-- Den viser andelen gjennomførte delkapitler og hvor langt det er igjen til målet (eksempel for IBE430: 19 av 21).
+- Den viser andelen gjennomførte delkapitler og hvor langt det er igjen til målet (90 % av delkapitlene som finnes, rundet opp; eksempel for IBE430 med notatene per 13.12.2026: 14 av 15).
 - [Del 2] Den viser også om brukeren ligger foran eller bak studieplanen, og etterslepet eller forspranget i antall delkapitler (FR-9). Ligger brukeren bak, er dette tydelig markert på startsiden sammen med hva som skal til for å komme i rute, for eksempel «2 delkapitler i kveld, så er du i rute fredag» (se tonen i §6).
 
 #### FR-21: Vurdering etter hver økt [Del 3]
@@ -448,7 +452,7 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 
 **For studenten, målt fram til eksamen i IBE430 i desember 2026**
 - **SM-1 Appen brukes:** Minst én økt på minst fem ulike kvelder i uka fra del 1 og 2 er i bruk (1.11) til eksamen. Indikerer at FR-10 og FR-20 virker.
-- **SM-2 Målet nås:** Minst 90 % av delkapitlene (19 av 21) er gjennomført før eksamensdatoen. Indikerer at FR-9, FR-14 og FR-15 virker.
+- **SM-2 Målet nås:** Minst 90 % av delkapitlene som finnes, rundet opp (for IBE430 med notatene per 13.12.2026: 14 av 15) er gjennomført før eksamensdatoen. Indikerer at FR-9, FR-14 og FR-15 virker.
   - *Kontrollpunkt 1.11.:* Omtrent så mange delkapitler er gjennomført som planen fra 1.10 tilsier (rundt 10), med de delkapitlene som har notater som øvre grense.
   - *Kontrollpunkt 22.11.:* Brukeren er i rute eller foran studieplanen med planstart 1.10 (FR-9).
 - **SM-3 Vurderingen er realistisk:** Den siste vurderingen før eksamen stemmer med hvordan eksamen gikk og hvilke temaer som satt, kontrollert i etterkant. Indikerer at FR-19, FR-21 og FR-28 virker.
