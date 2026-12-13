@@ -18,7 +18,7 @@ Marte spurte hvordan prosjektet ligger an mot vurderingskriteriene i IBE160 del 
   - `addendum.md`: merknad om at lista med 21 delkapitler er testdata for FR-4.
 - Målet på 90 % rundet opp følger `src/domain/progress.ts`. Notatene har nå 15 delkapitler (6, 3, 2, 2, 2), så målet er 14.
 - Tre punkter i `issues.md` er lukket.
-- Push og PR ble stoppet av tillatelsessjekken i Claude Code og er ikke gjort.
+- Det første forsøket på push og PR ble stoppet av tillatelsessjekken i Claude Code. Etter Martes ja er branchen pushet og PR #37 opprettet (https://github.com/IBE160-2026/G131-hovda/pull/37). CI (`sjekk`) og Vercel er grønne. PR-en er ikke merget.
 
 ### Åpne punkter
 Ingen.
