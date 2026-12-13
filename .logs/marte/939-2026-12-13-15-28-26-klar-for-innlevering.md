@@ -22,3 +22,18 @@ Marte ba om at punktet om de to quizspørsmålene som var meldt som feil i `dev`
 
 ### Åpne punkter
 Ingen nye.
+
+## 2026-12-13 kl. 15:33 — Marte
+
+### Oppgave
+Marte ba om at det åpne spørsmålet om innleveringsfristen i PRD-en blir merket som avklart.
+
+### Plan
+- Branch `prd-innleveringsfrist`, én endring i PRD §11.
+
+### Resultat
+- Commit `5dd67c4`: åpent spørsmål 1 i PRD-en er strøket over og merket «Avklart 13.12.2026: innleveringen er 15.12.2026». Det står også at måldatoen 10.12 er en bevisst buffer. Andre datoer i repoet er ikke endret.
+- Ikke pushet ennå.
+
+### Åpne punkter
+Ingen.
