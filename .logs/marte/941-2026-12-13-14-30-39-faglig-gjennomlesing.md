@@ -62,3 +62,19 @@ Marte ba om at punkt 1–6 fra svaret i chatten blir rettet og importert til `de
 - Marte ser over rettelsene i `dev`. Deretter: PR, import til `prod` (kapittel 1–3), `npm run export-demo` og ny PR for demoen.
 - Punktumet i «Finansregnskap.» og forklaringsspørsmål 1.1 nr. 2 kan bare rettes i appen med 1.6b, eller når notatene for 1.1 endres.
 - Avklar de to quizspørsmålene som er meldt feil i `dev` (1.1 kjerneprosesser og 1.2 gruppering av ansatte).
+
+## 2026-12-13 kl. 14:38 — Marte
+
+### Oppgave
+Marte så over rettelsene i `dev` («ser bra ut») og ba om PR og import til `prod`.
+
+### Plan
+- Import av kapittel 1–3 til `prod` med Martes ja, så `npm run export-demo` på samme branch og én PR for begge.
+
+### Resultat
+- Import til `prod`: kapittel 1 fikk 1 sammendrag og 5 modellsvar, kapittel 2 fikk 2 modellsvar og kapittel 3 fikk 2 modellsvar. Resten var uendret, som i `dev`.
+- `npm run export-demo`: 7 delkapitler, 13 gjennomgangsspørsmål og 21 forklaringsspørsmål. Sammendraget for 1.1 og modellsvar 4 (kapittel 1), 1 og 2 (kapittel 2) og 2 og 5 (kapittel 3) er oppdatert i `demo-data/demo.json` (`dc2df5d`).
+- `npm test`: 1079 grønne. Branchen `faglige-rettelser` er pushet, og PR-en er opprettet.
+
+### Åpne punkter
+- Merge PR-en når CI er grønn, slik at demoen i produksjon får rettelsene.
