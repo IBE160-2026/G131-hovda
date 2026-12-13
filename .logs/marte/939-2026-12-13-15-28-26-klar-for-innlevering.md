@@ -33,7 +33,7 @@ Marte ba om at det åpne spørsmålet om innleveringsfristen i PRD-en blir merke
 
 ### Resultat
 - Commit `5dd67c4`: åpent spørsmål 1 i PRD-en er strøket over og merket «Avklart 13.12.2026: innleveringen er 15.12.2026». Det står også at måldatoen 10.12 er en bevisst buffer. Andre datoer i repoet er ikke endret.
-- Ikke pushet ennå.
+- PR #40 er merget til `main` (`e4349de`) med grønn CI, etter Martes ja. Branchen er slettet.
 
 ### Åpne punkter
 Ingen.
