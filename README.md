@@ -62,7 +62,15 @@ Hver arbeidsøkt med Claude Code er logget i `.logs/marte/`, med én fil per øk
 
 ### KI i innholdet
 
-Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsvarene og forklaringsspørsmålene lages i Claude Code etter versjonerte instruksjoner i `G131-hovda/notater/_instruksjoner/`, og bare fra Martes notater og emnets læringsutbytte. Importen sjekker at hver tekst er laget fra notatene slik de er nå (`inputHash`), og lagrer modellen og instruksjonsversjonen. Marte leser innholdet faglig før det går til `prod`.
+Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsvarene og forklaringsspørsmålene lages i Claude Code etter versjonerte instruksjoner i `G131-hovda/notater/_instruksjoner/`, og bare fra Martes notater og emnets læringsutbytte. Importen sjekker at hver tekst er laget fra notatene slik de er nå (`inputHash`), og lagrer modellen og instruksjonsversjonen.
+
+**Faglig gjennomlesing 13.12.2026:** Claude leste alt KI-innholdet for kapittel 1–3 mot notatene og mot faget, for å se om det holder til muntlig eksamen. Gjennomgangen omfattet 9 sammendrag, 140 quizspørsmål, 37 modellsvar og 33 forklaringsspørsmål.
+
+- Ingen påstander var direkte gale, men det var hull. Eksempler er at innkjøpsordren manglet i anskaffelsesprosessen i kapittel 1, og at den økonomiske effekten av innkjøpstrinnene manglet i kapittel 3.
+- Flere modellsvar sa bare at notatene ikke har mer stoff. De har fått allmennkunnskap, merket som det, etter Martes beslutning 09.11.2026.
+- Marte valgte hvilke funn som skulle rettes, og så over rettelsene i `dev` før de gikk til `prod` og demoen (PR #38).
+- To funn kan ikke rettes med importen før 1.6b er bygd, og står åpne i `issues.md`.
+- Funnene og vurderingene står i `.logs/marte/941-2026-12-13-14-30-39-faglig-gjennomlesing.md`.
 
 ### Kontroll av KI-generert kode
 
@@ -70,7 +78,13 @@ Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsv
 - **Testene mot `dev`** (`npm run test:dev`) sjekker SQL, RLS og triggere mot den ekte databasen.
 - **ESLint** stopper importer som bryter lagene i arkitekturen (`src/domain` og `src/application` kan ikke importere `app`, `adapters` eller `composition`).
 - **Review-funn** er vurdert ett for ett. Mange er avvist med begrunnelse, så ikke alle KI-forslag er tatt inn.
-- **Manuelle sjekker** i nettleseren er gjort mot `dev` og `/demo`. De som ikke er gjort, står åpne i `issues.md`.
+- **Manuelle sjekker** i nettleseren er gjort mot `dev` og `/demo`. 13.12.2026 testet Marte etter en sjekkliste fra Claude, og alt var i orden:
+  - innlogging: riktig og feil passord, ukjent e-post, nytt vindu uten økt og utlogging;
+  - emnesidene: opprett, samme kode på nytt, endre, bytt og slett;
+  - kapittelgjennomgangen og dagens forslag med gjennomgangsspørsmål;
+  - ingen sidelengs rulling ved 375 px.
+
+  Resultatene står i `.logs/marte/942-2026-12-13-14-27-44-manuelle-tester.md`. Testen av at økta fornyes når JWT utløper, er ikke gjort og står åpen i `issues.md`.
 
 ## Kjøre appen lokalt
 
