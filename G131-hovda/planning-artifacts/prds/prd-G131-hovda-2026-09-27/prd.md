@@ -472,7 +472,7 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 
 ## 11. Åpne spørsmål
 
-1. **Når er innleveringsfristen i IBE160?** Planen bygger på 22.11.2026, men datoen er ikke bekreftet.
+1. ~~**Når er innleveringsfristen i IBE160?**~~ Avklart 13.12.2026: innleveringen er 15.12.2026. Måldatoen 10.12 i planen (se endringsnoten 09.11.2026) er en bevisst buffer før fristen.
 2. ~~**Hvilken KI-leverandør skal appen bruke?**~~ Avgjort 19.11.2026: ingen. KI-innholdet lages på forhånd i Claude Code (se `planning-artifacts/sprint-change-proposal-2026-11-19.md`).
 3. **Fungerer push-varsler på brukerens telefon?** Gjelder bare hvis FR-22 og FR-23 bygges. Testes da tidlig (se addendum).
 4. **Er norsk talegjenkjenning god nok?** Testes tidlig i prosjektet, slik briefen sier.
