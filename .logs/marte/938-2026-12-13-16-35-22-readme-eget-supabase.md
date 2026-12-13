@@ -16,7 +16,7 @@ Marte vil at sensor skal kunne lage sine egne nøkler og kjøre appen. README-en
   - fem steg: env-filer, `supabase link` og `db push`, bruker i Supabase Auth med «Auto Confirm User», emnet IBE430 med de seks læringsutbyttene ordrett, og import av kapittel 1–3;
   - hva hvert kapittel har etter importen.
 - Ikke testet ende til ende mot et nytt Supabase-prosjekt. Stegene bygger på README-en, koden og importen.
-- Ikke pushet ennå.
+- Branchen ble pushet, og PR #41 ble opprettet og merget til `main` med grønn CI, etter Martes ja. Branchen er slettet.
 
 ### Åpne punkter
 - Setningen «Uten dem virker bygget, men ikke forsiden og innloggingen» i README er ikke kontrollert. Forsiden svarte 200 i en ny klone uten nøkler 13.12, men visningen i nettleseren er ikke sjekket.
