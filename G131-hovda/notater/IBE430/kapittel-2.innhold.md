@@ -227,10 +227,10 @@ Tema: Programpakker og nisjeapplikasjoner
 Læringsutbytte:
 - «vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system»
 Hovedpunkter:
-- Stormaskinarkitektur: de tidlige systemene var frittstående og kjørte på store, dyre datamaskiner (stormaskiner).
-- Klient-server-arkitektur: paradigmeskiftet ga kostnadseffektive og skalerbare trelags klient-server-applikasjoner på billigere, mindre systemer.
-- Tjenesteorientert arkitektur (SOA): dagens systemer er SOA-baserte. Programvaren består fortsatt av de tre modultypene brukergrensesnitt, applikasjonslogikk og datahåndtering.
-- Notatene beskriver ikke i detalj hvordan lagene er fordelt i hver generasjon, så her er det lite mer å hente.
+- Programvaren har i alle tre generasjonene de samme modultypene: brukergrensesnitt, applikasjonslogikk og datahåndtering. Forskjellen er hvor de kjører.
+- Stormaskinarkitektur: de tidlige systemene var frittstående og kjørte på store, dyre datamaskiner. Alle tre lagene lå på stormaskinen, og brukerne jobbet fra enkle terminaler (allmennkunnskap om lagene).
+- Klient-server-arkitektur: paradigmeskiftet ga kostnadseffektive og skalerbare trelags klient-server-applikasjoner på billigere, mindre systemer. Brukergrensesnittet kjører på klienten, applikasjonslogikken på applikasjonsservere og databasen på en egen databaseserver, så hvert lag kan skaleres for seg (allmennkunnskap om lagene).
+- Tjenesteorientert arkitektur (SOA): dagens systemer er SOA-baserte. Funksjonaliteten deles opp i gjenbrukbare tjenester med løse koblinger som kalles over nettverket. Det gjør det lettere å integrere systemer og å sette sammen nye applikasjoner av eksisterende tjenester (allmennkunnskap).
 
 ### 2 Funksjonen til systemene i en applikasjonssuite, og hvordan de er relatert
 <!-- inputHash: 99a3d0efecad4278f9a0fb0d7029d2a8519c9c9ebf9f6595134c54639abffbac -->
@@ -240,7 +240,8 @@ Hovedpunkter:
 - ERP-systemet er hjertet og sjelen i ES-landskapet: det støtter de interne prosessene, som produksjon, personal, økonomi og regnskap, salg og distribusjon og innkjøp.
 - CRM, SCM, SRM og PLM utvider og kompletterer ERP-prosessene, så bedriften kan samarbeide med kunder og leverandører. PLM tar nye produktideer fra tegnebrettet til produksjonsanlegget.
 - Samlingen av systemene kalles en applikasjonspakke. Suiteleverandører som SAP og Oracle dekker de fleste standard forretningsprosessene i et selskap.
-- Notatene sier lite om hva CRM, SCM og SRM gjør hver for seg, utover at de kobler bedriften til kunder og leverandører.
+- Hva systemene gjør hver for seg (allmennkunnskap, notatene sier lite om dette): CRM styrer kundeforholdet med salg, markedsføring og service. SCM planlegger og styrer forsyningskjeden, fra innkjøp via produksjon til distribusjon. SRM styrer forholdet til leverandørene, med valg av leverandør, avtaler og innkjøp.
+- Sammenhengen: ERP er kjernen med de felles dataene, mens CRM vender mot kundene, SRM mot leverandørene og SCM binder flyten mellom dem sammen.
 
 ### 3 Rollene til organisasjonsdata, masterdata og transaksjonsdata
 <!-- inputHash: c81317d9a1efd79d59da11f661ad0e281d4c5c08a564007acaa4bd4539397cec -->

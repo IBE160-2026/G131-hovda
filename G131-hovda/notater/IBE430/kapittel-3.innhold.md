@@ -25,6 +25,7 @@ Hovedpunkter:
 - Innkjøpsordre: innkjøpsavdelingen gjennomgår rekvisisjonen og sender en bestillingsordre til en passende leverandør.
 - Mottak av varer: lageravdelingen tar imot forsendelsen mot pakklisten og lager et varemottaksdokument.
 - Faktura og betaling: økonomiavdelingen mottar fakturaen, gjør en treveis matching og sender betaling.
+- Den økonomiske effekten (allmennkunnskap, ikke fra notatene): rekvisisjonen og innkjøpsordren gir ingen postering i regnskapet. Varemottaket øker varelageret mot en mellomkonto for varer som er mottatt, men ikke fakturert. Fakturaen gjør mellomkontoen om til leverandørgjeld, og betalingen reduserer leverandørgjelden og bankinnskuddet.
 
 ### 3 Nøkkeldokumentene i en anskaffelsesprosess
 <!-- inputHash: 86486d0d71a71a67004c50b0a4ba8f67b41d31a5c156a9e3d28464893b847a98 -->
@@ -51,7 +52,7 @@ Hovedpunkter:
 Læringsutbytte:
 - «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
 Hovedpunkter:
-- FOB (free on board, allmennkunnskap): leveringsbetingelse som sier hvor ansvaret og risikoen går over til kjøper. Ved FOB avsendersted overtar kjøper når varene sendes fra leverandøren, og ved FOB bestemmelsessted først når de kommer fram.
+- FOB (free on board, allmennkunnskap): leveringsbetingelse som sier hvor ansvaret og risikoen går over til kjøper. I læreboka (amerikansk bruk) overtar kjøper ved FOB avsendersted når varene sendes fra leverandøren, og ved FOB bestemmelsessted først når de kommer fram. Etter Incoterms gjelder FOB bare sjøtransport, og risikoen går over til kjøper når varene er om bord på skipet i avskipningshavnen.
 - Betalingsbetingelser (allmennkunnskap): avtalen om når fakturaen skal betales, for eksempel «2/10 netto 30»: 2 % rabatt ved betaling innen 10 dager, ellers fullt beløp innen 30 dager.
 - Mengderabatt (allmennkunnskap): lavere pris per enhet når kunden kjøper et større antall.
 - Restbestilt antall (allmennkunnskap): den delen av en bestilling som ikke kunne leveres ennå, og som sendes senere.
