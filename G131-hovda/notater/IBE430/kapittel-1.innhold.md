@@ -15,7 +15,7 @@ Organisasjoner skaper verdi ved å levere et produkt eller en tjeneste. Bedrifte
 
 **Tre kjerneprosesser** finnes i de fleste bedrifter:
 
-- **Anskaffelse:** organisasjonen skaffer materialene den trenger. Når behovet er kjent, fylles det ut en innkjøpsrekvisisjon, og leverandøren sender varene og en faktura.
+- **Anskaffelse:** organisasjonen skaffer materialene den trenger. Når behovet er kjent, fylles det ut en innkjøpsrekvisisjon. Rekvisisjonen er intern, og ut fra den sendes en innkjøpsordre til leverandøren. Leverandøren sender så varene og en faktura (kapittel 3 går gjennom trinnene).
 - **Produksjon:** varene eller tjenestene lages.
 - **Oppfyllelse:** varen eller tjenesten leveres til kunder eller forhandlere, altså å oppfylle en kundeordre.
 
@@ -1173,7 +1173,7 @@ Hovedpunkter:
 - Økt bruk av IKT, som internett og e-post, til å opprette, levere og bruke informasjon.
 - Muligheten til å kommunisere umiddelbart via dokumenter, data, tale og video, så ikke alle trenger å være på samme sted til samme tid.
 - Organisasjoner som ekspanderer og sprer prosessene sine, trenger å utveksle informasjon effektivt og nøyaktig.
-- Notatene sier ikke direkte hva som startet revolusjonen. De beskriver mest hva den er og hva den betyr.
+- Årsakene (allmennkunnskap, ikke fra notatene): datamaskiner ble billigere og kraftigere, og internett, bredbånd og mobilnett gjorde det mulig å dele informasjon raskt og billig over hele verden.
 
 ### 5 Hva er implikasjonene av informasjonsrevolusjonen for deg?
 <!-- inputHash: aea9e291b5adf42e1d77e9a54d9889d764e3f8b62c1df1c6a1c1bfa6d26fdf5e -->
@@ -1220,7 +1220,7 @@ Hovedpunkter:
 Læringsutbytte:
 - «kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser»
 Hovedpunkter:
-- Anskaffelse (innkjøp): organisasjonen skaffer materialene den trenger. Den fyller ut en innkjøpsrekvisisjon, og leverandøren sender varene og faktura.
+- Anskaffelse (innkjøp): organisasjonen skaffer materialene den trenger. Den fyller ut en intern innkjøpsrekvisisjon, sender en innkjøpsordre til leverandøren, tar imot varene og betaler fakturaen.
 - Produksjon: de ønskede varene og tjenestene lages, fra inndata (for eksempel brett, hjul, muttere og bolter) til output (et skateboard).
 - Oppfyllelse (ordreoppfyllelse): selskapet leverer varen eller tjenesten til kunder eller forhandlere.
 - Dette er kjerneprosessene som finnes i de fleste bedrifter.
@@ -1259,7 +1259,8 @@ Læringsutbytte:
 Hovedpunkter:
 - I den funksjonelle strukturen har hver avdeling ansvar for nært beslektede aktiviteter, så de ansatte som gjør det samme, er samlet.
 - Strukturen bestemmer hvordan de ansatte grupperes, og det påvirker hvor godt prosessene utføres.
-- Notatene sier ikke direkte hva fordelen er eller hvorfor strukturen utviklet seg. De beskriver mest ulempene (silo-effekten).
+- Fordelen (allmennkunnskap, ikke fra notatene): spesialisering og fagkompetanse i hver avdeling, effektivitet innenfor hver funksjon og klare ansvarslinjer.
+- Hvorfor den utviklet seg (allmennkunnskap): da bedriftene ble store, ga arbeidsdeling og spesialisering mer effektiv drift. Ulempene (silo-effekten) ble tydelige først da prosessene måtte gå raskt på tvers av avdelinger.
 
 ### 14 Hva er de typiske funksjonene eller avdelingene i en organisasjon?
 <!-- inputHash: a5b27768f358ad5b6d689dbafecf08ad77e3d053dc888ea16001c0bddd97aad6 -->
@@ -1365,7 +1366,7 @@ Hovedpunkter:
 - Dataflyt: rådata mellom personer og systemer. Dokumentflyt: for eksempel at en faktura sendes.
 - Informasjonsflyt: kunnskap som brukes til beslutninger.
 - Også pengestrøm (inn- og utbetalinger) og arbeidsflyt (aktivitetene som utføres). Flytene må fungere sammen for å levere effektivt.
-- Med et ERP-system kommer flytene i denne rekkefølgen: først informasjonsflyt, så ERP-systemet, så data- og dokumentflyt og til slutt fysisk flyt.
+- Med et ERP-system kan flytene ses som lag: den fysiske flyten nederst, over den data- og dokumentflyten som registreres i ERP-systemet, og øverst informasjonsflyten, der dataene blir til kunnskap for beslutninger. Det er lag, ikke en rekkefølge i tid.
 
 ### 25 Hva er en kontoplan?
 <!-- inputHash: 39869be3e5f72bd34fa2960762713f1f64850f54bb640cab437baa6c86e35006 -->
@@ -1383,7 +1384,7 @@ Læringsutbytte:
 Hovedpunkter:
 - De to dokumentene er resultatregnskapet og balansen.
 - Økonomiske hendelser registreres på kontoene i kontoplanen, og alle hendelsene påvirker til slutt resultatregnskapet, balansen eller begge deler.
-- Notatene sier ikke mer om hvordan kontoene er fordelt mellom de to dokumentene.
+- Kontoene er fordelt mellom de to dokumentene (allmennkunnskap, Norsk Standard Kontoplan): kontoklasse 1 (eiendeler) og 2 (egenkapital og gjeld) hører til balansen, og klasse 3–8 (inntekter og kostnader) hører til resultatregnskapet.
 
 ### 27 Hva er de to viktigste økonomiske dokumentene?
 <!-- inputHash: b930e748b990fec6b87adc4b437946d00ce0e1c05e5f9aa7f19b0aa16aaa6104 -->
