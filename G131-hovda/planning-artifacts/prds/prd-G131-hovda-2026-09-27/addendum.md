@@ -4,7 +4,7 @@ Bakgrunnsstoff til PRD-en som hører hjemme i senere dokumenter (arkitektur, epi
 
 ## Kapittelstruktur for IBE430 (pilotemne)
 
-Oppgitt av brukeren 27.09.2026 fra pensumboka, oversatt til norsk (originaltittel i parentes). Strukturen er startdata for pilotemnet, men skal legges inn via appen på vanlig måte og ikke hardkodes. Totalt 6 kapitler og 21 delkapitler, så målet om 90 % tilsvarer 19 gjennomførte delkapitler.
+Oppgitt av brukeren 27.09.2026 fra pensumboka, oversatt til norsk (originaltittel i parentes). Strukturen er startdata for pilotemnet, men skal legges inn via appen på vanlig måte og ikke hardkodes. Totalt 6 kapitler og 21 delkapitler. (Merknad 13.12.2026: lista er testdata for innliming, FR-4. Målet på 90 % regnes av delkapitlene som finnes i notatene, per 13.12.2026 15 delkapitler og mål 14; se endringsnotene i PRD-en.)
 
 1. **Organisasjoner, forretningsprosesser og informasjonssystemer** (Organizations, Business Processes, and Information Systems)
    - 1.1 Det moderne globale forretningsmiljøet (The modern global business environment)

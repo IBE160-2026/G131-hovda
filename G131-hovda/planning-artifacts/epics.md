@@ -46,7 +46,7 @@ Trinnmerking: [D1] = del 1, [D2] = del 2, [D3] = del 3 (alle Må). [Bør] og [St
 - **FR-19 [D2]: Svare og se modellsvar.** Ingen tidsbegrensning. Når svaret er lagret, ser brukeren modellsvaret på norsk med hovedpunktene, målt mot læringsutbyttet og notatene (for gjennomgangsspørsmål notatene i hele kapittelet). Brukeren vurderer selv svaret: «Fikk med det meste», «Fikk med noe» eller «Fikk med lite». Svar og selvvurdering lagres og brukes i vurderingen.
 - **FR-27 [D2]: Gjennomgangsspørsmål.** Kommer fra `## Gjennomgangsspørsmål` i notatfilen via importen. Mangler seksjonen, røres ikke eksisterende spørsmål. Deterministisk tolking: «1.» starter et spørsmål, og linjer uten nummer hører til spørsmålet over. Kapittel 1 gir 29 spørsmål (testdata). Spørsmålene hører til kapittelet. Uten innlimte spørsmål lages 10 i Claude Code og legges i innholdsfila, merket som laget med KI (KI-genererte spørsmål kan flyttes til D3). Innliming i appen er [Bør].
 - **FR-28 [D2]: Kapittelgjennomgang.** Blir tilgjengelig når alle delkapitlene i kapittelet er gjennomført. Appen sier fra, og den vises i kapittellisten. Spørsmålene kommer ett om gangen i fast rekkefølge, fordelt via dagens forslag eller startet av brukeren selv. Hvert svar får modellsvar og selvvurdering (FR-19). Et overhoppet spørsmål kommer igjen sist. Når alle er besvart, er gjennomgangen fullført og merket, og den kan tas på nytt. Den påvirker ikke avkrysning, plan eller etterslep, men teller i vurderingen. En avbrutt gjennomgang fortsetter fra neste ubesvarte spørsmål.
-- **FR-20 [D1/D2]: Framdriftsindikator.** D1: andel gjennomførte delkapitler og hvor langt det er igjen til målet (90 %, for IBE430 19 av 21). D2: foran eller bak planen med antall delkapitler, og når brukeren ligger bak, en tydelig vei tilbake («2 delkapitler i kveld, så er du i rute fredag»).
+- **FR-20 [D1/D2]: Framdriftsindikator.** D1: andel gjennomførte delkapitler og hvor langt det er igjen til målet (90 % av delkapitlene som finnes, rundet opp; for IBE430 med notatene per 13.12.2026: 14 av 15). D2: foran eller bak planen med antall delkapitler, og når brukeren ligger bak, en tydelig vei tilbake («2 delkapitler i kveld, så er du i rute fredag»).
 - **FR-21 [D3]: Vurdering etter hver økt.** Regnes ut med vanlig kode fra quizresultater per tema og selvvurderinger. 1–2 setninger på norsk etter faste maler om hva brukeren har kontroll på før det som trenger arbeid. Oppgir hva den bygger på (antall quizer, forklarings- og gjennomgangsspørsmål). Vises etter økta og på startsiden. Svake temaer brukes i FR-10.
 - **FR-22 [Bør]: Påminnelse på studiedager** (push, standard kl. 21:15, kan slås av og på).
 - **FR-23 [Bør]: Varsel når brukeren ligger bak** (daglig til brukeren er i rute, ett samlet varsel).
@@ -272,7 +272,7 @@ slik at appen viser IBE430 slik jeg har skrevet det (FR-8 uten KI, AD-2, AD-4, A
 **Når** domenefunksjonen for tolking leser filen
 **Så** gir den kapittelnummer, tittel, læringsmål, nøkkelbegreper og hvert delkapittel med nummer, tittel og notattekst
 **Og** `## Råtekst` og `## Rettelser` er aldri med i notatteksten
-**Og** enhetstester bruker de ekte filene `kapittel-1.md` til `kapittel-5.md` (kapittel 1 gir 6 delkapitler og kapittel 2 gir 5)
+**Og** enhetstester bruker de ekte filene `kapittel-1.md` til `kapittel-5.md` (kapittel 1 gir 6 delkapitler og kapittel 2 gir 3)
 
 **Gitt** en notatfil der et delkapittelnummer ikke starter med filens kapittelnummer, eller der et nummer står to ganger
 **Når** importen kjøres
@@ -437,7 +437,7 @@ slik at jeg kjenner at kvelden var verdt det (FR-15, FR-20 del 1, AD-13).
 
 **Gitt** det valgte emnet
 **Når** eieren åpner startsiden
-**Så** viser framdriftsindikatoren andelen gjennomførte delkapitler og hvor langt det er igjen til målet på 90 % (for eksempel «5 av 21 gjennomført, mål 19»)
+**Så** viser framdriftsindikatoren andelen gjennomførte delkapitler og hvor langt det er igjen til målet på 90 % (for eksempel «5 av 15 gjennomført, mål 14»)
 **Og** kapittellisten viser gjennomførte delkapitler
 **Og** begge leser fra `subchapter_completion` og regner det ikke ut på nytt
 
@@ -815,7 +815,7 @@ slik at de er klare når jeg vil trene (FR-17, FR-18, AD-4, AD-7, AD-18).
 **Gitt** at notatet endres
 **Når** importen kjøres
 **Så** sier importen at forklaringsspørsmålene er utdatert
-**Og** når nye er laget i innholdsfila, trekkes ubrukte forklaringsspørsmål tilbake med status og erstattes, mens besvarte spørsmål beholdes
+**Og** når nye er laget i innholdsfila, trekkes de gamle forklaringsspørsmålene tilbake med status og erstattes, også de som er besvart. Radene, modellsvarene og svarene beholdes, men treningen viser bare de oppdaterte spørsmålene (Martes valg 05.12.2026, se spec for 5.1)
 
 ### Story 5.2: Eieren trener på forklaringsspørsmål selv
 
