@@ -15,6 +15,7 @@ Marte ba om at README-en blir oppdatert med kvalitetssikringen fra 13.12, slik a
   - Setningen «Marte leser innholdet faglig før det går til `prod`» er erstattet, fordi den ikke beskrev det som faktisk ble gjort.
   - «Manuelle sjekker» har fått de fem testblokkene fra 13.12, lenke til loggen og at JWT-testen står åpen.
 - Ingen kode er endret.
+- Branchen ble pushet, og PR #39 ble opprettet og merget til `main` (`f1fe4fb`) med grønn CI, etter Martes ja. Branchen er slettet.
 
 ### Åpne punkter
 Ingen.
