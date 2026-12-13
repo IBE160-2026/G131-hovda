@@ -103,6 +103,49 @@ Miljøvariablene står i `.env.example`. Kopier fila til `.env.local` og fyll in
 
 Innloggingen bruker Supabase Auth. For å logge inn lokalt må `.env.local` ha `NEXT_PUBLIC_SUPABASE_URL` og `NEXT_PUBLIC_SUPABASE_ANON_KEY` fra Supabase-prosjektet `studievenn-dev`. Uten dem virker bygget, men ikke forsiden og innloggingen. Det finnes bare eierens konto, og registrering er slått av.
 
+### Kjøre appen med eget Supabase-prosjekt
+
+Demoen (`/demo`), testene og bygget trenger ingen nøkler. For å prøve delen av appen som krever innlogging, kan du lage ditt eget Supabase-prosjekt. Det er gratis på supabase.com. Appen kaller aldri en KI-leverandør, så du trenger ingen KI-nøkkel.
+
+**Nøkler** (dashbordet for prosjektet, Settings → API):
+
+| Variabel | Fil | Trengs til |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `.env.local` og `.env.dev.local` | appen og importen |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `.env.local` | appen |
+| `SUPABASE_SERVICE_ROLE_KEY` | `.env.dev.local` | importen (omgår RLS, del den aldri) |
+| `OWNER_EMAIL` | `.env.dev.local` | importen: e-posten til brukeren du lager i steg 3 |
+| `RLS_TEST_EMAIL`, `RLS_TEST_PASSWORD` | `.env.local` | bare `npm run test:dev`, med en annen bruker enn i steg 3 |
+
+**Steg:**
+
+1. Kopier `.env.example` til `.env.local` og `.env.dev.local`, og fyll inn verdiene etter tabellen.
+2. Lag tabellene, RLS og funksjonene med migreringene i `supabase/migrations/`:
+   ```sh
+   npx supabase login
+   npx supabase link --project-ref <ditt-prosjekt>   # spør om databasepassordet
+   npx supabase db push --remote
+   ```
+3. Lag en bruker i dashbordet under Authentication → Users → Add user, og huk av for «Auto Confirm User». Registrering er slått av i appen, så brukeren kan ikke lages der.
+4. Start appen med `npm run dev` og logg inn på http://localhost:3000. Opprett emnet med koden `IBE430` og lim inn læringsutbyttet under. Importen godtar bare modellsvar og forklaringsspørsmål med læringsutbytte som står i emnet. Læringsutbyttet:
+   ```text
+   kunne modeller for forretningsprosessene innkjøp, salg, produksjon og integrerte forretningsprosesser
+   kunne koble modeller for forretningsprosessene med gjennomføring av prosessene
+   kunne beskrive arbeidsflyt, dataflyt, dokumentflyt og informasjonsflyt, både med og uten ERP-system
+   vite hvordan forretningsprosessene støttes og automatiseres av et ERP-system
+   kunne gjennomføre forretningsprosessene salg, innkjøp, kundeservice og produksjon i et ERP system
+   bidra i anvendelse og vurdering av de mest sentrale aspektene ved ERP-system for informasjonsbehandling i en bedrift
+   ```
+5. Importer kapitlene. `--target dev` leser `.env.dev.local`, så det er ditt prosjekt som får dataene:
+   ```sh
+   npm run import -- --target dev IBE430 1
+   npm run import -- --target dev IBE430 2
+   npm run import -- --target dev IBE430 3
+   ```
+   Kapittel 4 og 5 har notater, men ikke innhold ennå. De kan importeres, men får status «mangler innhold».
+
+Etter importen har kapittel 1 sammendrag, quiz, kapittelgjennomgang og forklaringsspørsmål. Kapittel 2 har det samme, men bare 2.1 har quiz. Kapittel 3 har gjennomgangsspørsmål med modellsvar og forklaringsspørsmål, men ingen sammendrag eller quiz. Hva importen gjør, står under «Importere notater …».
+
 ### Databasen og migreringer
 
 Skjemaet, RLS og `GRANT` endres bare med migreringer i `supabase/migrations/`, aldri i dashbordet. Supabase CLI er en utviklingsavhengighet, så den kjøres med `npx`. Kjør alltid mot `dev` først og så mot `prod`:
