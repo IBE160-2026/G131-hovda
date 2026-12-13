@@ -185,3 +185,4 @@
 - [ ] 2026-12-13 [faglig-gjennomlesing](941-2026-12-13-14-30-39-faglig-gjennomlesing.md) — punktumet i «Finansregnskap.» (quiz 1.6) og innkjøpsordren i forklaringsspørsmål 1.1 nr. 2 kan bare rettes i appen med 1.6b eller med endrede notater for 1.1
 - [x] 2026-12-13 [faglig-gjennomlesing](941-2026-12-13-14-30-39-faglig-gjennomlesing.md) — avklar to quizspørsmål meldt som feil i `dev`: 1.1 «Hvilke tre grunnleggende prosesser …» og 1.2 «Hvorfor er grupperingen av de ansatte viktig …» (løst 2026-12-13: lukket etter Martes beskjed, begge stemmer med notatene)
 - [ ] 2026-12-13 [readme-eget-supabase](938-2026-12-13-16-35-22-readme-eget-supabase.md) — kontroller setningen i README om at forsiden ikke virker uten Supabase-nøkler (forsiden svarte 200 i en ny klone uten nøkler)
+- [ ] 2026-12-13 [rydde-grener](937-2026-12-13-23-07-21-rydde-grener.md) — avgjøre om PR #10 (test-service-role-import) skal merges eller lukkes
