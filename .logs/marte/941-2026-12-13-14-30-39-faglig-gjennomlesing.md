@@ -34,3 +34,31 @@ Punkt 1–10 rettes i innholdsfilene og må så importeres til `dev`, `prod` og 
 
 ### Åpne punkter
 - Avgjør hvilke av funnene i den faglige gjennomlesingen 13.12 som skal rettes i innholdsfilene før 15.12 (anbefalt: 1–10), og importer så til `dev`, `prod` og demoen.
+
+## 2026-12-13 kl. 14:45 — Marte
+
+### Oppgave
+Marte ba om at punkt 1–6 fra svaret i chatten blir rettet og importert til `dev`, så hun kan se over før det går til `prod`. Punkt 1–6 i chatten tilsvarer punkt 1–10 i loggen over.
+
+### Plan
+- Branch `faglige-rettelser`.
+- Sjekket importen først. Sammendrag og modellsvar får ny versjon når teksten endres og hashen er den samme. Finnes det en klar quizbank, skriver importen ingenting og avslutter med feil (bytte av bank er 1.6b, som er utsatt). Forklaringsspørsmål med samme hash regnes som uendret selv om teksten er endret.
+
+### Resultat
+- Commit `f9ccfab` på `faglige-rettelser`:
+  - **Kapittel 1:** sammendrag 1.1 og modellsvar 9 tar med innkjøpsordren. Modellsvar 24 beskriver flytene som lag, ikke som en rekkefølge i tid. Modellsvar 4, 13 og 26 har fått allmennkunnskap, merket «allmennkunnskap».
+  - **Kapittel 2:** modellsvar 1 forklarer lagene i de tre generasjonene, og modellsvar 2 forklarer CRM, SCM og SRM.
+  - **Kapittel 3:** modellsvar 2 har fått den økonomiske effekten av innkjøpstrinnene, og modellsvar 5 har fått FOB etter Incoterms.
+- **Ikke endret:** punktumet som røper fasiten i quizen (punkt 10) og forklaringsspørsmål 1.1 nr. 2 (innkjøpsordren), på grunn av begrensningene over.
+- `npm test`: 1079 grønne.
+- **Import til `dev`:**
+  - kapittel 1: 1 sammendrag og 5 modellsvar lagt inn
+  - kapittel 2: 2 modellsvar lagt inn
+  - kapittel 3: 2 modellsvar lagt inn
+  - resten er uendret
+- Importen til `dev` listet to quizspørsmål som meldt feil: 1.1 «Hvilke tre grunnleggende prosesser …» (feil definisjon) og 1.2 «Hvorfor er grupperingen av de ansatte viktig …» (feil).
+
+### Åpne punkter
+- Marte ser over rettelsene i `dev`. Deretter: PR, import til `prod` (kapittel 1–3), `npm run export-demo` og ny PR for demoen.
+- Punktumet i «Finansregnskap.» og forklaringsspørsmål 1.1 nr. 2 kan bare rettes i appen med 1.6b, eller når notatene for 1.1 endres.
+- Avklar de to quizspørsmålene som er meldt feil i `dev` (1.1 kjerneprosesser og 1.2 gruppering av ansatte).
