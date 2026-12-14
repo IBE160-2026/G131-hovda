@@ -126,8 +126,15 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
 - **Kontrast:** Fargeparene i begge modusene har kontrast mellom 5,9 og 12,4. Alle består WCAG AA (4,5), og de fleste også AAA (7). I mørk modus har demolenken tekstfargen, fordi aksentfargen hadde for lav kontrast mot gult.
 - **Skjemaer:** Alle felt har en synlig etikett (`<label>` koblet med `htmlFor`). Quizen og selvvurderingen er radioknapper i `fieldset` med `legend`. Feil er koblet til feltet med `aria-invalid` og `aria-describedby` og leses opp med `role="alert"`.
 - **Tastatur:** Alle knapper og lenker er vanlige HTML-elementer med synlig fokusmarkering. Appen har ingen bilder som trenger alternativtekst.
+- **Tastaturtest 14.12.2026:** Marte testet appen i prod bare med tastaturet, etter en sjekkliste fra Claude:
+  - forsiden og demoen med emnesiden og kapittellisten;
+  - quizen med svaralternativene og piltastene;
+  - kapittelgjennomgangen og treningen på forklaring med svarfeltet, «Lagre svaret», «Hopp over» og selvvurderingen;
+  - innloggingen med feil passord, startsiden, skjemaene på «Endre emne» og feilrapporten.
+
+  På hver side ble det sjekket at fokus synes, at alt kan nås med Tab, at rekkefølgen er logisk og at fokuset ikke blir sittende fast. Alt var i orden. De norske feilsidene var ikke publisert da testen ble gjort.
 - **Skjermstørrelser:** Layouten er laget for mobil først og tilpasses større skjermer. Marte testet 13.12.2026 at ingen sider ruller sidelengs ved 375 px (se «Kontroll av KI-generert kode»).
-- **Kjente mangler:** Tilbakemeldingen etter et quizsvar leses ikke opp av skjermleser, og appen er ikke testet systematisk med tastatur. Begge står i `.logs/marte/issues.md`.
+- **Kjent mangel:** Tilbakemeldingen etter et quizsvar leses ikke opp av skjermleser. Den står i `.logs/marte/issues.md`.
 
 ### Designarbeidet i prosessen
 
