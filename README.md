@@ -46,9 +46,9 @@ Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studiet
 - **Lokalt:** se «Kjøre appen lokalt». Demoen virker lokalt på `/demo` uten Supabase-nøkler.
 
 <p>
-  <img src="docs/skjermbilder/demo-emnesiden.png" width="260" alt="Emnesiden i demoen på mobil: «Dagens forslag» med «I kveld: delkapittel 1.1 og 1.2, med quiz etter hvert», lenker til delkapitlene og 5 gjennomgangsspørsmål fra kapittel 1, knappen «Start økta» og «Tren på forklaring»">
-  <img src="docs/skjermbilder/demo-sammendrag.png" width="260" alt="Sammendraget av delkapittel 1.2 Den funksjonelle organisasjonsstrukturen i demoen, med avsnitt og en punktliste over avdelingene">
-  <img src="docs/skjermbilder/demo-quiz-svar.png" width="260" alt="Quizen på delkapittel 1.2, spørsmål 1 av 10, med tilbakemeldingen «Riktig!» og forklaringen, og knappen «Neste spørsmål»">
+  <img src="G131-hovda/skjermbilder/demo-emnesiden.png" width="260" alt="Emnesiden i demoen på mobil: «Dagens forslag» med «I kveld: delkapittel 1.1 og 1.2, med quiz etter hvert», lenker til delkapitlene og 5 gjennomgangsspørsmål fra kapittel 1, knappen «Start økta» og «Tren på forklaring»">
+  <img src="G131-hovda/skjermbilder/demo-sammendrag.png" width="260" alt="Sammendraget av delkapittel 1.2 Den funksjonelle organisasjonsstrukturen i demoen, med avsnitt og en punktliste over avdelingene">
+  <img src="G131-hovda/skjermbilder/demo-quiz-svar.png" width="260" alt="Quizen på delkapittel 1.2, spørsmål 1 av 10, med tilbakemeldingen «Riktig!» og forklaringen, og knappen «Neste spørsmål»">
 </p>
 
 *Demoen på mobil (390 px), tatt fra https://g131-hovda.vercel.app/demo 14.12.2026: dagens forslag på emnesiden, sammendraget og quizen etter et svar.*
@@ -82,10 +82,10 @@ Utsettelsene er besluttet med begrunnelse i [sprint-change-proposal-2026-12-05.m
 | [`scripts/`](scripts/) | Lokale kommandoer: import av notater og innhold, eksport av demodata og hasher for innholdsfilene |
 | [`supabase/migrations/`](supabase/migrations/) | Databaseskjemaet, RLS og funksjonene, som migreringer |
 | [`demo-data/`](demo-data/) | Den frosne demofila `demo.json` |
-| [`docs/skjermbilder/`](docs/skjermbilder/) | Skjermbildene av demoen øverst i README |
 | [`G131-hovda/notater/`](G131-hovda/notater/) | Kildenotatene og innholdsfilene per kapittel, og instruksjonene KI-innholdet lages etter (`_instruksjoner/`) |
 | [`G131-hovda/planning-artifacts/`](G131-hovda/planning-artifacts/) | Planleggingen: brief, PRD, arkitektur, UX-skisser, epics og kursendringer |
 | [`G131-hovda/implementation-artifacts/`](G131-hovda/implementation-artifacts/) | Gjennomføringen: sprint-status, kontekst per epic, en spec per story, retroer og utsatte funn |
+| [`G131-hovda/skjermbilder/`](G131-hovda/skjermbilder/) | Skjermbildene av demoen øverst i README |
 | [`.logs/marte/`](.logs/marte/) | Sesjonsloggen: én fil per arbeidsøkt med Claude Code, og åpne punkter i `issues.md` |
 | [`.github/workflows/`](.github/workflows/) | CI: typecheck, lint og testene på hver PR |
 | `_bmad/`, `.claude/skills/` | BMAD Method og skillene som er brukt i utviklingen |
@@ -139,7 +139,7 @@ De ordrette promptene er ikke lagret. KI-øktene er dokumentert i sesjonsloggene
 - **Store kodecommits:** `bmad-build` lager én commit når en story er ferdig implementert, gjennomgått og rettet. Kodecommiten for en story er derfor ofte på 1 000–2 800 linjer, med tester og spec. Iterasjonene innenfor storyen står i specens Review Triage Log og i sesjonsloggen, ikke i mange små commits.
 - **Loggcommits:** Over halvparten av commitene begynner med `Logg:`. Det er sesjonsloggene, som committes etter hver økt.
 - **Tidslinjen:** September og oktober gikk til planlegging (brief, PRD, arkitektur og notater). Appkoden startet 09.11.2026, se endringsnoten 25.10.2026 i PRD-en.
-- **Forfatternavn:** «Marte» og «mahan7296» er begge Marte. «mahan7296» er GitHub-kontoen hennes og står på commits gjort på GitHub-nettsiden, som merge av PR-er. Bård Pettersen er ikke medlem av gruppen: han opprettet repoet for emnet og har lagt inn tilbakemeldinger på brief og PRD, `technology.md` og sesjonslogg-skillen.
+- **Forfatternavn:** «Marte» og «mahan7296» er begge Marte. «mahan7296» er GitHub-kontoen hennes og står på commits gjort på GitHub-nettsiden, som merge av PR-er. Bård Pettersen er ikke medlem av gruppen: han opprettet repoet for emnet, ga tilbakemeldinger på brief og PRD og la inn sesjonslogg-skillen. Han la også inn `technology.md`, som gjaldt et annet prosjekt og ble fjernet 09.12.2026 (`67c3b22`).
 
 ### KI i innholdet
 
