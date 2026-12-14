@@ -59,3 +59,17 @@ Commit `edc5fba`: `G131-hovda/planning-artifacts/ux/startsiden-tre-retninger.png
 
 ### Åpne punkter
 - Flere skisser fra lerretet kan legges til: C i pastell, quizen med skryt, lesesiden, forklaringen og kapittelgjennomgangen. Bare startsiden i tre retninger ligger i repoet nå.
+
+## 2026-12-14 kl. 20:21 — Marte
+
+### Oppgave
+Legge skjermbildet av retning C i pastell (lesesiden, quizen, «Godt jobbet» og skrytebanken) inn i repoet.
+
+### Plan
+- Kopiere bildet til `G131-hovda/planning-artifacts/ux/` og vise det i README under det første bildet.
+
+### Resultat
+Commit `4a12c0a`: `ux/c-pastell-lesing-quiz-skryt.png` vises i README, med alternativtekst. Ikke pushet.
+
+### Åpne punkter
+- Gjenstår fra lerretet: forklaringen og kapittelgjennomgangen (punktet i issues.md er oppdatert).
