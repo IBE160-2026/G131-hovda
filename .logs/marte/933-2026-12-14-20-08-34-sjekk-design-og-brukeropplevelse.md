@@ -101,3 +101,18 @@ Commit `6ef7cff`: `ux/c-pastell-kapittelgjennomgang-og-kapitteltest.png` vises i
 
 ### Åpne punkter
 - Test appen med tastatur (står i issues.md).
+
+## 2026-12-14 kl. 20:23 — Marte
+
+### Oppgave
+Legge skjermbildet av feilrapporten i retning C inn i repoet.
+
+### Plan
+- Kopiere bildet til `G131-hovda/planning-artifacts/ux/` og vise det i README etter de andre.
+
+### Resultat
+Commit `e256959`: `ux/c-pastell-feilrapport.png` vises i README, med alternativtekst. Repoet har nå fem skisser fra lerretet. Raden «resten av appen» (forsiden, innlogging, emnesidene, slett emne og quiz ferdig) ble sendt mens Claude jobbet, og ble ikke lagret som fil. Ikke pushet.
+
+### Åpne punkter
+- Raden «resten av appen» fra lerretet mangler i `ux/`.
+- Test appen med tastatur (står i issues.md).

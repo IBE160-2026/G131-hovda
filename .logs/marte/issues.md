@@ -195,3 +195,4 @@
 - [x] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — README: avsnitt om design og brukeropplevelse (farger, mørk modus, kontrast, tastatur, 375 px, UX-1–7, pastellretningen C ikke bygd) (løst 2026-12-14)
 - [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — test med tastatur (Tab gjennom innlogging, quiz og gjennomgang) og logg resultatet
 - [x] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — flere skisser fra lerretet i ux/: kapittelgjennomgangen (startsiden, C med lesing, quiz og skryt, og forklaringen er lagt inn) (løst 2026-12-14: alle fire radene lagt inn)
+- [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — legg raden «resten av appen» fra designlerretet i ux/ (bildet ble ikke lagret som fil)
