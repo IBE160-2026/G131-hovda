@@ -10,7 +10,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Studievenn
 
-Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studietid om kvelden. Appen gjør hver kveld om til en konkret økt mot eksamensdatoen. Studenten leser et sammendrag av et delkapittel, tar en quiz og trener på å forklare med egne ord. Appen sier også fra om studenten ligger foran eller bak planen. Første emne er IBE430 Forretningsprosesser og ERP, med muntlig eksamen i desember 2026. Bakgrunnen står i produktbriefen (`G131-hovda/planning-artifacts/briefs/`).
+Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studietid om kvelden. Appen gjør hver kveld om til en konkret økt mot eksamensdatoen. Studenten leser et sammendrag av et delkapittel, tar en quiz og trener på å forklare med egne ord. Appen sier også fra om studenten ligger foran eller bak planen. Første emne er IBE430 Forretningsprosesser og ERP, med muntlig eksamen i desember 2026. Bakgrunnen står i [produktbriefen](G131-hovda/planning-artifacts/briefs/brief-G131-hovda-2026-09-27/brief.md).
 
 - **Appen:** https://g131-hovda.vercel.app
 - **Prøv uten konto:** «Prøv demoen» på forsiden, eller https://g131-hovda.vercel.app/demo. Demoen har IBE430 med sammendrag, quiz, dagens forslag, framdrift, kapittelgjennomgang og trening på forklaring. Den trenger ingen innlogging og lagrer ingenting på serveren. Resten av appen krever eierens konto, og registrering er slått av.
@@ -18,7 +18,7 @@ Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studiet
 
 ## Hva er levert
 
-Planen er delt i seks epics (`G131-hovda/planning-artifacts/epics.md`). Status per story står i `G131-hovda/implementation-artifacts/sprint-status.yaml`.
+Planen er delt i seks epics ([epics.md](G131-hovda/planning-artifacts/epics.md)). Status per story står i [sprint-status.yaml](G131-hovda/implementation-artifacts/sprint-status.yaml).
 
 | Epic | Innhold | Status |
 |------|---------|--------|
@@ -31,38 +31,70 @@ Planen er delt i seks epics (`G131-hovda/planning-artifacts/epics.md`). Status p
 
 **Innholdet i IBE430 ved innleveringen:** Proposal la opp til alle seks kapitlene. Notatene har 15 delkapitler i kapittel 1–5, og kapittel 6 har ingen notater. 7 delkapitler har sammendrag og quiz (1.1–1.6 og 2.1), 2.2 og 2.4 har bare sammendrag, og kapittel 3 har kapittelgjennomgang og forklaringsspørsmål, men verken sammendrag eller quiz. Kapittel 4 og 5 har notater, men ikke innhold ennå. Demoen har kapittel 1–3. Funksjonene virker for alle kapitler som får innhold, og avviket står i PRD-en (§9.1, endringen 14.12.2026).
 
-Utsettelsene er besluttet med begrunnelse i `G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md`. Kort fortalt: tiden fram til innleveringen ga mer igjen brukt på kvalitet og sporbarhet enn på flere funksjoner. 1.6b står i `G131-hovda/implementation-artifacts/deferred-work.md`. Det som ellers gjenstår, står i `.logs/marte/issues.md` og i handlingspunktene fra retroene.
+Utsettelsene er besluttet med begrunnelse i [sprint-change-proposal-2026-12-05.md](G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md). Kort fortalt: tiden fram til innleveringen ga mer igjen brukt på kvalitet og sporbarhet enn på flere funksjoner. 1.6b står i [deferred-work.md](G131-hovda/implementation-artifacts/deferred-work.md). Det som ellers gjenstår, står i [issues.md](.logs/marte/issues.md) og i handlingspunktene fra retroene.
+
+## Mappestruktur og dokumentasjon
+
+| Mappe | Innhold |
+|---|---|
+| [`src/domain/`](src/domain/) | Reglene for quiz, avkrysning, plan og dagens forslag, og tolkingen av notat- og innholdsfilene. Rene funksjoner med tester |
+| [`src/application/`](src/application/) | Brukstilfellene og portene (grensesnittene) som adapterne implementerer |
+| [`src/adapters/`](src/adapters/) | `supabase/` (databasen og innloggingen), `demo/` (demofila og `sessionStorage`) og `clock/` (norsk tid og demo-dagen) |
+| [`src/composition/`](src/composition/) | Kobler portene til adapterne for serveren, demoen og kommandoene |
+| [`src/app/`](src/app/) | Next.js-sidene. `_screens/` har skjermene som appen og demoen deler, og `demo/` har demosidene |
+| [`scripts/`](scripts/) | Lokale kommandoer: import av notater og innhold, eksport av demodata og hasher for innholdsfilene |
+| [`supabase/migrations/`](supabase/migrations/) | Databaseskjemaet, RLS og funksjonene, som migreringer |
+| [`demo-data/`](demo-data/) | Den frosne demofila `demo.json` |
+| [`G131-hovda/notater/`](G131-hovda/notater/) | Kildenotatene og innholdsfilene per kapittel, og instruksjonene KI-innholdet lages etter (`_instruksjoner/`) |
+| [`G131-hovda/planning-artifacts/`](G131-hovda/planning-artifacts/) | Planleggingen: brief, PRD, arkitektur, UX-skisser, epics og kursendringer |
+| [`G131-hovda/implementation-artifacts/`](G131-hovda/implementation-artifacts/) | Gjennomføringen: sprint-status, kontekst per epic, en spec per story, retroer og utsatte funn |
+| [`.logs/marte/`](.logs/marte/) | Sesjonsloggen: én fil per arbeidsøkt med Claude Code, og åpne punkter i `issues.md` |
+| [`.github/workflows/`](.github/workflows/) | CI: typecheck, lint og testene på hver PR |
+| `_bmad/`, `.claude/skills/` | BMAD Method og skillene som er brukt i utviklingen |
+
+**Planlegging og prosess:**
+
+- [Produktbrief](G131-hovda/planning-artifacts/briefs/brief-G131-hovda-2026-09-27/brief.md)
+- [PRD](G131-hovda/planning-artifacts/prds/prd-G131-hovda-2026-09-27/prd.md)
+- [Arkitektur](G131-hovda/planning-artifacts/architecture/architecture-G131-hovda-2026-10-08/ARCHITECTURE-SPINE.md), med [reviews](G131-hovda/planning-artifacts/architecture/architecture-G131-hovda-2026-10-08/reviews/)
+- [Epics og stories](G131-hovda/planning-artifacts/epics.md)
+- [UX-skisser](G131-hovda/planning-artifacts/ux/)
+- Kursendringer: [19.11.2026](G131-hovda/planning-artifacts/sprint-change-proposal-2026-11-19.md) og [05.12.2026](G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md)
+- [Sprint-status](G131-hovda/implementation-artifacts/sprint-status.yaml) og [specene per story](G131-hovda/implementation-artifacts/)
+- Retroer: [Epic 3](G131-hovda/implementation-artifacts/epic-3-retro-2026-11-26.md), [Epic 4](G131-hovda/implementation-artifacts/epic-4-retro-2026-12-05.md) og [Epic 5](G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md)
+- [Utsatte funn](G131-hovda/implementation-artifacts/deferred-work.md)
+- [Sesjonsloggen](.logs/marte/) og [åpne punkter](.logs/marte/issues.md)
 
 ## Prosess og KI-bruk
 
-Appen er utviklet med Claude Code i VS Code og BMAD Method 6.12 (`_bmad/` og `.claude/skills/`). KI-en har skrevet koden og innholdet. Marte har tatt valgene, godkjent hvert steg og kontrollert resultatet. Alle valg og alle steg er sporbare i repoet.
+Appen er utviklet med Claude Code i VS Code og BMAD Method 6.12 ([`_bmad/`](_bmad/) og [`.claude/skills/`](.claude/skills/)). KI-en har skrevet koden og innholdet. Marte har tatt valgene, godkjent hvert steg og kontrollert resultatet. Alle valg og alle steg er sporbare i repoet.
 
 ### Fra plan til kode
 
-1. **Planlegging** (`G131-hovda/planning-artifacts/`):
-   - produktbriefen (`briefs/`);
-   - PRD-en med addendum og vurderinger (`prds/`);
-   - arkitekturen med reviews (`architecture/`);
-   - epics og stories med akseptansekriterier (`epics.md`).
-2. **Sprintplan:** `G131-hovda/implementation-artifacts/sprint-status.yaml` viser status for hver story og epic, og handlingspunktene fra retroene.
+1. **Planlegging** ([`G131-hovda/planning-artifacts/`](G131-hovda/planning-artifacts/)):
+   - [produktbriefen](G131-hovda/planning-artifacts/briefs/brief-G131-hovda-2026-09-27/brief.md);
+   - [PRD-en](G131-hovda/planning-artifacts/prds/prd-G131-hovda-2026-09-27/prd.md) med addendum og vurderinger;
+   - [arkitekturen](G131-hovda/planning-artifacts/architecture/architecture-G131-hovda-2026-10-08/ARCHITECTURE-SPINE.md) med [reviews](G131-hovda/planning-artifacts/architecture/architecture-G131-hovda-2026-10-08/reviews/);
+   - [epics og stories](G131-hovda/planning-artifacts/epics.md) med akseptansekriterier.
+2. **Sprintplan:** [`sprint-status.yaml`](G131-hovda/implementation-artifacts/sprint-status.yaml) viser status for hver story og epic, og handlingspunktene fra retroene.
 3. **Hver story** bygges med `bmad-build`:
    - en kontekst per epic (`epic-<n>-context.md`);
    - en spec (`spec-<n>-<m>-*.md`) med Martes valg og en I/O-matrise for akseptansekriteriene;
    - implementering, og så review med tre uavhengige reviewere (blind, edge case og verifisering);
    - retting.
 
-   Hvert funn står i specens Review Triage Log som rettet, utsatt eller avvist, med begrunnelse. Utsatte funn står i `deferred-work.md`.
-4. **Pull request:** hver story får sin egen branch og PR. CI (`.github/workflows/ci.yml`) kjører typecheck, lint og testene, og Vercel bygger en forhåndsvisning. PR-en merges når begge har passert. Migreringer kjøres mot `dev`, så mot `prod` før merge, hver gang etter Martes ja.
-5. **Retrospektiv etter hver epic:** retroen gjennomgår epicen med review av hele diffen og en dom på om akseptansekriteriene er nådd. Retroene for Epic 3–5 står i `implementation-artifacts/epic-<n>-retro-*.md`.
+   Hvert funn står i specens Review Triage Log som rettet, utsatt eller avvist, med begrunnelse. Utsatte funn står i [`deferred-work.md`](G131-hovda/implementation-artifacts/deferred-work.md).
+4. **Pull request:** hver story får sin egen branch og PR. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører typecheck, lint og testene, og Vercel bygger en forhåndsvisning. PR-en merges når begge har passert. Migreringer kjøres mot `dev`, så mot `prod` før merge, hver gang etter Martes ja.
+5. **Retrospektiv etter hver epic:** retroen gjennomgår epicen med review av hele diffen og en dom på om akseptansekriteriene er nådd. Retroene står i [`implementation-artifacts/`](G131-hovda/implementation-artifacts/): [Epic 3](G131-hovda/implementation-artifacts/epic-3-retro-2026-11-26.md), [Epic 4](G131-hovda/implementation-artifacts/epic-4-retro-2026-12-05.md) og [Epic 5](G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md).
 6. **Kursendringer:** større endringer i planen er besluttet i en sprint change proposal med begrunnelse og konsekvenser (`planning-artifacts/sprint-change-proposal-*.md`):
-   - **19.11.2026:** KI-innholdet lages på forhånd i Claude Code, ikke av appen.
-   - **05.12.2026:** mindre omfang før 10.12. Story 5.3–5.5 og Epic 6 er utsatt.
+   - **[19.11.2026](G131-hovda/planning-artifacts/sprint-change-proposal-2026-11-19.md):** KI-innholdet lages på forhånd i Claude Code, ikke av appen.
+   - **[05.12.2026](G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md):** mindre omfang før 10.12. Story 5.3–5.5 og Epic 6 er utsatt.
 
 ### Sesjonslogg
 
-Hver arbeidsøkt med Claude Code er logget i `.logs/marte/`, med én fil per økt: Oppgave, Plan, Resultat og Åpne punkter. Regelen står i `CLAUDE.md` og følges med skillen `sesjonslogg`. Åpne punkter fra alle øktene er samlet i `.logs/marte/issues.md`, med dato og lenke til økta. Lukkede punkter blir stående med løsningsdato og begrunnelse.
+Hver arbeidsøkt med Claude Code er logget i [`.logs/marte/`](.logs/marte/), med én fil per økt: Oppgave, Plan, Resultat og Åpne punkter. Regelen står i [`CLAUDE.md`](CLAUDE.md) og følges med skillen `sesjonslogg`. Åpne punkter fra alle øktene er samlet i [`.logs/marte/issues.md`](.logs/marte/issues.md), med dato og lenke til økta. Lukkede punkter blir stående med løsningsdato og begrunnelse.
 
-De ordrette promptene er ikke lagret. KI-øktene er dokumentert i sesjonsloggene (hva som ble bedt om, hva som ble gjort og hva Marte valgte), i specene (Martes valg og hvert review-funn) og i de versjonerte instruksjonene i `G131-hovda/notater/_instruksjoner/`, som er promptene innholdet lages etter.
+De ordrette promptene er ikke lagret. KI-øktene er dokumentert i sesjonsloggene (hva som ble bedt om, hva som ble gjort og hva Marte valgte), i specene (Martes valg og hvert review-funn) og i de versjonerte instruksjonene i [`G131-hovda/notater/_instruksjoner/`](G131-hovda/notater/_instruksjoner/), som er promptene innholdet lages etter.
 
 ### Commit-historikken
 
@@ -73,7 +105,7 @@ De ordrette promptene er ikke lagret. KI-øktene er dokumentert i sesjonsloggene
 
 ### KI i innholdet
 
-Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsvarene og forklaringsspørsmålene lages i Claude Code etter versjonerte instruksjoner i `G131-hovda/notater/_instruksjoner/`, og bare fra Martes notater og emnets læringsutbytte. Importen sjekker at hver tekst er laget fra notatene slik de er nå (`inputHash`), og lagrer modellen og instruksjonsversjonen.
+Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsvarene og forklaringsspørsmålene lages i Claude Code etter versjonerte instruksjoner i [`G131-hovda/notater/_instruksjoner/`](G131-hovda/notater/_instruksjoner/), og bare fra Martes notater og emnets læringsutbytte. Importen sjekker at hver tekst er laget fra notatene slik de er nå (`inputHash`), og lagrer modellen og instruksjonsversjonen.
 
 **Faglig gjennomlesing 13.12.2026:** Claude leste alt KI-innholdet for kapittel 1–3 mot notatene og mot faget, for å se om det holder til muntlig eksamen. Gjennomgangen omfattet 9 sammendrag, 140 quizspørsmål, 37 modellsvar og 33 forklaringsspørsmål.
 
@@ -81,7 +113,7 @@ Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsv
 - Flere modellsvar sa bare at notatene ikke har mer stoff. De har fått allmennkunnskap, merket som det, etter Martes beslutning 09.11.2026.
 - Marte valgte hvilke funn som skulle rettes, og så over rettelsene i `dev` før de gikk til `prod` og demoen (PR #38).
 - To funn kan ikke rettes med importen før 1.6b er bygd, og står åpne i `issues.md`.
-- Funnene og vurderingene står i `.logs/marte/941-2026-12-13-14-30-39-faglig-gjennomlesing.md`.
+- Funnene og vurderingene står i [sesjonsloggen for den faglige gjennomlesingen](.logs/marte/941-2026-12-13-14-30-39-faglig-gjennomlesing.md).
 
 ### Kontroll av KI-generert kode
 
@@ -95,11 +127,11 @@ Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsv
   - kapittelgjennomgangen og dagens forslag med gjennomgangsspørsmål;
   - ingen sidelengs rulling ved 375 px.
 
-  Resultatene står i `.logs/marte/942-2026-12-13-14-27-44-manuelle-tester.md`. Testen av at økta fornyes når JWT utløper, er ikke gjort og står åpen i `issues.md`.
+  Resultatene står i [sesjonsloggen for de manuelle testene](.logs/marte/942-2026-12-13-14-27-44-manuelle-tester.md). Testen av at økta fornyes når JWT utløper, er ikke gjort og står åpen i `issues.md`.
 
 ## Design og brukeropplevelse
 
-Studievenn er laget for en sliten student som har en time om kvelden, ofte på mobilen. Designet skal derfor gjøre det lett å starte, vise hva som er neste steg og aldri gi dårlig samvittighet. Prinsippene står i PRD-en (§6 «Utseende og tone») og som kravene UX-1–UX-7 i `G131-hovda/planning-artifacts/epics.md`.
+Studievenn er laget for en sliten student som har en time om kvelden, ofte på mobilen. Designet skal derfor gjøre det lett å starte, vise hva som er neste steg og aldri gi dårlig samvittighet. Prinsippene står i [PRD-en](G131-hovda/planning-artifacts/prds/prd-G131-hovda-2026-09-27/prd.md) (§6 «Utseende og tone») og som kravene UX-1–UX-7 i [epics.md](G131-hovda/planning-artifacts/epics.md).
 
 ### Visuelt uttrykk
 
@@ -156,7 +188,22 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
 
 ## Kjøre appen lokalt
 
-Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Node.js 20.12 eller nyere (som `engines` i `package.json`).
+Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Git og Node.js 20.12 eller nyere (som `engines` i `package.json`). Supabase trengs bare for delen som krever innlogging.
+
+### Hurtigstart: demoen uten nøkler
+
+```sh
+git clone https://github.com/IBE160-2026/G131-hovda.git
+cd G131-hovda
+npm install
+npm run dev
+```
+
+Åpne så http://localhost:3000/demo. Demoen har IBE430 med sammendrag, quiz, dagens forslag, framdrift, kapittelgjennomgang og trening på forklaring, og den trenger ingen konto, ingen nøkler og ingen `.env`-fil.
+
+Uten Supabase-nøkler viser forsiden (http://localhost:3000), innloggingen og sidene bak innloggingen «Siden kunne ikke vises». Det er forventet: de trenger Supabase. Testet 14.12.2026 i en ny klone uten `.env`-filer.
+
+### Kommandoer
 
 ```sh
 npm install        # installer avhengigheter
@@ -167,9 +214,9 @@ npm run typecheck  # typesjekk med TypeScript
 npm run build      # bygg appen for produksjon
 ```
 
-Miljøvariablene står i `.env.example`. Kopier fila til `.env.local` og fyll inn verdiene når appen trenger Supabase. Filer med ekte verdier (`.env*.local`) skal aldri committes.
+Miljøvariablene står i [`.env.example`](.env.example). Kopier fila til `.env.local` og fyll inn verdiene når appen trenger Supabase. Filer med ekte verdier (`.env*.local`) skal aldri committes.
 
-Innloggingen bruker Supabase Auth. For å logge inn lokalt må `.env.local` ha `NEXT_PUBLIC_SUPABASE_URL` og `NEXT_PUBLIC_SUPABASE_ANON_KEY` fra Supabase-prosjektet `studievenn-dev`. Uten dem virker bygget, men ikke forsiden og innloggingen. Det finnes bare eierens konto, og registrering er slått av.
+Innloggingen bruker Supabase Auth. For å logge inn lokalt må `.env.local` ha `NEXT_PUBLIC_SUPABASE_URL` og `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Eieren bruker Supabase-prosjektet `studievenn-dev`. Andre kan lage sitt eget prosjekt, se under. Uten nøklene virker demoen, testene og bygget, men forsiden og innloggingen viser «Siden kunne ikke vises». Det finnes bare eierens konto, og registrering er slått av.
 
 ### Kjøre appen med eget Supabase-prosjekt
 
@@ -345,4 +392,4 @@ Knappen «Prøv demoen» på forsiden åpner `/demo`, der hvem som helst kan pr�
 - `src/composition/demo.test.ts` følger importene fra komposisjonsroten og fra alle filene under `src/app/demo/`, og feiler i CI hvis demoen kan nå Supabase-adapteren, en `@supabase/*`-pakke eller `@/composition/server`.
 - Er demofila ugyldig, viser alle demosidene feilmeldingen i stedet for innhold.
 
-Planleggingen ligger i `G131-hovda/planning-artifacts/`, og kildenotatene for emnene i `G131-hovda/notater/`.
+Planleggingen ligger i [`G131-hovda/planning-artifacts/`](G131-hovda/planning-artifacts/), og kildenotatene for emnene i [`G131-hovda/notater/`](G131-hovda/notater/).
