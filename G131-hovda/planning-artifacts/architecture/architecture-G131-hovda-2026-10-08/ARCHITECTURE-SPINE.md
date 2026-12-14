@@ -83,7 +83,7 @@ graph LR
 - **Historikk:** Til 19.11.2026 gikk alle KI-kall gjennom en KI-modul (`AiProvider`) mot Amazon Bedrock i `eu-central-1`. Regelen under er erstattet og står bare som historikk (se `planning-artifacts/sprint-change-proposal-2026-11-19.md`).
 - ~~**Gammel regel:**~~
   KI-modulen implementerer porten `AiProvider` med `AnthropicBedrock` (standardendepunktet `bedrock-runtime`) i `eu-central-1`. Prompter ligger i versjonerte filer. Hvert svar valideres mot et fast skjema før det lagres (for eksempel har et flervalgsspørsmål nøyaktig fire alternativer og ett riktig). Hvert lagret KI-resultat lagrer modell-ID og promptversjon. Modell og effort for hver oppgave står i én innstillingsfil i modulen og ingen andre steder, og effort settes alltid eksplisitt (lav eller middels som start): Opus 5.5 for tilbakemelding (FR-19), Sonnet 5.5 for sammendrag, spørsmålsbank, forklaringsspørsmål og vurdering, Haiku 5.5 for oversetting av titler. Modell-ID-ene er EU-profiler (`eu.anthropic.claude-…`). En automatisk test feiler hvis en ID starter med noe annet enn `eu.`, for eksempel `global.` eller `us.`. Kapittelets læringsmål og nøkkelbegreper sendes med som kontekst, sammen med emnets læringsutbytte.
-  Merknad 18.11.2026: Klienten er `AnthropicBedrockMantle` fra `@anthropic-ai/bedrock-sdk` mot det regionale endepunktet i `eu-central-1` (`bedrock-mantle.eu-central-1.api.aws`), så all behandling skjer i Frankfurt. Det globale endepunktet brukes aldri. Modell-ID-ene på Mantle starter med `anthropic.` (sammendrag: `anthropic.claude-sonnet-5-5`), ikke `eu.`. EU-regelen i testen (`src/adapters/bedrock/settings.test.ts`) erstatter `eu.`-regelen over: testen feiler hvis en modell-ID ikke starter med `anthropic.` eller regionen ikke er `eu-central-1`. Region og endepunkt settes eksplisitt i koden, ikke fra miljøvariabler.
+  Merknad 18.11.2026 (utgått 19.11.2026: Bedrock-modulen og `src/adapters/bedrock/` finnes ikke lenger): Klienten er `AnthropicBedrockMantle` fra `@anthropic-ai/bedrock-sdk` mot det regionale endepunktet i `eu-central-1` (`bedrock-mantle.eu-central-1.api.aws`), så all behandling skjer i Frankfurt. Det globale endepunktet brukes aldri. Modell-ID-ene på Mantle starter med `anthropic.` (sammendrag: `anthropic.claude-sonnet-5-5`), ikke `eu.`. EU-regelen i testen (`src/adapters/bedrock/settings.test.ts`) erstatter `eu.`-regelen over: testen feiler hvis en modell-ID ikke starter med `anthropic.` eller regionen ikke er `eu-central-1`. Region og endepunkt settes eksplisitt i koden, ikke fra miljøvariabler.
 
 ### AD-8: Innhold har versjoner, og bare klart innhold kan foreslås [ADOPTED]
 
@@ -133,7 +133,9 @@ graph LR
 - **Prevents:** at to skjermer regner planen fra ulike utgangspunkt, og at «I kveld: 3.2» blir til 3.3 midt i økta.
 - **Rule:** Bare `startPlan` skriver G₀, R₀ og D, og bare når eksamensdato eller planstart lagres. G₀ telles fra gjennomføringer før planstart. Dagens forslag regnes ut fra tilstanden ved starten av dagen i Europe/Oslo og endres ikke før midnatt.
 
-### AD-16: Økta avsluttes av `endSession`, som lager én vurdering
+### AD-16: Økta avsluttes av `endSession`, som lager én vurdering [UTSATT 05.12.2026]
+
+- **Status:** Ikke bygd. FR-21 (story 5.3) ble utsatt 05.12.2026 (`sprint-change-proposal-2026-12-05.md`), så `endSession` og vurderingen finnes ikke i koden. Regelen under gjelder når den bygges.
 
 - **Binds:** FR-17, FR-18, FR-19, FR-21, FR-28
 - **Prevents:** to vurderinger samme kveld eller ingen, og fritekstsvar uten fast plass.
@@ -240,6 +242,7 @@ src/
     supabase/    # DataSource mot Postgres, RLS (AD-10)
     demo/        # DataSource mot statiske filer og minne (AD-3)
     clock/       # Europe/Oslo og DemoClock (AD-11)
+  composition/   # komposisjonsrøtter for server, demo og scripts: kobler portene til adapterne (AD-1)
   app/           # Next.js-skjermer og ruter
 scripts/
   import.ts      # notater + innholdsfil -> database (AD-4)

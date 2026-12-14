@@ -197,3 +197,7 @@
 - [x] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — flere skisser fra lerretet i ux/: kapittelgjennomgangen (startsiden, C med lesing, quiz og skryt, og forklaringen er lagt inn) (løst 2026-12-14: alle fire radene lagt inn)
 - [x] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — legg raden «resten av appen» fra designlerretet i ux/ (bildet ble ikke lagret som fil) (løst 2026-12-14)
 - [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — når PR #43 er publisert: trykk Tab gjennom den norske 404-siden én gang
+- [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — `npm audit fix` for utviklingsavhengighetene (1 kritisk: cross-spawn, 7 moderate) (løst 2026-12-14, PR #44)
+- [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — fjern `.gitkeep` i 4 mapper som har filer (løst 2026-12-14, PR #44)
+- [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — README: Node 20.12 eller nyere (som `engines`), ikke 20.9 (løst 2026-12-14, PR #44)
+- [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — ARCHITECTURE-SPINE.md: `src/composition/` i kildetreet, AD-16 merket utsatt, Bedrock-merknaden under AD-7 merket som utgått (løst 2026-12-14, PR #44)
