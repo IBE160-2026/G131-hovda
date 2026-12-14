@@ -202,4 +202,5 @@
 - [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — README: Node 20.12 eller nyere (som `engines`), ikke 20.9 (løst 2026-12-14, PR #44)
 - [x] 2026-12-14 [sjekk-kodekvalitet-og-arkitektur](932-2026-12-14-21-04-00-sjekk-kodekvalitet-og-arkitektur.md) — ARCHITECTURE-SPINE.md: `src/composition/` i kildetreet, AD-16 merket utsatt, Bedrock-merknaden under AD-7 merket som utgått (løst 2026-12-14, PR #44)
 - [x] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — skjermbilder av den ferdige appen (startsiden og quizen i demoen) under «Studievenn» i README (løst 2026-12-14, PR #45)
-- [ ] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — vurder innholdsfortegnelse i README, eller å flytte de detaljerte reglene (plan, import, demo) til egne filer med lenker
+- [x] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — vurder innholdsfortegnelse i README, eller å flytte de detaljerte reglene (plan, import, demo) til egne filer med lenker (løst 2026-12-14: innholdsfortegnelse lagt inn, reglene står fortsatt i README, PR #45)
+- [ ] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — klikk et par lenker i innholdsfortegnelsen i README på GitHub (særlig ankre med æøå, som «Kjøre appen lokalt»)
