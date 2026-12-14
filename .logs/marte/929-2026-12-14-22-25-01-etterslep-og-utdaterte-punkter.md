@@ -22,3 +22,17 @@ To punkter fra vurderingen mot kriteriene: lukke utdaterte audit-punkter i issue
 
 ### Åpne punkter
 - Målet 14 av 15 kan fortsatt ikke nås med innholdet som finnes (står i issues.md).
+
+## 2026-12-14 kl. 22:27 — Marte
+
+### Oppgave
+Merge PR #46.
+
+### Plan
+- Vente på CI, merge med merge-commit og slette branchen.
+
+### Resultat
+- CI og Vercel var grønne. PR #46 ble merget 14.12.2026 kl. 22:26 (`3a310d5`), og branchen er slettet. Endringen i etterslepet er dermed i drift etter Vercels deploy av `main`.
+
+### Åpne punkter
+Ingen.
