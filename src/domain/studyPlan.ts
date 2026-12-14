@@ -183,7 +183,7 @@ function planned(plan: PlanInput, d: number): number {
 /**
  * Planformelen (FR-9, FR-20 del 2). d er studiedagene fra og med planstart til og med i går, så
  * dagens økt gir ikke etterslep før dagen er over. Forventet er det minste av planlagt og `reachable`,
- * så delkapitler uten notater aldri gir etterslep. Ligger eieren bak, regnes veien tilbake dag for
+ * så delkapitler uten quiz som kan tas, aldri gir etterslep (endret 14.12.2026, før: uten notater). Ligger eieren bak, regnes veien tilbake dag for
  * dag, også på fleksible dager, til og med eksamensdatoen: i kveld det som er igjen av kveldens økt
  * (`tonight`), og `perDay` delkapitler fra i morgen.
  */
@@ -192,7 +192,7 @@ export function planStatus(
   progress: {
     /** Aktive delkapitler som er gjennomført. */
     completed: number;
-    /** Aktive delkapitler som er gjennomført eller har notater (N). */
+    /** Aktive delkapitler som er gjennomført eller har en quiz som kan tas (N). */
     reachable: number;
     /** Det som er igjen av dagens forslag (`suggestionLeft`). Uten det regnes kvelden med `perDay`. */
     tonight?: number;
@@ -228,8 +228,6 @@ export type SuggestionCandidate = {
   number: string;
   /** Om quizen kan tas: samlet status «klart» eller «utdatert» (AD-8). */
   ready: boolean;
-  /** Fra `hasNotes`. */
-  hasNotes: boolean;
   /** Når delkapittelet ble krysset av (ISO-tidspunkt), eller `null`. */
   completedAt: string | null;
 };
@@ -329,7 +327,7 @@ export function dailySuggestion(
     plan,
     {
       completed: subchapters.filter(doneAtStart).length,
-      reachable: subchapters.filter((s) => doneAtStart(s) || s.hasNotes).length,
+      reachable: subchapters.filter((s) => doneAtStart(s) || s.ready).length,
     },
     today,
   );

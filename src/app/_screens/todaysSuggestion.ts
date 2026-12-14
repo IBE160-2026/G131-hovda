@@ -1,7 +1,6 @@
 import type { ChapterOverview, SubchapterOverview } from "@/application/chapterOverview";
 import { reviewOpen } from "@/application/chapterReview";
 import type { StudyPlan } from "@/application/dataSource";
-import { hasNotes } from "@/domain/hasNotes";
 import { quizReady } from "@/domain/summary";
 import {
   type DailySuggestion,
@@ -17,7 +16,6 @@ export function suggestionCandidates(subchapters: readonly SubchapterOverview[])
   return subchapters.map((s) => ({
     number: s.number,
     ready: quizReady(s.status),
-    hasNotes: hasNotes(s.noteText),
     completedAt: s.completedAt,
   }));
 }

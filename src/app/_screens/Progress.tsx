@@ -1,7 +1,7 @@
 import type { ChapterOverview } from "@/application/chapterOverview";
 import type { ReadResult, StudyPlan } from "@/application/dataSource";
-import { hasNotes } from "@/domain/hasNotes";
 import { courseProgress } from "@/domain/progress";
+import { quizReady } from "@/domain/summary";
 import { planFinished, planStatus, relativeDayLabel, suggestionLeft } from "@/domain/studyPlan";
 import {
   aheadText,
@@ -56,7 +56,7 @@ export function Progress({
           plan={plan}
           today={today}
           completed={completed}
-          reachable={subchapters.filter((s) => s.completed || hasNotes(s.noteText)).length}
+          reachable={subchapters.filter((s) => s.completed || quizReady(s.status)).length}
           tonight={suggestionLeft(todaysSuggestion(plan, chapters.value, today), suggestionCandidates(subchapters))}
         />
       )}
@@ -86,7 +86,7 @@ function PlanLine({
   if (status.kind === "onTrack") return <p className="font-semibold">{onTrackMessage}</p>;
   if (status.kind === "ahead") return <p className="font-semibold">{aheadText(status.lead)}</p>;
   const label = status.onTrackOn ? relativeDayLabel(status.onTrackOn, today) : null;
-  // Aldri flere enn det som kan gjøres: delkapitler uten notater kan ikke tas.
+  // Aldri flere enn det som kan gjøres: delkapitler uten quiz som kan tas, kan ikke gjøres.
   const left = reachable - completed;
   let way: string | null;
   if (status.tonight > 0) way = catchUpText(Math.min(label ? status.tonight : status.perDay, left), label);
