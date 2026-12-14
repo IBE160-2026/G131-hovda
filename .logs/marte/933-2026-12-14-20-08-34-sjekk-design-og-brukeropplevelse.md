@@ -130,3 +130,18 @@ Commit `9e5d83e`: `ux/c-pastell-resten-av-appen.png` vises i README, med alterna
 
 ### Åpne punkter
 - Test appen med tastatur (står i issues.md).
+
+## 2026-12-14 kl. 20:33 — Marte
+
+### Oppgave
+Pushe branchen til PR #43.
+
+### Plan
+- Pushe `readme-prosess-forklaringer` og oppdatere tittelen og beskrivelsen til PR-en med designavsnittet og skissene.
+
+### Resultat
+- Pushet til `d911e39`. PR #43 har nå 21 commits og heter «README: prosess, avvik og design, norske feilsider og designskisser».
+- Marte har fått en sjekkliste for tastaturtesten i fem runder: forsiden og demoen, quizen, kapittelgjennomgangen og forklaringen, innloggingen og emnesidene, og feilsidene.
+
+### Åpne punkter
+- Tastaturtesten er ikke gjort ennå. Resultatet skal logges og inn i README (står i issues.md).
