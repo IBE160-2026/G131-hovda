@@ -143,6 +143,8 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
   ![Retning C i pastell, øverst kapittelgjennomgangen: start med delkapitlene og «Start kapittelgjennomgangen», spørsmål 5 av 29 med popupen «Halvveis!» og «Sterk kveld!» når dagens 10 spørsmål er besvart. Nederst kapitteltesten, som er en ny funksjon: start med hvordan testen er, et flervalgsspørsmål og resultatet 15 av 18 med fasit per delkapittel](G131-hovda/planning-artifacts/ux/c-pastell-kapittelgjennomgang-og-kapitteltest.png)
 
   ![Retning C i pastell, feilrapporten som et panel nederfra: «Meld feil i spørsmålet» med spørsmålet, feltet «Hva er feil? (valgfritt)» med tegnteller og «Send feilrapport», og «Meld feil i sammendraget» med en feilmelding når teksten er for lang](G131-hovda/planning-artifacts/ux/c-pastell-feilrapport.png)
+
+  ![Retning C i pastell, resten av appen: forsiden «Kveldsøkta di, klar på ett trykk» med «Logg inn» og «Prøv demoen», innloggingen, emnelisten, emnesiden med framdrift, kapitlene og studieplanen, «Nytt emne», «Slett emne» med rød knapp, og quiz ferdig under 80 % med «Nesten der!»](G131-hovda/planning-artifacts/ux/c-pastell-resten-av-appen.png)
 - **Hvorfor C ikke er bygd:** C er ikke bygd før innleveringen, fordi skryt og kapitteltest er nye funksjoner som ikke står i PRD-en. De trenger regler for når skryt vises, og hva «rask» og «økende kompetanse» betyr. Skissene er derfor et forslag til neste versjon, og fargene i appen i dag er de samme som i retning A.
 
 ## Kjøre appen lokalt
