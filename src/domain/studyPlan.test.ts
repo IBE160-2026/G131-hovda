@@ -249,7 +249,7 @@ describe("planStatus", () => {
 });
 
 describe("suggestionLeft", () => {
-  const sub = (number: string, completedAt: string | null = null) => ({ number, ready: true, hasNotes: true, completedAt });
+  const sub = (number: string, completedAt: string | null = null) => ({ number, ready: true, completedAt });
   const today = "2026-12-03T17:00:00Z";
 
   it("teller de foreslåtte som ikke er gjennomført nå", () => {
@@ -301,7 +301,7 @@ describe("dailySuggestion", () => {
   function subs(done: Record<string, string>, change: Record<string, Partial<SuggestionCandidate>> = {}) {
     return Array.from({ length: 9 }, (_, i) => {
       const number = `1.${i + 1}`;
-      return { number, ready: true, hasNotes: true, completedAt: done[number] ?? null, ...change[number] };
+      return { number, ready: true, completedAt: done[number] ?? null, ...change[number] };
     });
   }
 
@@ -327,7 +327,6 @@ describe("dailySuggestion", () => {
     const many = Array.from({ length: 26 }, (_, i) => ({
       number: `${i + 1}.1`,
       ready: true,
-      hasNotes: true,
       completedAt: i === 0 ? before : null,
     }));
     expect(dailySuggestion(big, many, [], "2026-12-03")).toEqual({ kind: "subchapters", numbers: ["2.1", "3.1", "4.1"], chapterReviews: [] });
@@ -360,10 +359,11 @@ describe("dailySuggestion", () => {
     const notReady = Object.fromEntries(["1.4", "1.5", "1.6", "1.7", "1.8", "1.9"].map((n) => [n, { ready: false }]));
     const done = { "1.1": "2026-11-21T10:00:00Z", "1.2": "2026-11-22T10:00:00Z", "1.3": "2026-11-20T10:00:00Z" };
     expect(dailySuggestion(plan, subs(done, notReady), [], "2026-11-26")).toEqual({ kind: "review", numbers: ["1.3"], chapterReviews: [] });
-    // Bak gir k = 2.
+    // Delkapitler uten quiz som kan tas, gir ikke etterslep (endret 14.12.2026), så eieren er ikke
+    // bak selv om planlagt er høyere, og repetisjonen blir ikke større.
     expect(dailySuggestion({ ...plan, g0: 3, r0: 6 }, subs(done, notReady), [], "2026-12-03")).toEqual({
       kind: "review",
-      numbers: ["1.3", "1.1"],
+      numbers: ["1.3"],
       chapterReviews: [],
     });
   });
@@ -406,10 +406,10 @@ describe("dailySuggestion", () => {
     expect(dailySuggestion(plan, subs(done), [], "2026-11-30")).toEqual({ kind: "subchapters", numbers: ["1.6"], chapterReviews: [] });
   });
 
-  it("regner ikke delkapitler uten notater som etterslep", () => {
-    // 1.1–1.4 gjennomført, 1.5–1.9 uten notater: N = 4, så eieren er i rute selv om planlagt er 5.
+  it("regner ikke delkapitler uten quiz som etterslep, selv om de har notater", () => {
+    // 1.1–1.4 gjennomført, 1.5–1.9 uten quiz som kan tas: N = 4, så eieren er i rute selv om planlagt er 5.
     const done = Object.fromEntries(["1.1", "1.2", "1.3", "1.4"].map((n, i) => [n, `2026-11-2${i}T10:00:00Z`]));
-    const noNotes = Object.fromEntries(["1.5", "1.6", "1.7", "1.8", "1.9"].map((n) => [n, { ready: false, hasNotes: false }]));
+    const noNotes = Object.fromEntries(["1.5", "1.6", "1.7", "1.8", "1.9"].map((n) => [n, { ready: false }]));
     expect(dailySuggestion(plan, subs(done, noNotes), [], "2026-12-03")).toEqual({ kind: "review", numbers: ["1.1"], chapterReviews: [] });
     expect(dailySuggestion(plan, subs(done, noNotes), [], "2026-12-05")).toEqual({ kind: "flexibleDay" });
   });
@@ -422,7 +422,7 @@ describe("gjennomgangsspørsmål i dagens forslag", () => {
   const subs = (done: string[], ready = true) =>
     Array.from({ length: 9 }, (_, i) => {
       const number = `2.${i + 1}`;
-      return { number, ready, hasNotes: true, completedAt: done.includes(number) ? before : null };
+      return { number, ready, completedAt: done.includes(number) ? before : null };
     });
   const review = (chapter: number, unanswered: number, change: Partial<ReviewCandidate> = {}): ReviewCandidate => ({
     chapter,
@@ -458,7 +458,6 @@ describe("gjennomgangsspørsmål i dagens forslag", () => {
     const many = Array.from({ length: 26 }, (_, i) => ({
       number: `${i + 2}.1`,
       ready: true,
-      hasNotes: true,
       completedAt: i === 0 ? before : null,
     }));
     expect(dailySuggestion(big, many, [review(1, 29)], "2026-12-03")).toEqual({

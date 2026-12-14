@@ -733,15 +733,15 @@ describe("forslaget og framdriften sammen på startsiden", () => {
     expect(progress).toContain("1 delkapittel i kveld, så er du i rute søndag.");
   });
 
-  it("sier «fortsett i morgen» når forslaget er gjort, også når færre enn tempoet var klare", async () => {
-    // Bare 1.1–1.3 er klare, så forslaget er 1.3 alene.
+  it("er i rute når forslaget er gjort og ingen flere delkapitler har quiz", async () => {
+    // Bare 1.1–1.3 er klare, så forslaget er 1.3 alene. Delkapitler uten quiz som kan tas, gir ikke
+    // etterslep (endret 14.12.2026), så når alle tre er gjort, er eieren i rute.
     const ready = Object.fromEntries(ids(3).map((id) => [id, readyAll[id]]));
     const { suggestion, progress } = await show("2026-12-03", { d1: before, d2: before, d3: tonight(17) }, ready);
     expect(suggestion).toContain("I kveld: delkapittel 1.3, deretter quiz.");
     expect(suggestion).toContain(sessionDoneMessage);
-    expect(progress).toContain("2 delkapitler bak planen.");
-    expect(progress).toContain("Fortsett i morgen med 2 delkapitler");
-    expect(progress).not.toContain("i kveld");
+    expect(progress).toContain(onTrackMessage);
+    expect(progress).not.toContain("bak planen");
   });
 
   it("teller ikke delkapitler utenfor forslaget i kveldens økt", async () => {

@@ -122,7 +122,7 @@ Reisene bruker en oppdiktet persona: **Kim** er deltidsstudent med fulltidsjobb 
 - **Quizresultat:** Andelen riktige svar på én quiz.
 - **Gjennomført delkapittel:** Et delkapittel der brukeren har fått minst 80 % riktige på en quiz.
 - **Mål:** At 90 % av delkapitlene i emnet er gjennomført før eksamensdatoen.
-- **Etterslep:** Hvor mange delkapitler brukeren mangler for å være i rute, regnet etter formelen i FR-9. Bare delkapitler med notater kan gi etterslep.
+- **Etterslep:** Hvor mange delkapitler brukeren mangler for å være i rute, regnet etter formelen i FR-9. Bare delkapitler med en quiz som kan tas, kan gi etterslep (endret 14.12.2026, før: delkapitler med notater).
 - **Ligge bak / i rute:** Brukeren ligger bak når etterslepet er større enn 0, og er i rute ellers (FR-9).
 - **Framdriftsindikator:** Viser hvor stor andel av delkapitlene som er gjennomført, og fra del 2 om brukeren ligger foran eller bak studieplanen.
 - **Forklaringsspørsmål:** Et åpent spørsmål i stil med muntlig eksamen («Forklar hvordan …») som brukeren svarer på med egne ord.
@@ -251,7 +251,7 @@ Utvikleren skriver notatene i `notater/<EMNE>/kapittel-<n>.md` og kjører en imp
 Appen lager en studieplan for emnet ut fra eksamensdatoen og delkapitlene som ikke er gjennomført.
 - **Planstart** er dagen brukeren valgte da eksamensdatoen sist ble lagt inn eller endret (FR-3). Standard er samme dag. Ved planstart registreres *G₀* (antall gjennomførte delkapitler), *R₀* (antall delkapitler som ikke er gjennomført) og *D* (antall studiedager fra planstart til dagen før eksamensdatoen).
 - **Planlagt i dag** = G₀ + ⌈R₀ × *d* / D⌉, der *d* er antall studiedager fra planstart til i går. Dagens økt teller dermed ikke som etterslep før dagen er over.
-- **Forventet i dag** = det minste av «planlagt i dag» og G₀ + antall ikke-gjennomførte delkapitler som har notater. Delkapitler uten notater teller altså aldri som etterslep.
+- **Forventet i dag** = det minste av «planlagt i dag» og G₀ + antall ikke-gjennomførte delkapitler med en quiz som kan tas (klart eller utdatert, FR-8). Delkapitler uten quiz teller altså aldri som etterslep. *Endret 14.12.2026:* før telte alle delkapitler med notater, også dem uten quiz, og de ga etterslep som ikke kunne tas igjen.
 - **Etterslep** = forventet i dag − gjennomførte delkapitler, oppgitt i antall delkapitler. Brukeren **ligger bak** når etterslepet er større enn 0, og er **i rute** når det er 0 eller mindre.
 - Når brukeren ligger bak, får dagens forslag ett delkapittel ekstra (FR-10), og det kommer forslag også på fleksible dager, til etterslepet er 0.
 - Endres eksamensdatoen, starter en ny plan. Planstart er da samme dag, med mindre brukeren velger noe annet.
@@ -427,7 +427,7 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 
 **Endring 14.12.2026 (avvik mellom PRD og app ved innlevering):**
 - **Innhold i drift:** Av de 15 delkapitlene med notater har 7 quiz: 1.1–1.6 og 2.1. 2.2 og 2.4 har sammendrag, men ingen quizspørsmål. Innholdsfila til kapittel 3 har bare modellsvar og forklaringsspørsmål, så 3.1 og 3.2 har verken sammendrag eller quiz. Kapittel 4 og 5 har notater, men ingen innholdsfil. Høyst 7 av 15 kan krysses av, så målet på 14 av 15 (FR-20, SM-2) kan ikke nås med innholdet som finnes.
-- **Etterslep:** Studieplanen (FR-9) teller delkapitler med notater som mulige å nå, også dem uten quiz. De 8 delkapitlene uten quiz gir derfor etterslep som ikke kan tas igjen. Dette er ikke avgjort (se `implementation-artifacts/deferred-work.md`).
+- **Etterslep:** Studieplanen (FR-9) talte delkapitler med notater som mulige å nå, også dem uten quiz, så de 8 delkapitlene uten quiz ga etterslep som ikke kunne tas igjen. Rettet 14.12.2026: nå teller bare delkapitler med en quiz som kan tas (FR-9 er endret).
 - **Demoen (FR-26, SM-6):** Demoen har kapittel 1–3, ikke 1–4. Kapittel 1 har 6 delkapitler og kapittel 2 har ett (2.1), alle med sammendrag og 20 quizspørsmål. Kapittel 3 har bare kapittelgjennomgang. Demoen viser ikke hele kveldsøkta, fordi vurderingen er utsatt (se endringen 05.12.2026).
 - **Story 1.6b er utsatt (20.11.2026):** Importen sier ikke fra når færre enn 10 spørsmål er ubesvart, og kan ikke fylle på eller erstatte spørsmål i en spørsmålsbank som er lagt inn (FR-13). Et spørsmål med feilrapport tas ut av banken og listes av importen, men erstatningen kan ikke legges inn før 1.6b er bygd (FR-16). Importen sier fortsatt fra når sammendrag og spørsmålsbanker er utdatert (FR-8).
 - **Lese sammendrag uten quiz:** Et delkapittel med sammendrag kan leses selv om spørsmålsbanken mangler. Quizen kan ikke tas, og dagens forslag velger det ikke. FR-8 sier at slike delkapitler ikke kan åpnes. Avviket er bevisst: sammendraget er nyttig å lese før quizen finnes.
