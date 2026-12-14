@@ -135,6 +135,8 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
 - **Designlerretet 11.12.2026:** Claude tegnet tre retninger for startsiden som mobilskisser (A «Rolig kveld», B «Kveldsmodus», C «Tidslinje mot eksamen»). Marte valgte C i pastell, med skryt underveis. Deretter ble lesesiden, forklaringen, kapittelgjennomgangen og en kapitteltest tegnet i samme stil. Arbeidet og valgene står i `.logs/marte/945-2026-12-11-21-38-46-designforslag-startsiden.md`. Skissene ligger i `G131-hovda/planning-artifacts/ux/`.
 
   ![Startsiden i tre retninger: A «Rolig kveld» med lyse kort og bunnmeny, B «Kveldsmodus» med mørk bakgrunn og framdriftsring, og C «Tidslinje mot eksamen» med nedtelling, ukestripe og delkapitlene som ruter](G131-hovda/planning-artifacts/ux/startsiden-tre-retninger.png)
+
+  ![Retning C i pastell: lesesiden for 1.6 med begreper og de to dokumentene som fargede kort og «Lest ferdig!» nederst, quizen med popupen «Rask på avtrekkeren!», vinduet «Godt jobbet! Du klarte alle 10 oppgavene» med konfetti, og skrytebanken med meldingene og når de vises](G131-hovda/planning-artifacts/ux/c-pastell-lesing-quiz-skryt.png)
 - **Hvorfor C ikke er bygd:** C er ikke bygd før innleveringen, fordi skryt og kapitteltest er nye funksjoner som ikke står i PRD-en. De trenger regler for når skryt vises, og hva «rask» og «økende kompetanse» betyr. Skissene er derfor et forslag til neste versjon, og fargene i appen i dag er de samme som i retning A.
 
 ## Kjøre appen lokalt
