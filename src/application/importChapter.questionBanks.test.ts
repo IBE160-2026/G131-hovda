@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // Spørsmålsbankene i importen (story 1.6a). Bankene kommer fra `## Quizspørsmål` i innholdsfilen.
 import { describe, expect, it } from "vitest";
+import demoFile from "../../demo-data/demo.json";
 import innhold1 from "../../G131-hovda/notater/IBE430/kapittel-1.innhold.md?raw";
 import kapittel1 from "../../G131-hovda/notater/IBE430/kapittel-1.md?raw";
 import { importChapter, importMessages, reportImport, type ImportOptions } from "./importChapter";
@@ -43,7 +44,8 @@ async function contentFile(options: { note11?: string; hash11?: string; first12?
 
 async function setup() {
   const data = new MemoryDataSource();
-  await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
+  const { learningOutcomes } = demoFile.course;
+  await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes, examForm: "" });
   return data;
 }
 

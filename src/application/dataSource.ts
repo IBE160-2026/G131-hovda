@@ -2,6 +2,7 @@
 // En DataSource gjelder alltid én eier, som komposisjonsroten har verifisert.
 import type { ChapterChange, ChapterInput, SubchapterChange } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import type { SelfAssessment } from "@/domain/modelAnswer";
 import type { QuestionBankStatus } from "@/domain/questionBank";
 import type { QuizItemState } from "@/domain/quiz";
 import type { SummaryStatus } from "@/domain/summary";
@@ -186,6 +187,194 @@ export type SummaryReport = {
   reportedAt: string;
 };
 
+/**
+ * Studieplanen for et emne (FR-3 del 2, AD-15): eksamensdatoen, planstart og øyeblikksbildet ved
+ * planstart. Ett emne har én plan. Datoene er rene datoer, `ÅÅÅÅ-MM-DD`.
+ */
+export type StudyPlan = {
+  courseId: string;
+  examDate: string;
+  planStart: string;
+  /** Aktive delkapitler gjennomført før planstart. */
+  g0: number;
+  /** Aktive delkapitler som ikke var gjennomført ved planstart. */
+  r0: number;
+  /** Studiedager fra og med planstart til og med dagen før eksamensdatoen. */
+  d: number;
+};
+
+/**
+ * Et gjennomgangsspørsmål for hele kapittelet (FR-27, AD-6). ID-en er stabil, og spørsmålet trekkes
+ * tilbake med status i stedet for å slettes.
+ */
+export type ReviewQuestion = {
+  id: string;
+  chapterId: string;
+  /** Plassen i notatfila, fra 1. Gjelder de aktive. */
+  position: number;
+  text: string;
+  status: "aktiv" | "trukket";
+  /** Hvor spørsmålet kommer fra (story 4.5). */
+  source: ReviewQuestionSource;
+};
+
+/**
+ * `notatfil`: `## Gjennomgangsspørsmål` i notatfila. `ki`: `## Gjennomgangsspørsmål (laget med KI)` i
+ * innholdsfila, laget i Claude Code og merket «Laget med KI» i appen.
+ */
+export type ReviewQuestionSource = "notatfil" | "ki";
+
+/** Hva `syncReviewQuestions` gjorde. */
+export type ReviewQuestionSync = {
+  /** Aktive spørsmål etterpå, det vil si spørsmålene i fila. */
+  active: number;
+  /** Nye spørsmål, også tilbaketrukne som ble aktive igjen. */
+  added: number;
+  /** Aktive spørsmål som ble trukket tilbake, fordi de ikke står i fila lenger. */
+  retired: number;
+};
+
+export type ChapterReviewStatus = "pågår" | "ferdig";
+
+/** Et skrevet svar på et gjennomgangsspørsmål (AD-16). Det fryses når det er lagret. */
+export type WrittenAnswer = {
+  id: string;
+  sessionId: string;
+  reviewId: string;
+  questionId: string;
+  text: string;
+  /** ISO-tidspunkt i UTC. */
+  answeredAt: string;
+  /** Selvvurderingen etter modellsvaret (4.3), eller `null` før den er gjort eller uten modellsvar. */
+  selfAssessment: SelfAssessment | null;
+  /** Modellsvarversjonen som ble vist da selvvurderingen ble gjort. Satt sammen med `selfAssessment`. */
+  modelAnswerId: string | null;
+};
+
+/**
+ * En versjon av modellsvaret til et gjennomgangsspørsmål (FR-19, AD-7), laget i Claude Code og lagt
+ * inn av importen. Siste versjon gjelder.
+ */
+export type ModelAnswer = {
+  id: string;
+  questionId: string;
+  /** Ordlyden fra emnets læringsutbytte som svaret måles mot. */
+  learningOutcomes: string[];
+  /** Hovedpunktene et godt svar tar med. */
+  points: string[];
+  inputHash: string;
+  modelId: string;
+  promptVersion: string;
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+};
+
+export type NewModelAnswer = Omit<ModelAnswer, "id" | "createdAt">;
+
+/**
+ * Et forklaringsspørsmål for et delkapittel med modellsvaret (story 5.1, FR-17, FR-18, AD-7), laget i
+ * Claude Code og lagt inn av importen. ID-en er stabil, og spørsmålet trekkes tilbake med status i
+ * stedet for å slettes, også når det er besvart.
+ */
+export type ExplanationQuestion = {
+  id: string;
+  subchapterId: string;
+  /** Plassen i innholdsfila (`#### n`), fra 1. */
+  position: number;
+  text: string;
+  /** Ordlyden fra emnets læringsutbytte som svaret måles mot. */
+  learningOutcomes: string[];
+  /** Hovedpunktene et godt svar tar med. */
+  points: string[];
+  inputHash: string;
+  modelId: string;
+  promptVersion: string;
+  status: "aktiv" | "trukket";
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Når spørsmålet ble trukket tilbake, ellers `null`. */
+  retiredAt: string | null;
+};
+
+/** Et nytt forklaringsspørsmål fra importen. Plassen er rekkefølgen i lista. */
+export type NewExplanationQuestion = Pick<
+  ExplanationQuestion,
+  "text" | "learningOutcomes" | "points" | "inputHash" | "modelId" | "promptVersion"
+>;
+
+/** Hva `replaceExplanationQuestions` gjorde. */
+export type ExplanationQuestionReplace = {
+  /** Nye aktive spørsmål. */
+  added: number;
+  /** Tidligere aktive spørsmål som ble trukket tilbake. */
+  retired: number;
+};
+
+/**
+ * Et svar på et forklaringsspørsmål i en øving (story 5.2, AD-16). Det fryses når det er lagret, og
+ * selvvurderingen settes én gang.
+ */
+export type ExplanationAnswer = {
+  id: string;
+  sessionId: string;
+  practiceId: string;
+  questionId: string;
+  text: string;
+  /** ISO-tidspunkt i UTC. */
+  answeredAt: string;
+  /** Selvvurderingen etter modellsvaret, eller `null` før den er gjort. */
+  selfAssessment: SelfAssessment | null;
+  /** Når selvvurderingen ble gjort (ISO-tidspunkt i UTC), eller `null`. */
+  assessedAt: string | null;
+};
+
+/**
+ * En øving på forklaringsspørsmål (FR-18) i en økt, for hele emnet eller ett delkapittel, med svarene.
+ * Rekkefølgen på spørsmålene ble regnet ut i domenet (`explanationOrder`) da økta startet.
+ */
+export type ExplanationPractice = {
+  id: string;
+  sessionId: string;
+  courseId: string;
+  /** `null` når øvingen gjelder hele emnet. */
+  subchapterId: string | null;
+  /** Spørsmålene i rekkefølgen de tilbys. */
+  questionIds: string[];
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Svarene, eldste først. */
+  answers: ExplanationAnswer[];
+};
+
+export type NewExplanationPractice = Pick<ExplanationPractice, "courseId" | "subchapterId" | "questionIds">;
+
+/** Et nytt svar. `text` er trimmet, ikke tomt og høyst 5000 tegn (`reviewAnswer`). */
+export type NewExplanationAnswer = { practiceId: string; sessionId: string; questionId: string; text: string };
+
+/** At et spørsmål ble hoppet over i gjennomgangen, og når sist (ISO-tidspunkt i UTC). */
+export type ReviewSkip = { questionId: string; skippedAt: string };
+
+/**
+ * En kapittelgjennomgang (FR-28) i en økt, med svarene og overhoppene i den. Rekkefølgen på
+ * spørsmålene lagres ikke, men regnes ut i domenet (`reviewOrder`).
+ */
+export type ChapterReview = {
+  id: string;
+  sessionId: string;
+  chapterId: string;
+  status: ChapterReviewStatus;
+  /** ISO-tidspunkt i UTC. */
+  createdAt: string;
+  /** Satt når gjennomgangen er ferdig. */
+  finishedAt: string | null;
+  /** Svarene, eldste først. */
+  answers: WrittenAnswer[];
+  skips: ReviewSkip[];
+};
+
+/** Et nytt svar. `text` er trimmet, ikke tomt og høyst 5000 tegn (`reviewAnswer`). */
+export type NewWrittenAnswer = { reviewId: string; sessionId: string; questionId: string; text: string };
+
 export type Unavailable = { status: "unavailable" };
 
 export type ReadResult<T> = { status: "ok"; value: T } | Unavailable;
@@ -197,6 +386,12 @@ export type WriteResult<T = void> =
   | Unavailable;
 
 export interface DataSource {
+  /**
+   * Demoen (4.6): kapittelgjennomgangen er åpen for hvert kapittel med aktive spørsmål, uten
+   * avkrysning. Bare demo-adapteren setter den. Uten den gjelder regelen i domenet
+   * (`isChapterReviewOpen`), og appen er uendret.
+   */
+  readonly reviewAlwaysOpen?: boolean;
   /** Eierens emner, sortert på kode. */
   listCourses(): Promise<ReadResult<Course[]>>;
   /** `null` når emnet ikke finnes eller ikke er eierens. */
@@ -290,4 +485,103 @@ export interface DataSource {
    * gjelder siste klare versjon, avgjør den som leser.
    */
   listSummaryReports(subchapterIds: string[]): Promise<ReadResult<SummaryReport[]>>;
+  /** Studieplanen for emnet. `null` når emnet ikke har noen plan, ikke finnes eller ikke er eierens. */
+  getStudyPlan(courseId: string): Promise<ReadResult<StudyPlan | null>>;
+  /**
+   * Lagrer planen for emnet. Finnes det alt en plan, erstattes den (én plan per emne).
+   * Bare `startPlan` kaller denne.
+   */
+  saveStudyPlan(plan: StudyPlan): Promise<WriteResult<StudyPlan>>;
+  /**
+   * Alle gjennomgangsspørsmålene i kapittelet: de aktive i rekkefølge, og så de tilbaketrukne.
+   * Tom når kapittelet ikke har noen eller ikke er eierens.
+   */
+  listReviewQuestions(chapterId: string): Promise<ReadResult<ReviewQuestion[]>>;
+  /**
+   * Gjør `texts` (i filens rekkefølge, uten doble) til kapittelets aktive gjennomgangsspørsmål, i én
+   * transaksjon. Spørsmål gjenkjennes på normalisert tekst (`normalizeReviewQuestion`): et aktivt
+   * spørsmål beholder ID-en og får ny plass, et tilbaketrukket blir aktivt igjen, og ellers lages et
+   * nytt. Alle aktive etterpå får kilden `source`. Aktive spørsmål som ikke er med, trekkes tilbake.
+   * Ingenting slettes. `unavailable` når kapittelet ikke finnes eller ikke er eierens, eller når
+   * `source` er `ki` og kapittelet har aktive spørsmål fra notatfila, og da er ingenting endret. Bare
+   * `importChapter` kaller denne.
+   */
+  syncReviewQuestions(
+    chapterId: string,
+    texts: string[],
+    source: ReviewQuestionSource,
+  ): Promise<WriteResult<ReviewQuestionSync>>;
+  /** Kapittelgjennomgangene i kapittelet med svar og overhopp, nyeste først. */
+  listChapterReviews(chapterId: string): Promise<ReadResult<ChapterReview[]>>;
+  /**
+   * Oppretter en ny økt og en gjennomgang som `pågår` på kapittelet, i én transaksjon. `duplicate`
+   * når kapittelet alt har en gjennomgang i gang, og da er ingenting lagret. Bare
+   * `startChapterReview` kaller denne.
+   */
+  createChapterReview(chapterId: string): Promise<WriteResult<ChapterReview>>;
+  /**
+   * Lagrer svaret på spørsmålet i gjennomgangen. Svaret endres aldri etterpå. `false` når spørsmålet
+   * alt er besvart i gjennomgangen (første svar gjelder), når gjennomgangen ikke pågår, eller når
+   * spørsmålet ikke hører til kapittelet, og da er ingenting endret. Bare `answerReviewQuestion`
+   * kaller denne.
+   */
+  saveWrittenAnswer(answer: NewWrittenAnswer): Promise<WriteResult<boolean>>;
+  /**
+   * Lagrer at spørsmålet ble hoppet over nå. Er det hoppet over før, flyttes tidspunktet. `false` når
+   * gjennomgangen ikke pågår eller spørsmålet ikke hører til kapittelet, og da er ingenting endret.
+   * Bare `skipReviewQuestion` i src/application/chapterReview.ts kaller denne.
+   */
+  skipReviewQuestion(reviewId: string, questionId: string): Promise<WriteResult<boolean>>;
+  /**
+   * Setter en gjennomgang som `pågår` til `ferdig` med `finishedAt`. Den endres aldri etterpå. `false`
+   * når den alt er ferdig eller ikke finnes, og da er ingenting endret. Bare brukstilfellene i
+   * src/application/chapterReview.ts kaller denne.
+   */
+  finishChapterReview(reviewId: string): Promise<WriteResult<boolean>>;
+  /** Siste versjon av modellsvaret for hvert av spørsmålene som har et, i rekkefølgen spørsmålene er gitt. */
+  listModelAnswers(questionIds: string[]): Promise<ReadResult<ModelAnswer[]>>;
+  /** Lagrer en ny versjon av modellsvaret til et gjennomgangsspørsmål. Bare `importChapter` kaller denne. */
+  addModelAnswer(answer: NewModelAnswer): Promise<WriteResult<ModelAnswer>>;
+  /**
+   * Setter selvvurderingen på svaret, med modellsvarversjonen som ble vist. Den endres aldri etterpå.
+   * `false` når svaret alt har en selvvurdering eller ikke finnes, og da er ingenting endret. Bare
+   * `assessReviewAnswer` i src/application/chapterReview.ts kaller denne.
+   */
+  saveSelfAssessment(answerId: string, assessment: SelfAssessment, modelAnswerId: string): Promise<WriteResult<boolean>>;
+  /**
+   * Alle forklaringsspørsmålene i delkapittelet: de aktive i rekkefølge, og så de tilbaketrukne, nyeste
+   * først. Tom når delkapittelet ikke har noen eller ikke er eierens.
+   */
+  listExplanationQuestions(subchapterId: string): Promise<ReadResult<ExplanationQuestion[]>>;
+  /**
+   * Gjør `questions` (i filens rekkefølge, uten doble) til delkapittelets aktive forklaringsspørsmål, i
+   * én transaksjon: de nye legges inn som aktive på plass 1, 2 og så videre, og alle som var aktive,
+   * også besvarte, får status `trukket` og `retiredAt`. Ingenting slettes. `unavailable` når
+   * delkapittelet ikke finnes eller ikke er eierens, og da er ingenting endret. Bare `importChapter`
+   * kaller denne.
+   */
+  replaceExplanationQuestions(
+    subchapterId: string,
+    questions: NewExplanationQuestion[],
+  ): Promise<WriteResult<ExplanationQuestionReplace>>;
+  /** Øvingene på forklaringsspørsmål i emnet med svarene, nyeste først. Tom når emnet ikke er eierens. */
+  listExplanationPractices(courseId: string): Promise<ReadResult<ExplanationPractice[]>>;
+  /**
+   * Oppretter en ny økt og en øving med spørsmålene i rekkefølge, i én transaksjon. `unavailable` når
+   * spørsmålene ikke hører til emnet (eller delkapittelet), og da er ingenting lagret. Bare
+   * `startExplanationPractice` i src/application/explanationPractice.ts kaller denne.
+   */
+  createExplanationPractice(practice: NewExplanationPractice): Promise<WriteResult<ExplanationPractice>>;
+  /**
+   * Lagrer svaret på spørsmålet i øvingen. Svaret endres aldri etterpå. `false` når spørsmålet alt er
+   * besvart i øvingen (første svar gjelder) eller ikke hører til den, og da er ingenting endret. Bare
+   * `answerExplanationQuestion` i src/application/explanationPractice.ts kaller denne.
+   */
+  saveExplanationAnswer(answer: NewExplanationAnswer): Promise<WriteResult<boolean>>;
+  /**
+   * Setter selvvurderingen på svaret, med tidspunktet. Den endres aldri etterpå. `false` når svaret alt
+   * har en selvvurdering eller ikke finnes, og da er ingenting endret. Bare `assessExplanationAnswer` i
+   * src/application/explanationPractice.ts kaller denne.
+   */
+  saveExplanationAssessment(answerId: string, assessment: SelfAssessment): Promise<WriteResult<boolean>>;
 }

@@ -1,9 +1,10 @@
 // Kapittellisten med status og lesesiden for sammendraget (FR-11, NFR-3, AD-8). Leser bare, skriver ingenting.
-import { hasNotes } from "@/domain/hasNotes";
-import { subchapterStatus, type SubchapterStatus } from "@/domain/summary";
-import type { Chapter, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
+import { quizReady, type SubchapterStatus } from "@/domain/summary";
+import { chapterReviewState, type ChapterReviewState } from "./chapterReview";
+import type { Chapter, ChapterReview, DataSource, ReadResult, Subchapter, SummaryVersion, Unavailable } from "./dataSource";
+import { offeredExplanationQuestions } from "./explanationPractice";
 import { reportComment } from "./quiz";
-import { subchapterInputHash } from "./summaryHash";
+import { statusOf } from "./subchapterStatus";
 
 /**
  * `status` gjelder både sammendraget og spørsmålsbanken. `summaryStatus` gjelder bare sammendraget
@@ -14,27 +15,38 @@ export type SubchapterOverview = Subchapter & {
   status: SubchapterStatus;
   summaryStatus: SubchapterStatus;
   completed: boolean;
+  /** Når delkapittelet ble krysset av (ISO-tidspunkt i UTC), eller `null`. Dagens forslag bruker det (AD-15). */
+  completedAt: string | null;
 };
 
-export type ChapterOverview = Omit<Chapter, "subchapters"> & { subchapters: SubchapterOverview[] };
+export type ChapterOverview = Omit<Chapter, "subchapters"> & {
+  subchapters: SubchapterOverview[];
+  /** Antall aktive gjennomgangsspørsmål i kapittelet (FR-27). */
+  reviewQuestionCount: number;
+  /** Om de aktive gjennomgangsspørsmålene er laget med KI (story 4.5). `false` uten spørsmål. */
+  reviewQuestionsByAi: boolean;
+  /** Kapittelgjennomgangen (FR-28): om den er åpen, om én pågår, og om én er fullført. */
+  review: ChapterReviewState;
+  /** Tidspunktene for gjennomgangene i kapittelet, slik dagens forslag trenger dem (FR-10 del 2). */
+  reviewHistory: ChapterReviewTimes[];
+  /** Satt bare i demoen (`DataSource.reviewAlwaysOpen`): gjennomgangen er åpen uten avkrysning. */
+  reviewAlwaysOpen?: true;
+};
 
-/**
- * Hashen regnes med samme funksjon som importen, så «utdatert» betyr det samme her som i
- * importutskriften. Uten notater trengs ingen hash. `readyInputHashes` har én hash per innholdstype.
- */
-async function statusOf(chapter: Chapter, sub: Subchapter, readyInputHashes: (string | null)[]) {
-  const notes = hasNotes(sub.noteText);
-  return subchapterStatus({
-    hasNotes: notes,
-    readyInputHashes,
-    currentInputHash: notes ? await subchapterInputHash(chapter, sub.noteText) : "",
-  });
-}
+/** Når en kapittelgjennomgang ble startet og satt ferdig, og når svarene i den ble lagret (ISO-tidspunkter i UTC). */
+export type ChapterReviewTimes = {
+  createdAt: string;
+  finishedAt: string | null;
+  /** Svarene på spørsmål som er aktive nå. Svar på tilbaketrukne spørsmål er ikke med. */
+  answeredAt: string[];
+};
 
 /**
  * Kapitlene i emnet med status per delkapittel. Klart betyr at både sammendraget og
  * spørsmålsbanken har en klar versjon med hashen notatet har nå (AD-8). Henter alle
- * sammendragsversjonene, alle bankversjonene og alle avkrysningene med ett kall hver.
+ * sammendragsversjonene, alle bankversjonene og alle avkrysningene med ett kall hver, og
+ * gjennomgangsspørsmålene og kapittelgjennomgangene med ett kall per kapittel. Om gjennomgangen er
+ * åpen, avgjøres av domeneregelen (`isChapterReviewOpen`), eller i demoen av `reviewAlwaysOpen`.
  */
 export async function listChapterOverview(
   data: DataSource,
@@ -44,32 +56,67 @@ export async function listChapterOverview(
   if (chapters.status !== "ok") return chapters;
 
   const ids = chapters.value.flatMap((c) => c.subchapters.map((s) => s.id));
-  const [summaries, banks, completions] = await Promise.all([
+  const [summaries, banks, completions, reviewQuestions, chapterReviews] = await Promise.all([
     data.listSummaryVersions(ids),
     data.listQuestionBanks(ids),
     data.listCompletions(ids),
+    Promise.all(chapters.value.map((c) => data.listReviewQuestions(c.id))),
+    Promise.all(chapters.value.map((c) => data.listChapterReviews(c.id))),
   ]);
   if (summaries.status !== "ok") return summaries;
   if (banks.status !== "ok") return banks;
   if (completions.status !== "ok") return completions;
-  const completedIds = new Set(completions.value.map((c) => c.subchapterId));
+  const activeQuestions: Set<string>[] = [];
+  const byAi: boolean[] = [];
+  for (const listed of reviewQuestions) {
+    if (listed.status !== "ok") return listed;
+    const active = listed.value.filter((q) => q.status === "aktiv");
+    activeQuestions.push(new Set(active.map((q) => q.id)));
+    byAi.push(active.length > 0 && active.every((q) => q.source === "ki"));
+  }
+  const reviewCounts = activeQuestions.map((active) => active.size);
+  const reviewsByChapter: ChapterReview[][] = [];
+  for (const listed of chapterReviews) {
+    if (listed.status !== "ok") return listed;
+    reviewsByChapter.push(listed.value);
+  }
+  const alwaysOpen = data.reviewAlwaysOpen === true;
+  const completedAtById = new Map(completions.value.map((c) => [c.subchapterId, c.completedAt]));
   const summaryById = new Map(summaries.value.map((s) => [s.subchapterId, s.latestReady?.inputHash ?? null]));
   const bankById = new Map(banks.value.map((b) => [b.subchapterId, b.latestReady?.inputHash ?? null]));
 
   const value = await Promise.all(
-    chapters.value.map(async (chapter) => ({
-      ...chapter,
-      subchapters: await Promise.all(
+    chapters.value.map(async (chapter, i) => {
+      const subchapters: SubchapterOverview[] = await Promise.all(
         chapter.subchapters.map(async (sub) => {
           const summary = summaryById.get(sub.id) ?? null;
           const [status, summaryStatus] = await Promise.all([
             statusOf(chapter, sub, [summary, bankById.get(sub.id) ?? null]),
             statusOf(chapter, sub, [summary]),
           ]);
-          return { ...sub, status, summaryStatus, completed: completedIds.has(sub.id) };
+          const completedAt = completedAtById.get(sub.id) ?? null;
+          return { ...sub, status, summaryStatus, completed: completedAt !== null, completedAt };
         }),
-      ),
-    })),
+      );
+      return {
+        ...chapter,
+        reviewQuestionCount: reviewCounts[i],
+        reviewQuestionsByAi: byAi[i],
+        review: chapterReviewState(
+          subchapters.map((s) => ({ completed: s.completed, quizReady: quizReady(s.status) })),
+          reviewCounts[i],
+          reviewsByChapter[i],
+          alwaysOpen,
+        ),
+        ...(alwaysOpen ? { reviewAlwaysOpen: true as const } : {}),
+        reviewHistory: reviewsByChapter[i].map((r) => ({
+          createdAt: r.createdAt,
+          finishedAt: r.finishedAt,
+          answeredAt: r.answers.filter((a) => activeQuestions[i].has(a.questionId)).map((a) => a.answeredAt),
+        })),
+        subchapters,
+      };
+    }),
   );
   return { status: "ok", value };
 }
@@ -89,6 +136,12 @@ export type SubchapterSummaryResult =
       quizReady: boolean;
       /** Om siste klare versjon er meldt som feil (1.9b). Alltid `false` uten klar versjon. */
       reported: boolean;
+      /**
+       * Antallet forklaringsspørsmål eieren kan trene på i delkapittelet (5.2): de aktive, og bare når
+       * delkapittelet har notater (`offeredExplanationQuestions`). 0 når de ikke kan leses, så
+       * sammendraget og quizen virker som før.
+       */
+      explanationQuestions: number;
     }
   | { status: "notFound" }
   | Unavailable;
@@ -108,9 +161,10 @@ export async function getSubchapterSummary(
   for (const chapter of chapters.value) {
     const subchapter = chapter.subchapters.find((s) => s.number === number);
     if (!subchapter) continue;
-    const [summaries, banks] = await Promise.all([
+    const [summaries, banks, explanations] = await Promise.all([
       data.listSummaryVersions([subchapter.id]),
       data.listQuestionBanks([subchapter.id]),
+      data.listExplanationQuestions(subchapter.id),
     ]);
     if (summaries.status !== "ok") return summaries;
     if (banks.status !== "ok") return banks;
@@ -132,8 +186,10 @@ export async function getSubchapterSummary(
       subchapter,
       summaryStatus,
       summary,
-      quizReady: status === "klart" || status === "utdatert",
+      quizReady: quizReady(status),
       reported,
+      explanationQuestions:
+        explanations.status === "ok" ? offeredExplanationQuestions(subchapter, explanations.value).length : 0,
     };
   }
   return { status: "notFound" };

@@ -91,3 +91,11 @@ export function subchapterStatus(input: SubchapterStatusInput): SubchapterStatus
   if (input.readyInputHashes.some((hash) => hash !== input.currentInputHash)) return "utdatert";
   return "klart";
 }
+
+/**
+ * Om quizen kan tas, og delkapittelet dermed krysses av: den samlede statusen (sammendrag og
+ * spørsmålsbank) er «klart» eller «utdatert» (AD-8).
+ */
+export function quizReady(status: SubchapterStatus): boolean {
+  return status === "klart" || status === "utdatert";
+}

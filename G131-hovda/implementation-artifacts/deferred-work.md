@@ -21,6 +21,7 @@
 - source_spec: `G131-hovda/implementation-artifacts/spec-1-4-importen-legger-inn-kapitler-delkapitler-og-notater.md`
   summary: Ingen automatisk test av service role-GRANT på `chapters`, `subchapters` og `courses`.
   evidence: `rls.dev.test.ts` tester bare `authenticated` og `anon`. Uten `grant select on courses to service_role` feiler importen med «Fikk ikke kontakt med databasen». Krever service role-nøkkelen i dev-testmiljøet.
+  resolved: 2026-12-14. Testen «lar importen skrive og lese med service role» i `rls.dev.test.ts` går samme vei som importen og skriver og leser emner, kapitler, sammendrag og spørsmålsbanker (PR #10).
 - source_spec: `G131-hovda/implementation-artifacts/spec-1-4-importen-legger-inn-kapitler-delkapitler-og-notater.md`
   summary: Alle databasefeil blir «unavailable», så importen sier «Fikk ikke kontakt med databasen» også når tabellene mangler.
   evidence: `guarded()` (fra 1.3) kaster Postgres-koden. Kjøres importen mot `prod` før migreringen er pushet, blir meldingen misvisende. For scriptet bør koden/meldingen skrives til stderr.
@@ -65,3 +66,22 @@
 - source_spec: `G131-hovda/implementation-artifacts/spec-1-9b-eieren-sier-fra-om-feil-i-sammendrag.md`
   summary: No automated test runs the import's read of `summary_reports` (or `question_reports`) through a service-role client, so a missing grant or broken embed would only show in a manual `--target dev` import.
   evidence: `dataSource.test.ts` mocks the client, `importChapter.summaries.test.ts` uses `MemoryDataSource`, and `rls.dev.test.ts` runs `listSummaryReports` as the authenticated test user; the import CLI (`src/composition/script.ts`) uses the service key. A service-role case in `rls.dev.test.ts` asserting a reported version comes back would settle it.
+  resolved: 2026-12-14. The same test in `rls.dev.test.ts` reads both `summary_reports` and `question_reports` through the service-role client after the test user has reported them (PR #10).
+
+- source_spec: `G131-hovda/implementation-artifacts/spec-2-2-hvem-som-helst-kan-apne-demoen-og-lese-sammendrag.md`
+  summary: The effect in `useDemoResult` (leaving «Laster …», the stale-`load` guard) and the demo wrappers' wiring of `id` and `nummer` are not covered by any automated test.
+  evidence: The repo has no DOM test setup (no jsdom or testing-library), so effects never run in tests; `demoScreens.test.ts` renders only the `*View` components with results computed in the test. The manual browser check in the spec covers it until a DOM test setup exists.
+
+- source_spec: `G131-hovda/implementation-artifacts/spec-2-3-den-demobesokende-tar-quiz-og-ser-framdriften.md`
+  summary: `useDemoNavigate` (reload when the target address equals the current one, `router.push` otherwise) is not covered by any automated test.
+  evidence: It needs a DOM environment and a mocked `next/navigation`, which the repo does not have; the tests render only `DemoQuizView`. The manual CDP check in the spec (start, answer, reload) covers it until a DOM test setup exists.
+
+- source_spec: `G131-hovda/implementation-artifacts/spec-retro-4-a1-gjennomgangen-apnes.md`
+  summary: Planen teller 2.2 og 2.4 (notater, men ingen spørsmålsbank) som delkapitler som kan nås, så de gir etterslep som ikke kan tas igjen, mens kapittelgjennomgangen nå ser bort fra dem.
+  evidence: `reachable` i `src/domain/studyPlan.ts` bruker `hasNotes`, porten bruker `quizReady`. Dette er S2 fra retroen for Epic 3 (A3), som ikke er avgjort.
+- source_spec: `G131-hovda/implementation-artifacts/spec-5-1-importen-legger-inn-forklaringssporsmal.md`
+  summary: Lage `## Forklaringsspørsmål` for IBE430 kapittel 1–3 i Claude Code etter `forklaring.v1` og importere dem til `dev`, før 5.2.
+  evidence: Martes valg 05.12.2026 — 5.1 bygger bare format, import og instruksjon; innholdet lages i en egen økt.
+- source_spec: `G131-hovda/implementation-artifacts/spec-5-2-eieren-trener-pa-forklaringssporsmal-selv.md`
+  summary: Ingen test sjekker at «Tren på forklaring» på delkapittelsiden starter en øving for delkapittelet og på startsiden for hele emnet.
+  evidence: Sidetestene bruker `renderToStaticMarkup`, som ikke viser hvilken funksjon skjemaet er bundet til. Quiz- og gjennomgangsknappene har samme hull, og repoet har ingen e2e- eller DOM-tester.

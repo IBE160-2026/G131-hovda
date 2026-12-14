@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // Sammendragene i importen (story 1.5a v2). Sammendragene kommer fra innholdsfilen, aldri fra KI.
 import { describe, expect, it } from "vitest";
+import demoFile from "../../demo-data/demo.json";
 import innhold1 from "../../G131-hovda/notater/IBE430/kapittel-1.innhold.md?raw";
 import kapittel1 from "../../G131-hovda/notater/IBE430/kapittel-1.md?raw";
 import {
@@ -11,7 +12,7 @@ import {
   reportImport,
   type ImportOptions,
 } from "./importChapter";
-import { contentHashes, subchapterInputHash } from "./summaryHash";
+import { contentHashes, explanationInputHash, subchapterInputHash } from "./summaryHash";
 import { MemoryDataSource } from "./testing/MemoryDataSource";
 
 type Sub = [number: string, title: string, note: string];
@@ -49,7 +50,8 @@ async function contentFor(subs: Sub[], text = (n: string) => `Sammendrag av ${n}
 
 async function setup() {
   const data = new MemoryDataSource();
-  await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes: "", examForm: "" });
+  const { learningOutcomes } = demoFile.course;
+  await data.createCourse({ code: "IBE430", name: "Virksomhetssystemer", learningOutcomes, examForm: "" });
   return data;
 }
 
@@ -370,6 +372,9 @@ describe("contentHashes", () => {
     expect(await contentHashes(file, target)).toEqual({
       ok: true,
       hashes: [{ number: "1.1", inputHash: await hashOf("Notat en") }],
+      modelAnswers: [],
+      aiReview: expect.stringMatching(/^[0-9a-f]{64}$/),
+      explanations: [{ number: "1.1", inputHash: await explanationInputHash({ learningGoals: "- mål", keyConcepts: "" }, "Notat en") }],
     });
   });
 

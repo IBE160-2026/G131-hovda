@@ -2,7 +2,7 @@
 title: "PRD: Studievenn"
 status: final
 created: 2026-09-27
-updated: 2026-11-19
+updated: 2026-12-14
 ---
 
 # PRD: Studievenn
@@ -149,6 +149,10 @@ Krav merket [Del 1], [Del 2] eller [Del 3] er **Må**-krav. De skal være med i 
 
 **Endring 19.11.2026:** Appen kaller ingen KI-leverandør. Alt KI-innhold lages på forhånd i Claude Code og ligger i innholdsfiler ved siden av notatfilene, som importen leser (FR-8). Tilbakemelding blir modellsvar og selvvurdering (FR-19), og vurderingen regnes ut med vanlig kode (FR-21). Se `planning-artifacts/sprint-change-proposal-2026-11-19.md`.
 
+**Endring 09.11.2026 (ført inn 13.12.2026):** Måldatoen for det som leveres, er 10.12.2026. Planstart for IBE430 er dagen eksamensdatoen legges inn (standarden i FR-3), ikke 1.10.2026, fordi appen ikke var i bruk i oktober. Kontrollpunktene under SM-2 som bygger på planstart 1.10, gjelder derfor ikke. Se `.logs/marte/997-2026-11-09-22-12-06-sprintplan-og-ett-vindu.md`.
+
+**Endring 18.11.2026 (ført inn 13.12.2026):** Notatene har færre delkapitler enn pensumbokas 21, og kapittel 6 har ingen notatfil. Målet på 90 % regnes derfor av delkapitlene som finnes i emnet, rundet opp. Med notatene per 13.12.2026 er det 15 delkapitler, og målet er 14 (FR-20, SM-2). Lista med 21 delkapitler i addendumet er fortsatt testdata for innliming (FR-4).
+
 Kolonnen «IBE430 lagt inn» er et forventet minimum når trinnet er ferdig, ikke en avhengighet. Notater legges inn når forelesningene har vært, uavhengig av hvilket trinn som er i drift. 22.11.2026 er leveringsfrist og buffer.
 
 **[Bør]** er med hvis tiden strekker til, og **[Strekkmål]** bygges bare når alle Må-krav fungerer.
@@ -182,7 +186,7 @@ Hvem som helst kan åpne demoen fra forsiden uten å lage konto.
 - **Innhold:** Demoen har emnet IBE430 med kapittel 1–4 ferdig lagt inn: kapittelstruktur, læringsutbytte, sammendrag og spørsmålsbank for hvert delkapittel. Innholdet bygger på utviklerens egne notater. Er kapittel 4 ikke klart når del 1 settes i drift, starter demoen med de kapitlene som er klare.
 - **Spørsmålsbanken:** Hvert delkapittel i demoen har minst 20 quizspørsmål, og hvert tema har minst 2, slik at det alltid finnes et nytt spørsmål om samme tema. Når en demobesøkende har brukt opp banken, kan spørsmålene komme igjen i ny rekkefølge.
 - **Tilgjengelig i del 1:** emnelisten, kapittellisten, sammendrag, quiz med samme regler som ellers (FR-14 og FR-15) og framdriftsindikatoren med andel gjennomført (FR-20). En avbrutt quiz kan fortsettes i samme besøk.
-- **Tilgjengelig fra del 2:** dagens forslag og foran/bak planen, beregnet ut fra en fast demo-eksamensdato og en fast demo-dag, slik at demoen alltid viser det samme forslaget. I tillegg en kapittelgjennomgang for hvert av kapitlene 1–3, med 5 gjennomgangsspørsmål per kapittel og modellsvaret på hvert, slik at den demobesøkende får et inntrykk av hvordan gjennomgangen virker. Svaret og selvvurderingen lagres bare i besøket.
+- **Tilgjengelig fra del 2:** dagens forslag og foran/bak planen, beregnet ut fra en fast demo-eksamensdato og en fast demo-dag, slik at demoen alltid viser det samme forslaget. I tillegg en kapittelgjennomgang for hvert av kapitlene 1–3, med opptil 5 gjennomgangsspørsmål per kapittel og modellsvaret på hvert, slik at den demobesøkende får et inntrykk av hvordan gjennomgangen virker. Svaret og selvvurderingen lagres bare i besøket.
 - **Tilgjengelig fra del 3:** minst ett ferdiglaget forklaringsspørsmål per kapittel med modellsvar, og en eksempelvurdering på startsiden, regnet ut med samme regel som ellers (FR-21) fra demodataene. Svaret og selvvurderingen lagres bare i besøket.
 - **Ikke tilgjengelig:** opprette eller endre emner, lime inn kapittelstruktur, legge inn notater, feilrapporter og alt annet som krever varig lagring. Disse funksjonene er skjult.
 - Demoen gjør ingen KI-kall.
@@ -201,7 +205,7 @@ En bruker kan opprette et emne med emnekode og navn, og velge hvilket emne som e
 - Et nytt emne kan legges til uten endringer i koden.
 - Brukeren kan endre emnekode og navn og slette emnet.
 - [Del 2] Brukeren legger inn og kan endre eksamensdatoen. Endres eksamensdatoen, beregnes studieplanen på nytt (FR-9).
-- [Del 2] Når eksamensdatoen legges inn, kan brukeren velge planstart. Standard er samme dag. For IBE430 settes planstart til 1.10.2026, slik at etterslep fra oktober blir synlig.
+- [Del 2] Når eksamensdatoen legges inn, kan brukeren velge planstart. Standard er samme dag. (Endret 09.11.2026: planstart for IBE430 er dagen eksamensdatoen legges inn, ikke 1.10.2026.)
 
 #### FR-4: Lime inn kapittelstruktur [Bør, for emner uten notatfiler]
 En bruker kan lime inn en innholdsfortegnelse som ren tekst, og appen gjør den om til kapitler og delkapitler. For IBE430 kommer strukturen i stedet fra overskriftene (`### n.m Tittel`) i notatfilene via importen (FR-8), og innlimingen trengs ikke før et nytt emne uten notatfiler legges til.
@@ -350,7 +354,7 @@ Når alle delkapitlene i et kapittel er gjennomført (FR-15), blir kapittelgjenn
 
 #### FR-20: Framdriftsindikator [Del 1: andel gjennomført · Del 2: foran/bak planen]
 Startsiden viser framdriftsindikatoren for det valgte emnet.
-- Den viser andelen gjennomførte delkapitler og hvor langt det er igjen til målet (eksempel for IBE430: 19 av 21).
+- Den viser andelen gjennomførte delkapitler og hvor langt det er igjen til målet (90 % av delkapitlene som finnes, rundet opp; eksempel for IBE430 med notatene per 13.12.2026: 14 av 15).
 - [Del 2] Den viser også om brukeren ligger foran eller bak studieplanen, og etterslepet eller forspranget i antall delkapitler (FR-9). Ligger brukeren bak, er dette tydelig markert på startsiden sammen med hva som skal til for å komme i rute, for eksempel «2 delkapitler i kveld, så er du i rute fredag» (se tonen i §6).
 
 #### FR-21: Vurdering etter hver økt [Del 3]
@@ -418,6 +422,16 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 ## 9. Omfang
 
 ### 9.1 Med i denne versjonen
+
+**Endring 05.12.2026:** Før måldatoen 10.12 bygges bare FR-18 (story 5.1 og 5.2) og forklaringsspørsmål i demoen (FR-26 del 3, uten eksempelvurdering, story 5.6) av del 3. FR-21, FR-17 og repetisjon av svake temaer i FR-10 er utsatt. Fra del 2 er FR-1 (tilbakestilling av passord og innlogging som huskes i 30 dager) og FR-2 utsatt. Innlogging og data per bruker finnes. Se `planning-artifacts/sprint-change-proposal-2026-12-05.md`.
+
+**Endring 14.12.2026 (avvik mellom PRD og app ved innlevering):**
+- **Innhold i drift:** Av de 15 delkapitlene med notater har 7 quiz: 1.1–1.6 og 2.1. 2.2 og 2.4 har sammendrag, men ingen quizspørsmål. Innholdsfila til kapittel 3 har bare modellsvar og forklaringsspørsmål, så 3.1 og 3.2 har verken sammendrag eller quiz. Kapittel 4 og 5 har notater, men ingen innholdsfil. Høyst 7 av 15 kan krysses av, så målet på 14 av 15 (FR-20, SM-2) kan ikke nås med innholdet som finnes.
+- **Etterslep:** Studieplanen (FR-9) teller delkapitler med notater som mulige å nå, også dem uten quiz. De 8 delkapitlene uten quiz gir derfor etterslep som ikke kan tas igjen. Dette er ikke avgjort (se `implementation-artifacts/deferred-work.md`).
+- **Demoen (FR-26, SM-6):** Demoen har kapittel 1–3, ikke 1–4. Kapittel 1 har 6 delkapitler og kapittel 2 har ett (2.1), alle med sammendrag og 20 quizspørsmål. Kapittel 3 har bare kapittelgjennomgang. Demoen viser ikke hele kveldsøkta, fordi vurderingen er utsatt (se endringen 05.12.2026).
+- **Story 1.6b er utsatt (20.11.2026):** Importen sier ikke fra når færre enn 10 spørsmål er ubesvart, og kan ikke fylle på eller erstatte spørsmål i en spørsmålsbank som er lagt inn (FR-13). Et spørsmål med feilrapport tas ut av banken og listes av importen, men erstatningen kan ikke legges inn før 1.6b er bygd (FR-16). Importen sier fortsatt fra når sammendrag og spørsmålsbanker er utdatert (FR-8).
+- **Lese sammendrag uten quiz:** Et delkapittel med sammendrag kan leses selv om spørsmålsbanken mangler. Quizen kan ikke tas, og dagens forslag velger det ikke. FR-8 sier at slike delkapitler ikke kan åpnes. Avviket er bevisst: sammendraget er nyttig å lese før quizen finnes.
+
 - **Må del 1 (levert sammen med del 2 1.11, IBE430 kapittel 1–4):** FR-3 (uten eksamensdato), FR-6, FR-8 (import fra notatfilene), FR-10 (velge selv), FR-11 til FR-16, FR-20 (andel gjennomført), FR-25 og FR-26.
   - **Minimum i del 1:** FR-3, FR-6, FR-8, FR-10, FR-11, FR-13, FR-14, FR-15, FR-20, FR-25 og FR-26. Det er nok til at kveldsøkta fungerer fra start til slutt, både for utvikleren og i demoen. FR-6 er med fordi «den kjenner emnet» skal gjelde fra første dag.
   - **Kan flyttes til del 2 hvis det blir trangt:** FR-12 og FR-16.
@@ -445,7 +459,7 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 
 **For studenten, målt fram til eksamen i IBE430 i desember 2026**
 - **SM-1 Appen brukes:** Minst én økt på minst fem ulike kvelder i uka fra del 1 og 2 er i bruk (1.11) til eksamen. Indikerer at FR-10 og FR-20 virker.
-- **SM-2 Målet nås:** Minst 90 % av delkapitlene (19 av 21) er gjennomført før eksamensdatoen. Indikerer at FR-9, FR-14 og FR-15 virker.
+- **SM-2 Målet nås:** Minst 90 % av delkapitlene som finnes, rundet opp (for IBE430 med notatene per 13.12.2026: 14 av 15) er gjennomført før eksamensdatoen. Indikerer at FR-9, FR-14 og FR-15 virker.
   - *Kontrollpunkt 1.11.:* Omtrent så mange delkapitler er gjennomført som planen fra 1.10 tilsier (rundt 10), med de delkapitlene som har notater som øvre grense.
   - *Kontrollpunkt 22.11.:* Brukeren er i rute eller foran studieplanen med planstart 1.10 (FR-9).
 - **SM-3 Vurderingen er realistisk:** Den siste vurderingen før eksamen stemmer med hvordan eksamen gikk og hvilke temaer som satt, kontrollert i etterkant. Indikerer at FR-19, FR-21 og FR-28 virker.
@@ -465,7 +479,7 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 
 ## 11. Åpne spørsmål
 
-1. **Når er innleveringsfristen i IBE160?** Planen bygger på 22.11.2026, men datoen er ikke bekreftet.
+1. ~~**Når er innleveringsfristen i IBE160?**~~ Avklart 13.12.2026: innleveringen er 15.12.2026. Måldatoen 10.12 i planen (se endringsnoten 09.11.2026) er en bevisst buffer før fristen.
 2. ~~**Hvilken KI-leverandør skal appen bruke?**~~ Avgjort 19.11.2026: ingen. KI-innholdet lages på forhånd i Claude Code (se `planning-artifacts/sprint-change-proposal-2026-11-19.md`).
 3. **Fungerer push-varsler på brukerens telefon?** Gjelder bare hvis FR-22 og FR-23 bygges. Testes da tidlig (se addendum).
 4. **Er norsk talegjenkjenning god nok?** Testes tidlig i prosjektet, slik briefen sier.

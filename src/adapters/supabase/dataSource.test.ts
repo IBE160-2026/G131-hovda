@@ -975,3 +975,516 @@ describe("SupabaseDataSource med quizer", () => {
     expect(await data.listQuestionReports(["d1"])).toEqual({ status: "unavailable" });
   });
 });
+
+describe("SupabaseDataSource med studieplaner", () => {
+  const planRow = { course_id: "c1", exam_date: "2026-12-10", plan_start: "2026-11-26", g0: 7, r0: 2, d: 10 };
+  const plan = { courseId: "c1", examDate: "2026-12-10", planStart: "2026-11-26", g0: 7, r0: 2, d: 10 };
+
+  it("henter planen for emnet, filtrert på eier og emne", async () => {
+    const { client, queries } = fakeClient(() => ({ data: planRow }));
+    expect(await new SupabaseDataSource(client, "eier").getStudyPlan("c1")).toEqual({ status: "ok", value: plan });
+    expect(queries[0].table).toBe("study_plans");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "course_id", "c1"]);
+  });
+
+  it("gir null uten plan eller for en ugyldig id", async () => {
+    expect(await new SupabaseDataSource(fakeClient(() => ({ data: null })).client, "eier").getStudyPlan("c1")).toEqual({
+      status: "ok",
+      value: null,
+    });
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } })).client;
+    expect(await new SupabaseDataSource(invalid, "eier").getStudyPlan("x")).toEqual({ status: "ok", value: null });
+  });
+
+  it("lagrer planen med upsert på eier og emne, så den gamle erstattes", async () => {
+    const { client, queries } = fakeClient(() => ({ data: planRow }));
+    expect(await new SupabaseDataSource(client, "eier").saveStudyPlan(plan)).toEqual({ status: "ok", value: plan });
+    expect(queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", ...planRow },
+      { onConflict: "owner_id,course_id" },
+    ]);
+  });
+
+  it("gir unavailable når planen ikke kan leses eller lagres", async () => {
+    const { client } = fakeClient(() => ({ error: { code: "XX000" } }));
+    const data = new SupabaseDataSource(client, "eier");
+    expect(await data.getStudyPlan("c1")).toEqual({ status: "unavailable" });
+    expect(await data.saveStudyPlan(plan)).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("SupabaseDataSource med gjennomgangsspørsmål", () => {
+  const reviewRow = (id: string, position: number, status: "aktiv" | "trukket") => ({
+    id,
+    chapter_id: "k1",
+    position,
+    text: `Spørsmål ${id}?`,
+    status,
+    source: id === "g2" ? "ki" : "notatfil",
+  });
+
+  it("lister kapittelets spørsmål filtrert på eier, aktive i rekkefølge og så tilbaketrukne", async () => {
+    const { client, queries } = fakeClient(() => ({
+      data: [reviewRow("g3", 1, "trukket"), reviewRow("g1", 1, "aktiv"), reviewRow("g2", 2, "aktiv")],
+    }));
+    const result = await new SupabaseDataSource(client, "eier").listReviewQuestions("k1");
+    expect(result).toEqual({
+      status: "ok",
+      value: [
+        { id: "g1", chapterId: "k1", position: 1, text: "Spørsmål g1?", status: "aktiv", source: "notatfil" },
+        { id: "g2", chapterId: "k1", position: 2, text: "Spørsmål g2?", status: "aktiv", source: "ki" },
+        { id: "g3", chapterId: "k1", position: 1, text: "Spørsmål g3?", status: "trukket", source: "notatfil" },
+      ],
+    });
+    expect(queries[0].table).toBe("review_questions");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "chapter_id", "k1"]);
+  });
+
+  it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").listReviewQuestions("x")).toEqual({ status: "ok", value: [] });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listReviewQuestions("k1")).toEqual({ status: "unavailable" });
+  });
+
+  it("synkroniserer med sync_review_questions, med eieren, den normaliserte teksten og kilden", async () => {
+    const { client, queries } = fakeClient(() => ({ data: { active: 2, added: 1, retired: 0 } }));
+    const result = await new SupabaseDataSource(client, "eier").syncReviewQuestions("k1", ["Forklar  Flytene.", "Hva?"], "notatfil");
+    expect(result).toEqual({ status: "ok", value: { active: 2, added: 1, retired: 0 } });
+    expect(queries.map((q) => [q.table, q.calls])).toEqual([
+      [
+        "rpc:sync_review_questions",
+        [
+          [
+            "rpc",
+            {
+              p_owner_id: "eier",
+              p_chapter_id: "k1",
+              p_questions: [
+                { text: "Forklar  Flytene.", normalized_text: "forklar flytene." },
+                { text: "Hva?", normalized_text: "hva?" },
+              ],
+              p_source: "notatfil",
+            },
+          ],
+        ],
+      ],
+    ]);
+  });
+
+  it("gir «unavailable» ved feil, og når kapittelet ikke er eierens (null)", async () => {
+    const down = fakeClient(() => ({ error: { code: "23505" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").syncReviewQuestions("k1", ["A?"], "notatfil")).toEqual({ status: "unavailable" });
+    const missing = fakeClient(() => ({ data: null }));
+    expect(await new SupabaseDataSource(missing.client, "eier").syncReviewQuestions("k1", ["A?"], "notatfil")).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("SupabaseDataSource med kapittelgjennomganger", () => {
+  const reviewRow = {
+    id: "r1",
+    session_id: "o1",
+    chapter_id: "k1",
+    status: "pågår",
+    created_at: "2026-11-29T10:00:00Z",
+    finished_at: null,
+    written_answers: [
+      { id: "w2", session_id: "o1", review_id: "r1", question_id: "g2", text: "To.", answered_at: "2026-11-29T10:02:00Z", self_assessment: null, model_answer_id: null },
+      { id: "w1", session_id: "o1", review_id: "r1", question_id: "g1", text: "En.", answered_at: "2026-11-29T10:01:00Z", self_assessment: "noe", model_answer_id: "m1" },
+    ],
+    chapter_review_skips: [{ question_id: "g3", skipped_at: "2026-11-29T10:03:00Z" }],
+  };
+  const review = {
+    id: "r1",
+    sessionId: "o1",
+    chapterId: "k1",
+    status: "pågår",
+    createdAt: "2026-11-29T10:00:00Z",
+    finishedAt: null,
+    answers: [
+      { id: "w1", sessionId: "o1", reviewId: "r1", questionId: "g1", text: "En.", answeredAt: "2026-11-29T10:01:00Z", selfAssessment: "noe", modelAnswerId: "m1" },
+      { id: "w2", sessionId: "o1", reviewId: "r1", questionId: "g2", text: "To.", answeredAt: "2026-11-29T10:02:00Z", selfAssessment: null, modelAnswerId: null },
+    ],
+    skips: [{ questionId: "g3", skippedAt: "2026-11-29T10:03:00Z" }],
+  };
+
+  it("lister gjennomgangene med svar og overhopp, filtrert på eier og nyeste først", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [reviewRow] }));
+    expect(await new SupabaseDataSource(client, "eier").listChapterReviews("k1")).toEqual({ status: "ok", value: [review] });
+    expect(queries[0].table).toBe("chapter_reviews");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "chapter_id", "k1"]);
+    expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").listChapterReviews("x")).toEqual({ status: "ok", value: [] });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listChapterReviews("k1")).toEqual({ status: "unavailable" });
+  });
+
+  it("lager økt og gjennomgang i én transaksjon med create_chapter_review og leser den", async () => {
+    const { client, queries } = fakeClient((q) => (q.table === "rpc:create_chapter_review" ? { data: "r1" } : { data: reviewRow }));
+    expect(await new SupabaseDataSource(client, "eier").createChapterReview("k1")).toEqual({ status: "ok", value: review });
+    expect(queries.map((q) => q.table)).toEqual(["rpc:create_chapter_review", "chapter_reviews"]);
+    expect(queries[0].calls).toEqual([["rpc", { p_chapter_id: "k1" }]]);
+    expect(queries[1].calls).toContainEqual(["eq", "id", "r1"]);
+  });
+
+  it("gir «duplicate» når en gjennomgang alt er i gang, og «unavailable» ved andre feil", async () => {
+    const dup = fakeClient(() => ({ error: { code: "23505" } }));
+    expect(await new SupabaseDataSource(dup.client, "eier").createChapterReview("k1")).toEqual({ status: "duplicate" });
+    expect(dup.queries).toHaveLength(1);
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").createChapterReview("k1")).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer svaret med on conflict do nothing, så første svar gjelder", async () => {
+    const answer = { reviewId: "r1", sessionId: "o1", questionId: "g1", text: "Svar." };
+    const saved = fakeClient(() => ({ data: [{ id: "w1" }] }));
+    expect(await new SupabaseDataSource(saved.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: true });
+    expect(saved.queries[0].table).toBe("written_answers");
+    expect(saved.queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", session_id: "o1", review_id: "r1", question_id: "g1", text: "Svar." },
+      { onConflict: "review_id,question_id", ignoreDuplicates: true },
+    ]);
+    const conflict = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(conflict.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: false });
+    const notRunning = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(notRunning.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "23514" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").saveWrittenAnswer(answer)).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer overhoppet med upsert, så et nytt overhopp flytter tidspunktet", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [{ question_id: "g1" }] }));
+    expect(await new SupabaseDataSource(client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "ok", value: true });
+    expect(queries[0].table).toBe("chapter_review_skips");
+    expect(queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", review_id: "r1", question_id: "g1", skipped_at: expect.any(String) },
+      { onConflict: "review_id,question_id" },
+    ]);
+    const notRunning = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(notRunning.client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").skipReviewQuestion("r1", "g1")).toEqual({ status: "unavailable" });
+  });
+
+  it("avslutter bare en gjennomgang som pågår", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [{ id: "r1" }] }));
+    expect(await new SupabaseDataSource(client, "eier").finishChapterReview("r1")).toEqual({ status: "ok", value: true });
+    expect(queries[0].table).toBe("chapter_reviews");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "status", "pågår"]);
+    const done = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(done.client, "eier").finishChapterReview("r1")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").finishChapterReview("r1")).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("SupabaseDataSource med modellsvar og selvvurdering", () => {
+  const modelRow = (id: string, question: string, created: string) => ({
+    id,
+    question_id: question,
+    learning_outcomes: ["kunne beskrive dataflyt"],
+    points: ["Punkt."],
+    input_hash: "a".repeat(64),
+    model_id: "claude-code/test",
+    prompt_version: "modellsvar.v1",
+    created_at: created,
+  });
+
+  it("gir siste versjon per spørsmål, filtrert på eier, og spør ikke uten spørsmål", async () => {
+    const { client, queries } = fakeClient(() => ({
+      data: [modelRow("m2", "g1", "2026-11-30T12:00:00Z"), modelRow("m3", "g2", "2026-11-30T11:00:00Z"), modelRow("m1", "g1", "2026-11-30T10:00:00Z")],
+    }));
+    const listed = await new SupabaseDataSource(client, "eier").listModelAnswers(["g2", "g1"]);
+    expect(listed.status === "ok" && listed.value.map((a) => [a.id, a.questionId])).toEqual([
+      ["m3", "g2"],
+      ["m2", "g1"],
+    ]);
+    expect(listed.status === "ok" && listed.value[1]).toEqual({
+      id: "m2",
+      questionId: "g1",
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points: ["Punkt."],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "modellsvar.v1",
+      createdAt: "2026-11-30T12:00:00Z",
+    });
+    expect(queries[0].table).toBe("review_model_answers");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["in", "question_id", ["g2", "g1"]]);
+    expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+    const none = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(none.client, "eier").listModelAnswers([])).toEqual({ status: "ok", value: [] });
+    expect(none.queries).toHaveLength(0);
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listModelAnswers(["g1"])).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer en ny versjon av modellsvaret", async () => {
+    const { client, queries } = fakeClient(() => ({ data: modelRow("m1", "g1", "2026-11-30T10:00:00Z") }));
+    const added = await new SupabaseDataSource(client, "eier").addModelAnswer({
+      questionId: "g1",
+      learningOutcomes: ["kunne beskrive dataflyt"],
+      points: ["Punkt."],
+      inputHash: "a".repeat(64),
+      modelId: "claude-code/test",
+      promptVersion: "modellsvar.v1",
+    });
+    expect(added).toMatchObject({ status: "ok", value: { id: "m1", questionId: "g1" } });
+    expect(queries[0].calls[0]).toEqual([
+      "insert",
+      {
+        owner_id: "eier",
+        question_id: "g1",
+        learning_outcomes: ["kunne beskrive dataflyt"],
+        points: ["Punkt."],
+        input_hash: "a".repeat(64),
+        model_id: "claude-code/test",
+        prompt_version: "modellsvar.v1",
+      },
+    ]);
+  });
+
+  it("setter selvvurderingen bare når den ikke er satt, og gir «false» når triggeren stopper den", async () => {
+    const saved = fakeClient(() => ({ data: [{ id: "w1" }] }));
+    expect(await new SupabaseDataSource(saved.client, "eier").saveSelfAssessment("w1", "noe", "m1")).toEqual({ status: "ok", value: true });
+    expect(saved.queries[0].table).toBe("written_answers");
+    expect(saved.queries[0].calls).toContainEqual(["update", { self_assessment: "noe", model_answer_id: "m1" }]);
+    expect(saved.queries[0].calls).toContainEqual(["is", "self_assessment", null]);
+    expect(filtersOnOwner(saved.queries[0])).toBe(true);
+    const already = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(already.client, "eier").saveSelfAssessment("w1", "noe", "m1")).toEqual({ status: "ok", value: false });
+    const stopped = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(stopped.client, "eier").saveSelfAssessment("w1", "noe", "m1")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "23503" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").saveSelfAssessment("w1", "noe", "m1")).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("SupabaseDataSource med forklaringsspørsmål", () => {
+  const hash = "a".repeat(64);
+  const explanationRow = (id: string, position: number, status: string, retiredAt: string | null = null) => ({
+    id,
+    subchapter_id: "d1",
+    position,
+    text: `Forklar ${id}.`,
+    learning_outcomes: ["kunne x"],
+    points: ["p"],
+    input_hash: hash,
+    model_id: "modell",
+    prompt_version: "forklaring.v1",
+    status,
+    created_at: "2026-12-05T10:00:00Z",
+    retired_at: retiredAt,
+  });
+
+  it("lister delkapittelets spørsmål filtrert på eier, aktive i rekkefølge og så tilbaketrukne, nyeste først", async () => {
+    const { client, queries } = fakeClient(() => ({
+      data: [
+        explanationRow("f1", 1, "trukket", "2026-12-01T00:00:00Z"),
+        explanationRow("f4", 1, "aktiv"),
+        explanationRow("f2", 2, "trukket", "2026-12-03T00:00:00Z"),
+        explanationRow("f5", 2, "aktiv"),
+      ],
+    }));
+    const result = await new SupabaseDataSource(client, "eier").listExplanationQuestions("d1");
+    expect(result.status === "ok" && result.value.map((q) => [q.id, q.status])).toEqual([
+      ["f4", "aktiv"],
+      ["f5", "aktiv"],
+      ["f2", "trukket"],
+      ["f1", "trukket"],
+    ]);
+    expect(result.status === "ok" && result.value[0]).toEqual({
+      id: "f4",
+      subchapterId: "d1",
+      position: 1,
+      text: "Forklar f4.",
+      learningOutcomes: ["kunne x"],
+      points: ["p"],
+      inputHash: hash,
+      modelId: "modell",
+      promptVersion: "forklaring.v1",
+      status: "aktiv",
+      createdAt: "2026-12-05T10:00:00Z",
+      retiredAt: null,
+    });
+    expect(queries[0].table).toBe("explanation_questions");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "subchapter_id", "d1"]);
+  });
+
+  it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").listExplanationQuestions("x")).toEqual({ status: "ok", value: [] });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listExplanationQuestions("d1")).toEqual({ status: "unavailable" });
+  });
+
+  it("erstatter med replace_explanation_questions, med eieren og den normaliserte teksten", async () => {
+    const { client, queries } = fakeClient(() => ({ data: { active: 1, added: 1, retired: 3 } }));
+    const question = { text: "Forklar  Flytene.", learningOutcomes: ["kunne x"], points: ["p"], inputHash: hash, modelId: "modell", promptVersion: "forklaring.v1" };
+    const result = await new SupabaseDataSource(client, "eier").replaceExplanationQuestions("d1", [question]);
+    expect(result).toEqual({ status: "ok", value: { added: 1, retired: 3 } });
+    expect(queries.map((q) => [q.table, q.calls])).toEqual([
+      [
+        "rpc:replace_explanation_questions",
+        [
+          [
+            "rpc",
+            {
+              p_owner_id: "eier",
+              p_subchapter_id: "d1",
+              p_questions: [
+                {
+                  text: "Forklar  Flytene.",
+                  normalized_text: "forklar flytene.",
+                  learning_outcomes: ["kunne x"],
+                  points: ["p"],
+                  input_hash: hash,
+                  model_id: "modell",
+                  prompt_version: "forklaring.v1",
+                },
+              ],
+            },
+          ],
+        ],
+      ],
+    ]);
+  });
+
+  it("gir «unavailable» ved feil, og når delkapittelet ikke er eierens (null)", async () => {
+    const question = { text: "A?", learningOutcomes: ["x"], points: ["p"], inputHash: hash, modelId: "m", promptVersion: "v" };
+    const down = fakeClient(() => ({ error: { code: "23505" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").replaceExplanationQuestions("d1", [question])).toEqual({ status: "unavailable" });
+    const missing = fakeClient(() => ({ data: null }));
+    expect(await new SupabaseDataSource(missing.client, "eier").replaceExplanationQuestions("d1", [question])).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("SupabaseDataSource med trening på forklaring", () => {
+  const answerRow = (id: string, questionId: string, answeredAt: string) => ({
+    id,
+    session_id: "o1",
+    practice_id: "p1",
+    question_id: questionId,
+    text: "Svar.",
+    answered_at: answeredAt,
+    self_assessment: null,
+    assessed_at: null,
+  });
+  const practiceRow = {
+    id: "p1",
+    session_id: "o1",
+    course_id: "c1",
+    subchapter_id: "d1",
+    question_ids: ["f2", "f1"],
+    created_at: "2026-12-06T10:00:00Z",
+    // Ute av rekkefølge, så sorteringen på tidspunkt synes.
+    explanation_answers: [answerRow("s2", "f1", "2026-12-06T10:05:00Z"), answerRow("s1", "f2", "2026-12-06T10:01:00Z")],
+  };
+  const answer = (id: string, questionId: string, answeredAt: string) => ({
+    id,
+    sessionId: "o1",
+    practiceId: "p1",
+    questionId,
+    text: "Svar.",
+    answeredAt,
+    selfAssessment: null,
+    assessedAt: null,
+  });
+  const practice = {
+    id: "p1",
+    sessionId: "o1",
+    courseId: "c1",
+    subchapterId: "d1",
+    questionIds: ["f2", "f1"],
+    createdAt: "2026-12-06T10:00:00Z",
+    answers: [answer("s1", "f2", "2026-12-06T10:01:00Z"), answer("s2", "f1", "2026-12-06T10:05:00Z")],
+  };
+
+  it("lister øvingene i emnet med svarene eldste først, nyeste øving først", async () => {
+    const { client, queries } = fakeClient(() => ({ data: [practiceRow] }));
+    expect(await new SupabaseDataSource(client, "eier").listExplanationPractices("c1")).toEqual({ status: "ok", value: [practice] });
+    expect(queries[0].table).toBe("explanation_practices");
+    expect(filtersOnOwner(queries[0])).toBe(true);
+    expect(queries[0].calls).toContainEqual(["eq", "course_id", "c1"]);
+    expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").listExplanationPractices("x")).toEqual({ status: "ok", value: [] });
+    const down = fakeClient(() => ({ error: { code: "500" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").listExplanationPractices("c1")).toEqual({ status: "unavailable" });
+  });
+
+  it("lager økt og øving i én transaksjon med create_explanation_practice og leser den", async () => {
+    const { client, queries } = fakeClient((q) =>
+      q.table === "rpc:create_explanation_practice" ? { data: "p1" } : { data: practiceRow },
+    );
+    const input = { courseId: "c1", subchapterId: null, questionIds: ["f2", "f1"] };
+    expect(await new SupabaseDataSource(client, "eier").createExplanationPractice(input)).toEqual({ status: "ok", value: practice });
+    expect(queries.map((q) => q.table)).toEqual(["rpc:create_explanation_practice", "explanation_practices"]);
+    expect(queries[0].calls).toEqual([["rpc", { p_course_id: "c1", p_subchapter_id: null, p_question_ids: ["f2", "f1"] }]]);
+    expect(queries[1].calls).toContainEqual(["eq", "id", "p1"]);
+    expect(filtersOnOwner(queries[1])).toBe(true);
+  });
+
+  it("gir «unavailable» når øvingen ikke kunne lages eller leses, og leser ikke etter en feil", async () => {
+    const input = { courseId: "c1", subchapterId: "d1", questionIds: ["f1"] };
+    const stopped = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(stopped.client, "eier").createExplanationPractice(input)).toEqual({ status: "unavailable" });
+    expect(stopped.queries).toHaveLength(1);
+    const unread = fakeClient((q) => (q.table === "rpc:create_explanation_practice" ? { data: "p1" } : { error: { code: "500" } }));
+    expect(await new SupabaseDataSource(unread.client, "eier").createExplanationPractice(input)).toEqual({ status: "unavailable" });
+  });
+
+  it("lagrer svaret med on conflict do nothing, så første svar gjelder", async () => {
+    const input = { practiceId: "p1", sessionId: "o1", questionId: "f1", text: "Svar." };
+    const saved = fakeClient(() => ({ data: [{ id: "s1" }] }));
+    expect(await new SupabaseDataSource(saved.client, "eier").saveExplanationAnswer(input)).toEqual({ status: "ok", value: true });
+    expect(saved.queries[0].table).toBe("explanation_answers");
+    expect(saved.queries[0].calls[0]).toEqual([
+      "upsert",
+      { owner_id: "eier", session_id: "o1", practice_id: "p1", question_id: "f1", text: "Svar." },
+      { onConflict: "practice_id,question_id", ignoreDuplicates: true },
+    ]);
+    const conflict = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(conflict.client, "eier").saveExplanationAnswer(input)).toEqual({ status: "ok", value: false });
+    const outside = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(outside.client, "eier").saveExplanationAnswer(input)).toEqual({ status: "ok", value: false });
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").saveExplanationAnswer(input)).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "23514" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").saveExplanationAnswer(input)).toEqual({ status: "unavailable" });
+  });
+
+  it("setter selvvurderingen bare når den ikke er satt, og gir «false» når triggeren stopper den", async () => {
+    const saved = fakeClient(() => ({ data: [{ id: "s1" }] }));
+    expect(await new SupabaseDataSource(saved.client, "eier").saveExplanationAssessment("s1", "noe")).toEqual({ status: "ok", value: true });
+    expect(saved.queries[0].table).toBe("explanation_answers");
+    expect(saved.queries[0].calls).toContainEqual(["update", { self_assessment: "noe" }]);
+    expect(saved.queries[0].calls).toContainEqual(["eq", "id", "s1"]);
+    expect(saved.queries[0].calls).toContainEqual(["is", "self_assessment", null]);
+    expect(filtersOnOwner(saved.queries[0])).toBe(true);
+    const already = fakeClient(() => ({ data: [] }));
+    expect(await new SupabaseDataSource(already.client, "eier").saveExplanationAssessment("s1", "noe")).toEqual({ status: "ok", value: false });
+    const stopped = fakeClient(() => ({ error: { code: "55000" } }));
+    expect(await new SupabaseDataSource(stopped.client, "eier").saveExplanationAssessment("s1", "noe")).toEqual({ status: "ok", value: false });
+    const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
+    expect(await new SupabaseDataSource(invalid.client, "eier").saveExplanationAssessment("x", "noe")).toEqual({ status: "ok", value: false });
+    const down = fakeClient(() => ({ error: { code: "23514" } }));
+    expect(await new SupabaseDataSource(down.client, "eier").saveExplanationAssessment("s1", "noe")).toEqual({ status: "unavailable" });
+  });
+});

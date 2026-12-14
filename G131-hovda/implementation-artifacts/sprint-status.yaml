@@ -29,54 +29,110 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-09-2026 22:11
-last_updated: 11-23-2026 20:58
+last_updated: 12-11-2026 20:25
 project: G131-hovda
 project_key: NOKEY
 tracking_system: file-system
 story_location: G131-hovda/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done  # 1.6b utsatt, se deferred-work.md
   1-1-prosjektet-er-satt-opp-og-forsiden-er-i-drift: done
   1-2-eieren-logger-inn-bak-tilgangslåsen: done
   1-3-eieren-oppretter-emnet-ibe430-med-læringsutbytte: done
   1-4-importen-legger-inn-kapitler-delkapitler-og-notater: done
   1-5-importen-lager-ki-sammendrag-og-eieren-kan-lese-dem: done
-  1-6-importen-lager-spørsmålsbanken: in-progress
+  1-6-importen-lager-spørsmålsbanken: done  # 1.6a levert; 1.6b (endringshåndtering) utsatt 20.11.2026, se deferred-work.md
   1-7-eieren-tar-en-quiz-på-et-delkapittel: done
   1-8-delkapittelet-krysses-av-og-framdriften-vises: done
   1-9-eieren-sier-fra-om-feil-i-sammendrag-og-quizspørsmål: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
-  2-1-eieren-lager-demodata-med-én-kommando: backlog
-  2-2-hvem-som-helst-kan-åpne-demoen-og-lese-sammendrag: backlog
-  2-3-den-demobesøkende-tar-quiz-og-ser-framdriften: backlog
+  epic-2: done
+  2-1-eieren-lager-demodata-med-én-kommando: done
+  2-2-hvem-som-helst-kan-åpne-demoen-og-lese-sammendrag: done
+  2-3-den-demobesøkende-tar-quiz-og-ser-framdriften: done
   epic-2-retrospective: optional
 
-  epic-3: backlog
-  3-1-eieren-legger-inn-eksamensdato-og-planstart: backlog
-  3-2-eieren-ser-om-planen-holdes-foran-eller-bak: backlog
-  3-3-startsiden-viser-dagens-forslag: backlog
-  3-4-demoen-viser-dagens-forslag-og-foran-bak: backlog
-  epic-3-retrospective: optional
+  epic-3: done
+  3-1-eieren-legger-inn-eksamensdato-og-planstart: done
+  3-2-eieren-ser-om-planen-holdes-foran-eller-bak: done
+  3-3-startsiden-viser-dagens-forslag: done
+  3-4-demoen-viser-dagens-forslag-og-foran-bak: done
+  epic-3-retrospective: done
 
-  epic-4: backlog
-  4-1-importen-legger-inn-gjennomgangsspørsmålene: backlog
-  4-2-kapittelgjennomgangen-åpnes-og-eieren-svarer-på-spørsmålene: backlog
-  4-3-eieren-ser-modellsvaret-og-vurderer-svaret-sitt: backlog
-  4-4-dagens-forslag-tar-med-gjennomgangsspørsmål: backlog
-  4-5-importen-lager-gjennomgangsspørsmål-når-kapittelet-ikke-har: backlog
-  4-6-demoen-viser-kapittelgjennomgang-med-eksempeltilbakemelding: backlog
-  epic-4-retrospective: optional
+  epic-4: done
+  4-1-importen-legger-inn-gjennomgangsspørsmålene: done
+  4-2-kapittelgjennomgangen-åpnes-og-eieren-svarer-på-spørsmålene: done
+  4-3-eieren-ser-modellsvaret-og-vurderer-svaret-sitt: done
+  4-4-dagens-forslag-tar-med-gjennomgangsspørsmål: done
+  4-5-importen-lager-gjennomgangsspørsmål-når-kapittelet-ikke-har: done
+  4-6-demoen-viser-kapittelgjennomgang-med-eksempeltilbakemelding: done
+  epic-4-retrospective: done
 
-  epic-5: backlog
-  5-1-importen-lager-forklaringsspørsmål: backlog
-  5-2-eieren-trener-på-forklaringsspørsmål-selv: backlog
-  5-3-eieren-får-en-vurdering-etter-hver-økt: backlog
-  5-4-appen-gir-et-forklaringsspørsmål-etter-quizen: backlog
-  5-5-dagens-forslag-tar-med-repetisjon-av-svake-temaer: backlog
-  5-6-demoen-viser-forklaringsspørsmål-og-en-eksempelvurdering: backlog
-  epic-5-retrospective: optional
+  epic-5: done  # 5.3–5.5 utsatt 05.12.2026; retro godkjent med åpne punkter 09.12.2026
+  5-1-importen-lager-forklaringsspørsmål: done
+  5-2-eieren-trener-på-forklaringsspørsmål-selv: done
+  5-3-eieren-får-en-vurdering-etter-hver-økt: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
+  5-4-appen-gir-et-forklaringsspørsmål-etter-quizen: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
+  5-5-dagens-forslag-tar-med-repetisjon-av-svake-temaer: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
+  5-6-demoen-viser-forklaringsspørsmål-og-en-eksempelvurdering: done
+  epic-5-retrospective: done
 
-  epic-6: backlog
+  epic-6: backlog  # utsatt 05.12.2026, se sprint-change-proposal-2026-12-05.md
   epic-6-retrospective: optional
+action_items:
+  - id: "epic-3-retro-item-1-framdriften-etter-eksamensdatoen-ingen-f"
+    epic: 3
+    action: "Framdriften etter eksamensdatoen: ingen foran/bak (eller tekst som passer
+      til «Fullført.») etter eksamensdatoen, med test som sjekker forslaget og framdriften
+      sammen (F1)"
+    owner: "Marte (tekst), dev (bmad-build)"
+    status: done
+    ref: "G131-hovda/implementation-artifacts/epic-3-retro-2026-11-26.md"
+  - id: "epic-3-retro-item-2-framdriften-når-kveldens-økt-er-gjort-ik"
+    epic: 3
+    action: "Framdriften når kveldens økt er gjort: ikke be om mer «i kveld» når forslaget
+      sier «Dagens økt er gjort.», etter Martes valg i S1, med test med avkrysninger
+      fra samme dag (F2)"
+    owner: "Marte (valg), dev (bmad-build)"
+    status: done
+    ref: "G131-hovda/implementation-artifacts/epic-3-retro-2026-11-26.md"
+  - id: "epic-4-retro-item-3-når-kapittelgjennomgangen-åpnes-g1-krev"
+    epic: 4
+    action: "Når kapittelgjennomgangen åpnes (G1): krev bare at delkapitlene med notater
+      er krysset av (minst ett), som planen og 4.5, med én felles funksjon, og rett
+      AK for 4.2 i epics.md (Martes valg i S1)"
+    owner: "Marte (valg), dev (bmad-build)"
+    status: done
+    ref: "G131-hovda/implementation-artifacts/epic-4-retro-2026-12-05.md"
+  - id: "epic-5-retro-item-4-tidspunkter-h1-a3-fra-epic-4-sammenlign"
+    epic: 5
+    action: "Tidspunkter (H1, A3 fra Epic 4): sammenlign answeredAt og skippedAt som
+      tid (Date.parse) i explanationOrder, lastAnswered, chapterReview.ts og sorteringene
+      i Supabase-adapteren, med test i PostgREST-formatet"
+    owner: "dev (bmad-build)"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-5-start-fra-startsiden-h17-manuell-sjekk-a"
+    epic: 5
+    action: "Start fra startsiden (H17): manuell sjekk av «Tren på forklaring» for
+      hele emnet mot dev, test av at startsiden sender (courseId, null), og en dev-test
+      som svarer i en øving for hele emnet"
+    owner: "Marte (sjekk), dev (test)"
+    status: done
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-6-utdaterte-forklaringsspørsmål-h3-avgjør"
+    epic: 5
+    action: "Utdaterte forklaringsspørsmål (H3): avgjør S1 (tilby som nå, skjul eller
+      merk), og rett treningen og demoeksporten etter valget"
+    owner: "Marte (valg), dev"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"
+  - id: "epic-5-retro-item-7-lærdom-åpne-rettelser-fra-forrige-retro"
+    epic: 5
+    action: "Lærdom: åpne rettelser fra forrige retro bygges før neste epic eller
+      står i specen til første story som rører samme kode, og epic-konteksten lister
+      kjente feil i kode som gjenbrukes (H1, H2)"
+    owner: "Marte (prosess), dev"
+    status: open
+    ref: "G131-hovda/implementation-artifacts/epic-5-retro-2026-12-09.md"

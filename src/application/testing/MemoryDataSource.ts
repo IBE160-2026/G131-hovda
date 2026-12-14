@@ -8,27 +8,45 @@ import {
   type StoredSubchapter,
 } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import { normalizeExplanationQuestion } from "@/domain/explanationQuestions";
+import type { SelfAssessment } from "@/domain/modelAnswer";
+import { normalizeReviewQuestion } from "@/domain/reviewQuestions";
 import type {
   Chapter,
+  ChapterReview,
   Course,
   DataSource,
+  ExplanationAnswer,
+  ExplanationPractice,
+  ExplanationQuestion,
+  ModelAnswer,
+  NewExplanationAnswer,
+  NewExplanationPractice,
+  NewExplanationQuestion,
+  NewModelAnswer,
   NewQuestionBank,
   NewQuiz,
   NewQuizQuestion,
   NewSummaryVersion,
+  NewWrittenAnswer,
   QuestionBankVersion,
   QuestionReport,
   Quiz,
   QuizItem,
   QuizQuestion,
   QuizResultInput,
+  ReviewQuestion,
+  ReviewQuestionSource,
   SaveChapterReport,
+  StudyPlan,
   SubchapterCompletion,
   SubchapterQuestionBanks,
   SubchapterSummaries,
   SummaryReport,
   SummaryVersion,
+  WrittenAnswer,
 } from "../dataSource";
+import { subchapterInputHash } from "../summaryHash";
 
 type StoredChapter = Omit<Chapter, "subchapters"> & { courseId: string; subchapters: StoredSubchapter[] };
 
@@ -49,6 +67,16 @@ type StoredQuizItem = Omit<QuizItem, "question" | "questionRetired"> & { quizId:
 type StoredQuestionReport = { questionId: string; quizItemId: string | null; comment: string | null; reportedAt: string };
 
 type StoredSummaryReport = { summaryVersionId: string; comment: string | null; reportedAt: string };
+
+type StoredReviewQuestion = ReviewQuestion & { normalizedText: string; retiredAt: string | null };
+
+type StoredChapterReview = Omit<ChapterReview, "answers" | "skips">;
+
+type StoredReviewSkip = { reviewId: string; questionId: string; skippedAt: string };
+
+type StoredExplanationQuestion = ExplanationQuestion & { normalizedText: string };
+
+type StoredExplanationPractice = Omit<ExplanationPractice, "answers">;
 
 export class MemoryDataSource implements DataSource {
   courses: Course[] = [];
@@ -99,6 +127,57 @@ export class MemoryDataSource implements DataSource {
   summaryReportReadsDown = false;
   /** Antall skrivinger av kapitler og delkapitler, så testene kan se at uendrede rader ikke røres. */
   chapterWrites = 0;
+  /** Studieplanene, én per emne. */
+  studyPlans: StudyPlan[] = [];
+  /** Feiler lagringen av studieplanen. */
+  planWritesDown = false;
+  /** Antall lagringer av studieplaner, så testene kan se at ingenting lagres. */
+  planWrites = 0;
+  /** Gjennomgangsspørsmålene i rekkefølgen de ble laget, også de tilbaketrukne. */
+  reviewQuestions: StoredReviewQuestion[] = [];
+  /** Feiler lesingen av gjennomgangsspørsmålene. */
+  reviewReadsDown = false;
+  /** Som demo-adapteren: gjennomgangen er åpen uten avkrysning (4.6). Av som standard, som i appen. */
+  reviewAlwaysOpen?: boolean;
+  /** Feiler synkroniseringen av gjennomgangsspørsmålene, og da er ingenting endret. */
+  reviewWritesDown = false;
+  /** Antall kall til `syncReviewQuestions`. */
+  reviewSyncs = 0;
+  /** Kapittelgjennomgangene, de skrevne svarene og overhoppene, i rekkefølgen de ble lagret. */
+  chapterReviews: StoredChapterReview[] = [];
+  writtenAnswers: WrittenAnswer[] = [];
+  reviewSkips: StoredReviewSkip[] = [];
+  /** Feiler lesingen av kapittelgjennomgangene. */
+  chapterReviewReadsDown = false;
+  /** Feiler alle skrivinger til kapittelgjennomgangene. */
+  chapterReviewWritesDown = false;
+  /** Feiler bare avslutningen av en gjennomgang, etter at svaret er lagret. */
+  finishReviewWritesDown = false;
+  /** Modellsvarene, alle versjoner, i rekkefølgen de ble lagret. */
+  modelAnswers: ModelAnswer[] = [];
+  /** Feiler lesingen av modellsvarene. */
+  modelAnswerReadsDown = false;
+  /** Feiler lagringen av modellsvar, og da er ingenting lagret. */
+  modelAnswerWritesDown = false;
+  /** Feiler lagringen av selvvurderingen, og da er ingenting endret. */
+  assessmentWritesDown = false;
+  /** Forklaringsspørsmålene i rekkefølgen de ble laget, også de tilbaketrukne. */
+  explanationQuestions: StoredExplanationQuestion[] = [];
+  /** Feiler lesingen av forklaringsspørsmålene. */
+  explanationReadsDown = false;
+  /** Feiler erstatningen av forklaringsspørsmålene, og da er ingenting endret. */
+  explanationWritesDown = false;
+  /** Antall kall til `replaceExplanationQuestions` som lyktes. */
+  explanationReplaces = 0;
+  /** Øvingene på forklaringsspørsmål og svarene, i rekkefølgen de ble lagret. */
+  explanationPractices: StoredExplanationPractice[] = [];
+  explanationAnswers: ExplanationAnswer[] = [];
+  /** Feiler lesingen av øvingene. */
+  explanationPracticeReadsDown = false;
+  /** Feiler alle skrivinger til øvingene, og da er ingenting endret. */
+  explanationPracticeWritesDown = false;
+  /** Feiler bare lagringen av selvvurderingen. */
+  explanationAssessmentWritesDown = false;
   private nextId = 1;
 
   private unavailable() {
@@ -143,7 +222,13 @@ export class MemoryDataSource implements DataSource {
     const removedSubIds = new Set(
       this.chapters.filter((c) => c.courseId === id).flatMap((c) => c.subchapters.map((s) => s.id)),
     );
+    const removedChapterIds = new Set(this.chapters.filter((c) => c.courseId === id).map((c) => c.id));
     this.chapters = this.chapters.filter((c) => c.courseId !== id);
+    this.reviewQuestions = this.reviewQuestions.filter((q) => !removedChapterIds.has(q.chapterId));
+    const removedReviewIds = new Set(this.chapterReviews.filter((r) => removedChapterIds.has(r.chapterId)).map((r) => r.id));
+    this.chapterReviews = this.chapterReviews.filter((r) => !removedReviewIds.has(r.id));
+    this.writtenAnswers = this.writtenAnswers.filter((a) => !removedReviewIds.has(a.reviewId));
+    this.reviewSkips = this.reviewSkips.filter((k) => !removedReviewIds.has(k.reviewId));
     this.summaryVersions = this.summaryVersions.filter((v) => !removedSubIds.has(v.subchapterId));
     const keptVersions = new Set(this.summaryVersions.map((v) => v.id));
     this.summaryReports = this.summaryReports.filter((r) => keptVersions.has(r.summaryVersionId));
@@ -154,6 +239,8 @@ export class MemoryDataSource implements DataSource {
     this.quizzes = this.quizzes.filter((q) => !removedQuizIds.has(q.id));
     this.quizItems = this.quizItems.filter((i) => !removedQuizIds.has(i.quizId));
     this.completions = this.completions.filter((c) => !removedSubIds.has(c.subchapterId));
+    this.explanationQuestions = this.explanationQuestions.filter((q) => !removedSubIds.has(q.subchapterId));
+    this.studyPlans = this.studyPlans.filter((p) => p.courseId !== id);
     const keptQuestions = new Set(this.quizQuestions.map((q) => q.id));
     this.questionReports = this.questionReports.filter((r) => keptQuestions.has(r.questionId));
     if (this.activeId === id) this.activeId = null;
@@ -270,6 +357,29 @@ export class MemoryDataSource implements DataSource {
     };
     this.summaryVersions.push(version);
     return { status: "ok" as const, value: version };
+  }
+
+  /**
+   * Bare for tester: gir delkapitlene et klart sammendrag og en klar spørsmålsbank med hashen notatet
+   * har nå, så den samlede statusen blir «klart» og quizen kan tas.
+   */
+  async makeQuizReady(subchapterIds: readonly string[]) {
+    for (const chapter of this.chapters) {
+      for (const sub of chapter.subchapters.filter((s) => subchapterIds.includes(s.id))) {
+        const inputHash = await subchapterInputHash(chapter, sub.noteText);
+        const common = { subchapterId: sub.id, modelId: "claude-code/test", promptVersion: "innhold.v2", inputHash };
+        const summary = await this.addSummaryVersion({ ...common, status: "klart", text: `Sammendrag av ${sub.number}.` });
+        if (summary.status !== "ok") throw new Error("makeQuizReady: sammendraget ble ikke lagret");
+        this.questionBankVersions.push({
+          ...common,
+          id: `b${this.nextId++}`,
+          status: "klart",
+          contentHash: "c".repeat(64),
+          error: null,
+          createdAt: new Date(Date.UTC(2026, 10, 20, 0, 0, this.questionBankVersions.length)).toISOString(),
+        });
+      }
+    }
   }
 
   async listQuestionBanks(subchapterIds: string[]) {
@@ -520,5 +630,359 @@ export class MemoryDataSource implements DataSource {
       return completion ? [{ ...completion }] : [];
     });
     return { status: "ok" as const, value };
+  }
+
+  async getStudyPlan(courseId: string) {
+    if (this.down) return this.unavailable();
+    const plan = this.studyPlans.find((p) => p.courseId === courseId);
+    return { status: "ok" as const, value: plan ? { ...plan } : null };
+  }
+
+  async saveStudyPlan(plan: StudyPlan) {
+    if (this.down || this.planWritesDown) return this.unavailable();
+    // Som FK-en i databasen: planen må høre til et emne som finnes.
+    if (!this.courses.some((c) => c.id === plan.courseId)) return this.unavailable();
+    this.planWrites++;
+    this.studyPlans = [...this.studyPlans.filter((p) => p.courseId !== plan.courseId), { ...plan }];
+    return { status: "ok" as const, value: { ...plan } };
+  }
+
+  async listReviewQuestions(chapterId: string) {
+    if (this.down || this.reviewReadsDown) return this.unavailable();
+    const own = this.reviewQuestions.filter((q) => q.chapterId === chapterId);
+    const active = own.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
+    const retired = own.filter((q) => q.status === "trukket");
+    const value: ReviewQuestion[] = [...active, ...retired].map(
+      ({ id, chapterId: cid, position, text, status, source }) => ({ id, chapterId: cid, position, text, status, source }),
+    );
+    return { status: "ok" as const, value };
+  }
+
+  /**
+   * Som `sync_review_questions`: alt eller ingenting, og tilbaketrekking med status som i
+   * `reportQuizItem`. Med kilden `ki` og aktive spørsmål fra notatfila endres ingenting.
+   */
+  async syncReviewQuestions(chapterId: string, texts: string[], source: ReviewQuestionSource) {
+    if (this.down || this.reviewWritesDown) return this.unavailable();
+    if (!this.chapters.some((c) => c.id === chapterId)) return this.unavailable();
+    const hasOwn = this.reviewQuestions.some(
+      (q) => q.chapterId === chapterId && q.status === "aktiv" && q.source === "notatfil",
+    );
+    if (source === "ki" && hasOwn) return this.unavailable();
+    const normalized = texts.map(normalizeReviewQuestion);
+    // Som den unike indeksen på aktive spørsmål: doble gir en feil, og ingenting er endret.
+    if (new Set(normalized).size !== normalized.length) return this.unavailable();
+    this.reviewSyncs++;
+    // Egen klokke, så quizenes tidspunkter ikke flytter seg når importen kjører.
+    const now = new Date(Date.UTC(2026, 10, 27, 0, 0, this.reviewSyncs)).toISOString();
+    const own = this.reviewQuestions.filter((q) => q.chapterId === chapterId);
+    const wanted = new Set(normalized);
+    let retired = 0;
+    for (const q of own) {
+      if (q.status === "aktiv" && !wanted.has(q.normalizedText)) {
+        Object.assign(q, { status: "trukket", retiredAt: now });
+        retired++;
+      }
+    }
+    let added = 0;
+    texts.forEach((text, i) => {
+      const position = i + 1;
+      const active = own.find((q) => q.status === "aktiv" && q.normalizedText === normalized[i]);
+      if (active) {
+        Object.assign(active, { position, text, source });
+        return;
+      }
+      added++;
+      const old = own.find((q) => q.status === "trukket" && q.normalizedText === normalized[i]);
+      if (old) {
+        Object.assign(old, { status: "aktiv", retiredAt: null, position, text, source });
+        return;
+      }
+      this.reviewQuestions.push({
+        id: `g${this.nextId++}`,
+        chapterId,
+        position,
+        text,
+        status: "aktiv",
+        source,
+        normalizedText: normalized[i],
+        retiredAt: null,
+      });
+    });
+    return { status: "ok" as const, value: { active: texts.length, added, retired } };
+  }
+
+  /** Egen klokke for gjennomgangene, som øker for hver skriving, så «sist hoppet over» er entydig. */
+  private reviewTick = 0;
+  private reviewNow() {
+    return new Date(Date.UTC(2026, 10, 29, 0, 0, 0, this.reviewTick++)).toISOString();
+  }
+
+  private toChapterReview(stored: StoredChapterReview): ChapterReview {
+    return {
+      ...stored,
+      answers: this.writtenAnswers.filter((a) => a.reviewId === stored.id).map((a) => ({ ...a })),
+      skips: this.reviewSkips
+        .filter((k) => k.reviewId === stored.id)
+        .map(({ questionId, skippedAt }) => ({ questionId, skippedAt })),
+    };
+  }
+
+  async listChapterReviews(chapterId: string) {
+    if (this.down || this.chapterReviewReadsDown) return this.unavailable();
+    const value = this.chapterReviews
+      .filter((r) => r.chapterId === chapterId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((r) => this.toChapterReview(r));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `create_chapter_review`: økt og gjennomgang sammen, og én i gang per kapittel. */
+  async createChapterReview(chapterId: string) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.chapters.some((c) => c.id === chapterId)) return this.unavailable();
+    if (this.chapterReviews.some((r) => r.chapterId === chapterId && r.status === "pågår")) {
+      return { status: "duplicate" as const };
+    }
+    const startedAt = this.reviewNow();
+    const session = { id: `o${this.nextId++}`, startedAt, endedAt: null };
+    this.sessions.push(session);
+    const review: StoredChapterReview = {
+      id: `r${this.nextId++}`,
+      sessionId: session.id,
+      chapterId,
+      status: "pågår",
+      createdAt: startedAt,
+      finishedAt: null,
+    };
+    this.chapterReviews.push(review);
+    return { status: "ok" as const, value: this.toChapterReview(review) };
+  }
+
+  /** Som triggeren på svar og overhopp: bare i en gjennomgang som pågår, og for kapittelets spørsmål. */
+  private reviewAccepts(reviewId: string, questionId: string) {
+    const review = this.chapterReviews.find((r) => r.id === reviewId);
+    const question = this.reviewQuestions.find((q) => q.id === questionId);
+    return review?.status === "pågår" && question?.chapterId === review.chapterId;
+  }
+
+  /** Som `insert … on conflict do nothing`: første svar gjelder. */
+  async saveWrittenAnswer({ reviewId, sessionId, questionId, text }: NewWrittenAnswer) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.reviewAccepts(reviewId, questionId)) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: svaret hører til gjennomgangens økt.
+    if (this.chapterReviews.find((r) => r.id === reviewId)!.sessionId !== sessionId) return this.unavailable();
+    if (this.writtenAnswers.some((a) => a.reviewId === reviewId && a.questionId === questionId)) {
+      return { status: "ok" as const, value: false };
+    }
+    this.writtenAnswers.push({
+      id: `w${this.nextId++}`,
+      sessionId,
+      reviewId,
+      questionId,
+      text,
+      answeredAt: this.reviewNow(),
+      selfAssessment: null,
+      modelAnswerId: null,
+    });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Som `upsert`: et nytt overhopp flytter tidspunktet. */
+  async skipReviewQuestion(reviewId: string, questionId: string) {
+    if (this.down || this.chapterReviewWritesDown) return this.unavailable();
+    if (!this.reviewAccepts(reviewId, questionId)) return { status: "ok" as const, value: false };
+    const skippedAt = this.reviewNow();
+    const existing = this.reviewSkips.find((k) => k.reviewId === reviewId && k.questionId === questionId);
+    if (existing) existing.skippedAt = skippedAt;
+    else this.reviewSkips.push({ reviewId, questionId, skippedAt });
+    return { status: "ok" as const, value: true };
+  }
+
+  async finishChapterReview(reviewId: string) {
+    if (this.down || this.chapterReviewWritesDown || this.finishReviewWritesDown) return this.unavailable();
+    const review = this.chapterReviews.find((r) => r.id === reviewId);
+    if (!review || review.status !== "pågår") return { status: "ok" as const, value: false };
+    Object.assign(review, { status: "ferdig", finishedAt: this.reviewNow() });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Siste versjon per spørsmål, som i adapteren. */
+  async listModelAnswers(questionIds: string[]) {
+    if (this.down || this.modelAnswerReadsDown) return this.unavailable();
+    const value = questionIds.flatMap((id) => {
+      const latest = this.modelAnswers.filter((a) => a.questionId === id).at(-1);
+      return latest ? [{ ...latest }] : [];
+    });
+    return { status: "ok" as const, value };
+  }
+
+  async addModelAnswer(answer: NewModelAnswer) {
+    if (this.down || this.modelAnswerWritesDown) return this.unavailable();
+    // Som FK-en: modellsvaret hører til et gjennomgangsspørsmål som finnes.
+    if (!this.reviewQuestions.some((q) => q.id === answer.questionId)) return this.unavailable();
+    const stored: ModelAnswer = {
+      ...answer,
+      id: `m${this.nextId++}`,
+      // Samme klokke som svarene, så testene kan legge inn modellsvar før eller etter et svar.
+      createdAt: this.reviewNow(),
+    };
+    this.modelAnswers.push(stored);
+    return { status: "ok" as const, value: { ...stored } };
+  }
+
+  /** Som `update … where self_assessment is null` og triggeren: første vurdering gjelder. */
+  async saveSelfAssessment(answerId: string, assessment: SelfAssessment, modelAnswerId: string) {
+    if (this.down || this.assessmentWritesDown) return this.unavailable();
+    const answer = this.writtenAnswers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: modellsvaret hører til samme spørsmål.
+    const model = this.modelAnswers.find((m) => m.id === modelAnswerId);
+    if (model?.questionId !== answer.questionId) return this.unavailable();
+    Object.assign(answer, { selfAssessment: assessment, modelAnswerId });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** De aktive i rekkefølge, og så de tilbaketrukne, nyeste først, som i adapteren. */
+  async listExplanationQuestions(subchapterId: string) {
+    if (this.down || this.explanationReadsDown) return this.unavailable();
+    const own = this.explanationQuestions.filter((q) => q.subchapterId === subchapterId);
+    const active = own.filter((q) => q.status === "aktiv").sort((a, b) => a.position - b.position);
+    // Som adapteren: sist trukket tilbake først, og så på plassen.
+    const retired = own
+      .filter((q) => q.status === "trukket")
+      .sort((a, b) => (b.retiredAt ?? "").localeCompare(a.retiredAt ?? "") || a.position - b.position);
+    const value: ExplanationQuestion[] = [...active, ...retired].map((q) => ({
+      id: q.id,
+      subchapterId: q.subchapterId,
+      position: q.position,
+      text: q.text,
+      learningOutcomes: [...q.learningOutcomes],
+      points: [...q.points],
+      inputHash: q.inputHash,
+      modelId: q.modelId,
+      promptVersion: q.promptVersion,
+      status: q.status,
+      createdAt: q.createdAt,
+      retiredAt: q.retiredAt,
+    }));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `replace_explanation_questions`: alt eller ingenting, og tilbaketrekking med status. */
+  async replaceExplanationQuestions(subchapterId: string, questions: NewExplanationQuestion[]) {
+    if (this.down || this.explanationWritesDown) return this.unavailable();
+    // Som FK-en: delkapittelet må finnes.
+    if (!this.chapters.some((c) => c.subchapters.some((s) => s.id === subchapterId))) return this.unavailable();
+    const normalized = questions.map((q) => normalizeExplanationQuestion(q.text));
+    // Som den unike indeksen på aktive spørsmål: doble gir en feil, og ingenting er endret.
+    if (questions.length === 0 || new Set(normalized).size !== normalized.length) return this.unavailable();
+    this.explanationReplaces++;
+    // Egen klokke, så quizenes tidspunkter ikke flytter seg når importen kjører.
+    const now = new Date(Date.UTC(2026, 11, 5, 0, 0, this.explanationReplaces)).toISOString();
+    let retired = 0;
+    for (const q of this.explanationQuestions) {
+      if (q.subchapterId === subchapterId && q.status === "aktiv") {
+        Object.assign(q, { status: "trukket", retiredAt: now });
+        retired++;
+      }
+    }
+    questions.forEach((q, i) => {
+      this.explanationQuestions.push({
+        ...q,
+        learningOutcomes: [...q.learningOutcomes],
+        points: [...q.points],
+        id: `f${this.nextId++}`,
+        subchapterId,
+        position: i + 1,
+        status: "aktiv",
+        createdAt: now,
+        retiredAt: null,
+        normalizedText: normalized[i],
+      });
+    });
+    return { status: "ok" as const, value: { added: questions.length, retired } };
+  }
+
+  /** Egen klokke for øvingene, som øker for hver skriving, så «sist besvart» er entydig. */
+  private practiceTick = 0;
+  private practiceNow() {
+    return new Date(Date.UTC(2026, 11, 6, 0, 0, 0, this.practiceTick++)).toISOString();
+  }
+
+  private toExplanationPractice(stored: StoredExplanationPractice): ExplanationPractice {
+    return {
+      ...stored,
+      questionIds: [...stored.questionIds],
+      answers: this.explanationAnswers.filter((a) => a.practiceId === stored.id).map((a) => ({ ...a })),
+    };
+  }
+
+  async listExplanationPractices(courseId: string) {
+    if (this.down || this.explanationPracticeReadsDown) return this.unavailable();
+    const value = this.explanationPractices
+      .filter((p) => p.courseId === courseId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((p) => this.toExplanationPractice(p));
+    return { status: "ok" as const, value };
+  }
+
+  /** Som `create_explanation_practice` og triggeren: økt og øving sammen, med spørsmål fra emnet. */
+  async createExplanationPractice({ courseId, subchapterId, questionIds }: NewExplanationPractice) {
+    if (this.down || this.explanationPracticeWritesDown) return this.unavailable();
+    const subchapters = this.chapters.filter((c) => c.courseId === courseId).flatMap((c) => c.subchapters.map((s) => s.id));
+    if (subchapterId !== null && !subchapters.includes(subchapterId)) return this.unavailable();
+    const fits = (id: string) => {
+      const q = this.explanationQuestions.find((e) => e.id === id);
+      return !!q && subchapters.includes(q.subchapterId) && (subchapterId === null || q.subchapterId === subchapterId);
+    };
+    if (questionIds.length === 0 || new Set(questionIds).size !== questionIds.length || !questionIds.every(fits)) {
+      return this.unavailable();
+    }
+    const startedAt = this.practiceNow();
+    const session = { id: `o${this.nextId++}`, startedAt, endedAt: null };
+    this.sessions.push(session);
+    const practice: StoredExplanationPractice = {
+      id: `p${this.nextId++}`,
+      sessionId: session.id,
+      courseId,
+      subchapterId,
+      questionIds: [...questionIds],
+      createdAt: startedAt,
+    };
+    this.explanationPractices.push(practice);
+    return { status: "ok" as const, value: this.toExplanationPractice(practice) };
+  }
+
+  /** Som triggeren og `on conflict do nothing`: bare spørsmål i øvingen, og første svar gjelder. */
+  async saveExplanationAnswer({ practiceId, sessionId, questionId, text }: NewExplanationAnswer) {
+    if (this.down || this.explanationPracticeWritesDown) return this.unavailable();
+    const practice = this.explanationPractices.find((p) => p.id === practiceId);
+    if (!practice || !practice.questionIds.includes(questionId)) return { status: "ok" as const, value: false };
+    // Som den sammensatte FK-en: svaret hører til øvingens økt.
+    if (practice.sessionId !== sessionId) return this.unavailable();
+    if (this.explanationAnswers.some((a) => a.practiceId === practiceId && a.questionId === questionId)) {
+      return { status: "ok" as const, value: false };
+    }
+    this.explanationAnswers.push({
+      id: `s${this.nextId++}`,
+      sessionId,
+      practiceId,
+      questionId,
+      text,
+      answeredAt: this.practiceNow(),
+      selfAssessment: null,
+      assessedAt: null,
+    });
+    return { status: "ok" as const, value: true };
+  }
+
+  /** Som `update … where self_assessment is null` og triggeren: første vurdering gjelder. */
+  async saveExplanationAssessment(answerId: string, assessment: SelfAssessment) {
+    if (this.down || this.explanationPracticeWritesDown || this.explanationAssessmentWritesDown) return this.unavailable();
+    const answer = this.explanationAnswers.find((a) => a.id === answerId);
+    if (!answer || answer.selfAssessment !== null) return { status: "ok" as const, value: false };
+    Object.assign(answer, { selfAssessment: assessment, assessedAt: this.practiceNow() });
+    return { status: "ok" as const, value: true };
   }
 }
