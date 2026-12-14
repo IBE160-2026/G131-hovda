@@ -51,3 +51,19 @@ Commit `1df19b9`:
 
 ### Åpne punkter
 - Etterslepet med `reachable` og `quizReady` er fortsatt uavgjort (står i issues.md).
+
+## 2026-12-14 kl. 20:07 — Marte
+
+### Oppgave
+Pushe branchen og lage PR.
+
+### Plan
+- Pushe `readme-prosess-forklaringer` og lage en PR mot `main`.
+
+### Resultat
+- Branchen er pushet, og PR #43 er laget: https://github.com/IBE160-2026/G131-hovda/pull/43
+- PR-en tar også med de tidligere README-commitene fra branchen (`d87f167`, om commit-historikken og forfatternavnene).
+- Ingen migreringer.
+
+### Åpne punkter
+Ingen.
