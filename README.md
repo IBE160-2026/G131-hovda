@@ -97,6 +97,44 @@ Appen kaller aldri en KI-leverandør. Sammendragene, quizspørsmålene, modellsv
 
   Resultatene står i `.logs/marte/942-2026-12-13-14-27-44-manuelle-tester.md`. Testen av at økta fornyes når JWT utløper, er ikke gjort og står åpen i `issues.md`.
 
+## Design og brukeropplevelse
+
+Studievenn er laget for en sliten student som har en time om kvelden, ofte på mobilen. Designet skal derfor gjøre det lett å starte, vise hva som er neste steg og aldri gi dårlig samvittighet. Prinsippene står i PRD-en (§6 «Utseende og tone») og som kravene UX-1–UX-7 i `G131-hovda/planning-artifacts/epics.md`.
+
+### Visuelt uttrykk
+
+- **Farger:** Alle farger er variabler i `src/app/globals.css`, med egne verdier for lys og mørk modus (`prefers-color-scheme`). Koden bruker bare disse variablene, ingen faste fargekoder.
+- **Faste betydninger:** Tre pastellfarger brukes likt på alle sider:
+  - **mint:** ferdig, riktig og framdrift;
+  - **gul (sun):** noe å merke seg, som feil svar, utdatert sammendrag, etterslep og demobanneret;
+  - **blå (sky):** dagens forslag, quizresultatet og merket «Laget med KI».
+- **Ingen rødt for feil svar:** Et feil quizsvar vises i gult med riktig svar og forklaring, ikke i rødt, så appen ikke føles som en eksamen (UX-3). Rødt brukes bare i feilmeldinger, for eksempel ved ugyldige skjemafelt eller når data ikke kan leses.
+- **Typografi og avstand:** Skrifttypen er Geist, og innholdet ligger i én kolonne på høyst 768 px med samme marger og runde kort overalt.
+- **Komponenter:** Knapper og lenker bruker felles klasser i `src/app/(innlogget)/emner/styles.ts`. Skjermene i `src/app/_screens/` (dagens forslag, framdrift, kapittellisten, quiz, kapittelgjennomgang og trening på forklaring) brukes både i appen og i demoen, så de ser like ut.
+
+### Navigasjon og meldinger
+
+- **Ett trykk:** Startsiden viser først dagens forslag med «Start økta» (UX-1, UX-2). Hver side har én tydelig hovedknapp, og en lenke tilbake («Til startsiden», «Avslutt» eller «Stopp»).
+- **Status i lista:** Kapittellisten viser status for hvert delkapittel med tekst og farge, ikke bare farge (UX-7).
+- **Feilmeldinger:** Alle meldinger er på norsk og står samlet i `formState.ts` og `demo/messages.ts`. Skjemafeil står ved feltet. Feilsidene (`error.tsx`, `global-error.tsx` og `not-found.tsx`) har en vei videre.
+- **Tomme sider:** De sier hva som mangler, for eksempel «Dette delkapittelet har ikke quiz ennå.» eller «Modellsvaret til dette spørsmålet er ikke laget ennå.».
+- **Etterslep:** Meldingen viser veien tilbake, for eksempel «2 delkapitler i kveld, så er du i rute søndag», uten skyldspråk (UX-3).
+- **Demoen:** Den har et gult banner med «Avslutt demoen», og knapper som endrer data, vises ikke (UX-5).
+
+### Tilgjengelighet og skjermstørrelser
+
+- **Kontrast:** Fargeparene i begge modusene har kontrast mellom 5,9 og 12,4. Alle består WCAG AA (4,5), og de fleste også AAA (7). I mørk modus har demolenken tekstfargen, fordi aksentfargen hadde for lav kontrast mot gult.
+- **Skjemaer:** Alle felt har en synlig etikett (`<label>` koblet med `htmlFor`). Quizen og selvvurderingen er radioknapper i `fieldset` med `legend`. Feil er koblet til feltet med `aria-invalid` og `aria-describedby` og leses opp med `role="alert"`.
+- **Tastatur:** Alle knapper og lenker er vanlige HTML-elementer med synlig fokusmarkering. Appen har ingen bilder som trenger alternativtekst.
+- **Skjermstørrelser:** Layouten er laget for mobil først og tilpasses større skjermer. Marte testet 13.12.2026 at ingen sider ruller sidelengs ved 375 px (se «Kontroll av KI-generert kode»).
+- **Kjente mangler:** Tilbakemeldingen etter et quizsvar leses ikke opp av skjermleser, og appen er ikke testet systematisk med tastatur. Begge står i `.logs/marte/issues.md`.
+
+### Designarbeidet i prosessen
+
+- **Planleggingen:** PRD-en har brukerreiser (§2.3) og et kapittel om utseende og tone (§6). Ut fra dem ble kravene UX-1–UX-7 laget i epics. Det ble ikke laget et eget UX-dokument. Utformingen ble bestemt i hver spec, og review-funn om tilgjengelighet er rettet eller avvist der.
+- **Designlerretet 11.12.2026:** Claude tegnet tre retninger for startsiden som mobilskisser (A «Rolig kveld», B «Kveldsmodus», C «Tidslinje mot eksamen»). Marte valgte C i pastell, med skryt underveis. Deretter ble lesesiden, forklaringen, kapittelgjennomgangen og en kapitteltest tegnet i samme stil. Arbeidet og valgene står i `.logs/marte/945-2026-12-11-21-38-46-designforslag-startsiden.md`.
+- **Hvorfor C ikke er bygd:** C er ikke bygd før innleveringen, fordi skryt og kapitteltest er nye funksjoner som ikke står i PRD-en. De trenger regler for når skryt vises, og hva «rask» og «økende kompetanse» betyr. Skissene er derfor et forslag til neste versjon, og fargene i appen i dag er de samme som i retning A.
+
 ## Kjøre appen lokalt
 
 Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Node.js 20.9 eller nyere.
