@@ -16,6 +16,14 @@ Studievenn er en webapp for deltidsstudenter med jobb og familie og lite studiet
 - **Prøv uten konto:** «Prøv demoen» på forsiden, eller https://g131-hovda.vercel.app/demo. Demoen har IBE430 med sammendrag, quiz, dagens forslag, framdrift, kapittelgjennomgang og trening på forklaring. Den trenger ingen innlogging og lagrer ingenting på serveren. Resten av appen krever eierens konto, og registrering er slått av.
 - **Lokalt:** se «Kjøre appen lokalt». Demoen virker lokalt på `/demo` uten Supabase-nøkler.
 
+<p>
+  <img src="docs/skjermbilder/demo-emnesiden.png" width="260" alt="Emnesiden i demoen på mobil: «Dagens forslag» med «I kveld: delkapittel 1.1 og 1.2, med quiz etter hvert», lenker til delkapitlene og 5 gjennomgangsspørsmål fra kapittel 1, knappen «Start økta» og «Tren på forklaring»">
+  <img src="docs/skjermbilder/demo-sammendrag.png" width="260" alt="Sammendraget av delkapittel 1.2 Den funksjonelle organisasjonsstrukturen i demoen, med avsnitt og en punktliste over avdelingene">
+  <img src="docs/skjermbilder/demo-quiz-svar.png" width="260" alt="Quizen på delkapittel 1.2, spørsmål 1 av 10, med tilbakemeldingen «Riktig!» og forklaringen, og knappen «Neste spørsmål»">
+</p>
+
+*Demoen på mobil (390 px), tatt fra https://g131-hovda.vercel.app/demo 14.12.2026: dagens forslag på emnesiden, sammendraget og quizen etter et svar.*
+
 ## Hva er levert
 
 Planen er delt i seks epics ([epics.md](G131-hovda/planning-artifacts/epics.md)). Status per story står i [sprint-status.yaml](G131-hovda/implementation-artifacts/sprint-status.yaml).
@@ -45,6 +53,7 @@ Utsettelsene er besluttet med begrunnelse i [sprint-change-proposal-2026-12-05.m
 | [`scripts/`](scripts/) | Lokale kommandoer: import av notater og innhold, eksport av demodata og hasher for innholdsfilene |
 | [`supabase/migrations/`](supabase/migrations/) | Databaseskjemaet, RLS og funksjonene, som migreringer |
 | [`demo-data/`](demo-data/) | Den frosne demofila `demo.json` |
+| [`docs/skjermbilder/`](docs/skjermbilder/) | Skjermbildene av demoen øverst i README |
 | [`G131-hovda/notater/`](G131-hovda/notater/) | Kildenotatene og innholdsfilene per kapittel, og instruksjonene KI-innholdet lages etter (`_instruksjoner/`) |
 | [`G131-hovda/planning-artifacts/`](G131-hovda/planning-artifacts/) | Planleggingen: brief, PRD, arkitektur, UX-skisser, epics og kursendringer |
 | [`G131-hovda/implementation-artifacts/`](G131-hovda/implementation-artifacts/) | Gjennomføringen: sprint-status, kontekst per epic, en spec per story, retroer og utsatte funn |
