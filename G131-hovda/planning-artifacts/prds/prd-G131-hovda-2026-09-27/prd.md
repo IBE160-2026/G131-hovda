@@ -2,7 +2,7 @@
 title: "PRD: Studievenn"
 status: final
 created: 2026-09-27
-updated: 2026-11-19
+updated: 2026-12-14
 ---
 
 # PRD: Studievenn
@@ -424,6 +424,13 @@ En bruker kan diktere svaret på et forklaringsspørsmål på norsk og se tekste
 ### 9.1 Med i denne versjonen
 
 **Endring 05.12.2026:** Før måldatoen 10.12 bygges bare FR-18 (story 5.1 og 5.2) og forklaringsspørsmål i demoen (FR-26 del 3, uten eksempelvurdering, story 5.6) av del 3. FR-21, FR-17 og repetisjon av svake temaer i FR-10 er utsatt. Fra del 2 er FR-1 (tilbakestilling av passord og innlogging som huskes i 30 dager) og FR-2 utsatt. Innlogging og data per bruker finnes. Se `planning-artifacts/sprint-change-proposal-2026-12-05.md`.
+
+**Endring 14.12.2026 (avvik mellom PRD og app ved innlevering):**
+- **Innhold i drift:** Av de 15 delkapitlene med notater har 7 quiz: 1.1–1.6 og 2.1. 2.2 og 2.4 har sammendrag, men ingen quizspørsmål. Innholdsfila til kapittel 3 har bare modellsvar og forklaringsspørsmål, så 3.1 og 3.2 har verken sammendrag eller quiz. Kapittel 4 og 5 har notater, men ingen innholdsfil. Høyst 7 av 15 kan krysses av, så målet på 14 av 15 (FR-20, SM-2) kan ikke nås med innholdet som finnes.
+- **Etterslep:** Studieplanen (FR-9) teller delkapitler med notater som mulige å nå, også dem uten quiz. De 8 delkapitlene uten quiz gir derfor etterslep som ikke kan tas igjen. Dette er ikke avgjort (se `implementation-artifacts/deferred-work.md`).
+- **Demoen (FR-26, SM-6):** Demoen har kapittel 1–3, ikke 1–4. Kapittel 1 har 6 delkapitler og kapittel 2 har ett (2.1), alle med sammendrag og 20 quizspørsmål. Kapittel 3 har bare kapittelgjennomgang. Demoen viser ikke hele kveldsøkta, fordi vurderingen er utsatt (se endringen 05.12.2026).
+- **Story 1.6b er utsatt (20.11.2026):** Importen sier ikke fra når færre enn 10 spørsmål er ubesvart, og kan ikke fylle på eller erstatte spørsmål i en spørsmålsbank som er lagt inn (FR-13). Et spørsmål med feilrapport tas ut av banken og listes av importen, men erstatningen kan ikke legges inn før 1.6b er bygd (FR-16). Importen sier fortsatt fra når sammendrag og spørsmålsbanker er utdatert (FR-8).
+- **Lese sammendrag uten quiz:** Et delkapittel med sammendrag kan leses selv om spørsmålsbanken mangler. Quizen kan ikke tas, og dagens forslag velger det ikke. FR-8 sier at slike delkapitler ikke kan åpnes. Avviket er bevisst: sammendraget er nyttig å lese før quizen finnes.
 
 - **Må del 1 (levert sammen med del 2 1.11, IBE430 kapittel 1–4):** FR-3 (uten eksamensdato), FR-6, FR-8 (import fra notatfilene), FR-10 (velge selv), FR-11 til FR-16, FR-20 (andel gjennomført), FR-25 og FR-26.
   - **Minimum i del 1:** FR-3, FR-6, FR-8, FR-10, FR-11, FR-13, FR-14, FR-15, FR-20, FR-25 og FR-26. Det er nok til at kveldsøkta fungerer fra start til slutt, både for utvikleren og i demoen. FR-6 er med fordi «den kjenner emnet» skal gjelde fra første dag.
