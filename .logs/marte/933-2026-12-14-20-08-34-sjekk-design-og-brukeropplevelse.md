@@ -45,3 +45,17 @@ Ikke pushet.
 
 ### Åpne punkter
 - Skjermbildene fra designlerretet og tastaturtesten står fortsatt åpne i issues.md.
+
+## 2026-12-14 kl. 20:21 — Marte
+
+### Oppgave
+Legge skjermbildet av designlerretet (startsiden i tre retninger) inn i repoet.
+
+### Plan
+- Kopiere bildet Marte limte inn til `G131-hovda/planning-artifacts/ux/` og vise det i README med alternativtekst.
+
+### Resultat
+Commit `edc5fba`: `G131-hovda/planning-artifacts/ux/startsiden-tre-retninger.png` vises i README under «Designarbeidet i prosessen», med alternativtekst. Ikke pushet.
+
+### Åpne punkter
+- Flere skisser fra lerretet kan legges til: C i pastell, quizen med skryt, lesesiden, forklaringen og kapittelgjennomgangen. Bare startsiden i tre retninger ligger i repoet nå.
