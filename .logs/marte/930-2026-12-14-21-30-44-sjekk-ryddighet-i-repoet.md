@@ -21,3 +21,20 @@ Vurdere hvordan repoet ligger an mot kriteriet «7. Ryddighet i repoet (5 %)» i
 
 ### Åpne punkter
 - Avgjør om `docs/skjermbilder/` skal flyttes inn under `G131-hovda/`, så all dokumentasjon ligger ett sted.
+
+## 2026-12-14 kl. 21:34 — Marte
+
+### Oppgave
+Flytte skjermbildene inn under `G131-hovda/` og rette setningen om `technology.md` i README.
+
+### Plan
+- `git mv docs/skjermbilder G131-hovda/skjermbilder`, oppdatere bildene og mappetabellen i README.
+- Sjekke historikken for `technology.md` og skrive hva som skjedde med den.
+
+### Resultat
+- Commit `252ae9f`: skjermbildene ligger i `G131-hovda/skjermbilder/`, og `docs/` finnes ikke lenger. Bildene i README og raden i mappetabellen peker dit, og raden står sammen med de andre `G131-hovda/`-mappene. Alle lenkene i README peker til filer som finnes.
+- «Forfatternavn» sier nå at Bård opprettet repoet, ga tilbakemeldinger på brief og PRD og la inn sesjonslogg-skillen, og at `technology.md` (lagt inn 12.11) gjaldt et annet prosjekt og ble fjernet 09.12.2026 (`67c3b22`).
+- Lukket punktet om skjermbildene i issues.md. Lagt til PR #45.
+
+### Åpne punkter
+Ingen.
