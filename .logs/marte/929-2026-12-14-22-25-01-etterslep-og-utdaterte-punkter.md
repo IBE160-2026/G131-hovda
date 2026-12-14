@@ -36,3 +36,19 @@ Merge PR #46.
 
 ### Åpne punkter
 Ingen.
+
+## 2026-12-14 kl. 22:50 — Marte
+
+### Oppgave
+Siste manuelle sjekker før innleveringen 15.12.2026.
+
+### Plan
+- Marte sjekket tre ting: startsiden i appen etter etterslep-rettelsen (PR #46), lenkene i innholdsfortegnelsen i README på GitHub (særlig ankre med æøå) og Tab gjennom den norske 404-siden.
+
+### Resultat
+- Marte: «sjekk ok». Alle tre er i orden.
+- Lukket to punkter i issues.md: Tab gjennom 404-siden og lenkene i innholdsfortegnelsen.
+- Status før innlevering: 22 stories ferdige, 5.3–5.5, 1.6b og Epic 6 bevisst utsatt. Prod svarer på `/`, `/demo` og `/logg-inn`, og ukjente adresser gir 404. 23 åpne punkter i issues.md, alle utsatt med begrunnelse eller ideer til videre arbeid, pluss avviket om målet 14 av 15.
+
+### Åpne punkter
+Ingen nye.
