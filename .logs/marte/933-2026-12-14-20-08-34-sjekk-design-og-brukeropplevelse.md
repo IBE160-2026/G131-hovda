@@ -87,3 +87,17 @@ Commit `c996493`: `ux/c-pastell-forklaring.png` vises i README, med alternativte
 
 ### Åpne punkter
 - Gjenstår fra lerretet: kapittelgjennomgangen.
+
+## 2026-12-14 kl. 20:22 — Marte
+
+### Oppgave
+Legge skjermbildet av kapittelgjennomgangen og kapitteltesten i retning C inn i repoet.
+
+### Plan
+- Kopiere bildet til `G131-hovda/planning-artifacts/ux/` og vise det i README etter de tre andre.
+
+### Resultat
+Commit `6ef7cff`: `ux/c-pastell-kapittelgjennomgang-og-kapitteltest.png` vises i README, med alternativtekst. Repoet har nå fire skisser fra lerretet. Ikke pushet.
+
+### Åpne punkter
+- Test appen med tastatur (står i issues.md).
