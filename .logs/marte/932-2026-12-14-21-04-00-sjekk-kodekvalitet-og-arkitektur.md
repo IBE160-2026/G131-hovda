@@ -25,3 +25,26 @@ Ingen endringer.
 - Fjern `.gitkeep` i `scripts/`, `src/adapters/supabase/`, `src/application/` og `supabase/migrations/`.
 - README: Node 20.12 eller nyere, som i `engines`.
 - ARCHITECTURE-SPINE.md: legg `src/composition/` inn i kildetreet, merk AD-16 som utsatt (FR-21) og merk at Bedrock-merknaden under AD-7 ikke lenger gjelder.
+
+## 2026-12-14 kl. 21:07 — Marte
+
+### Oppgave
+Gjøre de fire rettelsene fra sjekken på en ny branch med egen PR, og ta med loggen fra sjekken og loggføringen av mergen av PR #43.
+
+### Plan
+- Ny branch `kodekvalitet-rettelser` fra `origin/main`, cherry-picke loggcommiten fra `readme-prosess-forklaringer` (den var ikke med i PR #43).
+- Gjøre de fire rettelsene, kjøre lint, typecheck og testene, committe, pushe og åpne PR.
+
+### Resultat
+- Commit `08162af`:
+  - `npm audit fix`: 0 sårbarheter (var 1 kritisk, `cross-spawn`, og 7 moderate). Bare `package-lock.json` endret.
+  - `.gitkeep` fjernet i `scripts/`, `src/adapters/supabase/`, `src/application/` og `supabase/migrations/`.
+  - README: Node.js 20.12 eller nyere, som `engines`.
+  - ARCHITECTURE-SPINE.md: `src/composition/` i kildetreet, AD-16 merket «UTSATT 05.12.2026» med statuslinje om FR-21, og Bedrock-merknaden under AD-7 merket som utgått 19.11.2026.
+- `npm run lint`, `npm run typecheck` og `npm test` (70 filer, 1082 tester) er grønne lokalt.
+- Mergen av PR #43 er loggført i 933-fila.
+- PR #44: https://github.com/IBE160-2026/G131-hovda/pull/44
+- De fire punktene fra sjekken er lukket i issues.md.
+
+### Åpne punkter
+Ingen.

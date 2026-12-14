@@ -162,3 +162,17 @@ Logge tastaturtesten, legge resultatet inn i README under tilgjengelighet og luk
 
 ### Åpne punkter
 - Når PR #43 er publisert: trykk Tab gjennom 404-siden én gang (valgfritt).
+
+## 2026-12-14 kl. 21:07 — Marte
+
+### Oppgave
+Loggføre at PR #43 er merget.
+
+### Plan
+- Sjekke PR #43 med `gh pr view`.
+
+### Resultat
+- PR #43 («README: prosess, avvik og design, norske feilsider og designskisser») ble merget til `main` 14.12.2026 kl. 20:41 (merge-commit `10122f8`). De norske feilsidene og tastaturtesten i README er dermed i `main`.
+
+### Åpne punkter
+- Tastaturtest av 404-siden står fortsatt i issues.md (valgfritt).
