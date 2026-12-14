@@ -4,6 +4,35 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
+## Innhold
+
+- [Medlemmer](#medlemmer)
+- [Studievenn](#studievenn)
+- [Hva er levert](#hva-er-levert)
+- [Mappestruktur og dokumentasjon](#mappestruktur-og-dokumentasjon)
+- [Prosess og KI-bruk](#prosess-og-ki-bruk)
+  - [Fra plan til kode](#fra-plan-til-kode)
+  - [Sesjonslogg](#sesjonslogg)
+  - [Commit-historikken](#commit-historikken)
+  - [KI i innholdet](#ki-i-innholdet)
+  - [Kontroll av KI-generert kode](#kontroll-av-ki-generert-kode)
+- [Design og brukeropplevelse](#design-og-brukeropplevelse)
+  - [Visuelt uttrykk](#visuelt-uttrykk)
+  - [Navigasjon og meldinger](#navigasjon-og-meldinger)
+  - [Tilgjengelighet og skjermstørrelser](#tilgjengelighet-og-skjermstørrelser)
+  - [Designarbeidet i prosessen](#designarbeidet-i-prosessen)
+- [Kjøre appen lokalt](#kjøre-appen-lokalt)
+  - [Hurtigstart: demoen uten nøkler](#hurtigstart-demoen-uten-nøkler)
+  - [Kommandoer](#kommandoer)
+  - [Kjøre appen med eget Supabase-prosjekt](#kjøre-appen-med-eget-supabase-prosjekt)
+  - [Databasen og migreringer](#databasen-og-migreringer)
+  - [Eksamensdato og planstart](#eksamensdato-og-planstart)
+  - [Importere notater og innhold](#importere-notater-sammendrag-spørsmålsbanker-gjennomgangsspørsmål-modellsvar-og-forklaringsspørsmål)
+  - [Kapittelgjennomgangen](#kapittelgjennomgangen)
+  - [Trening på forklaring](#trening-på-forklaring)
+  - [Lage demodata](#lage-demodata)
+  - [Demoen](#demoen)
+
 ## Medlemmer
 
 - Marte Hovda Hansen
