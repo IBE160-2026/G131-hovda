@@ -145,3 +145,20 @@ Pushe branchen til PR #43.
 
 ### Åpne punkter
 - Tastaturtesten er ikke gjort ennå. Resultatet skal logges og inn i README (står i issues.md).
+
+## 2026-12-14 kl. 20:39 — Marte
+
+### Oppgave
+Logge tastaturtesten, legge resultatet inn i README under tilgjengelighet og lukke punktet i issues.md.
+
+### Plan
+- Marte testet appen i prod bare med tastaturet, etter sjekklista i fire runder: forsiden og demoen, quizen, kapittelgjennomgangen og forklaringen, og innloggingen med emnesidene og feilrapporten.
+- På hver side sjekket hun at fokus synes, at alt kan nås med Tab, at rekkefølgen er logisk og at fokuset ikke blir sittende fast.
+
+### Resultat
+- Marte: «alt ok med app». Ingenting måtte rettes.
+- PR #43 var ikke merget, så de norske feilsidene var ikke i prod under testen. Det står i README.
+- Commit `ef494f8`: README har fått «Tastaturtest 14.12.2026» under «Tilgjengelighet og skjermstørrelser», og «Kjente mangler» nevner bare skjermleseren etter et quizsvar.
+
+### Åpne punkter
+- Når PR #43 er publisert: trykk Tab gjennom 404-siden én gang (valgfritt).
