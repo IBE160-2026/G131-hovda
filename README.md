@@ -29,6 +29,8 @@ Planen er delt i seks epics (`G131-hovda/planning-artifacts/epics.md`). Status p
 | 5. Trening til muntlig eksamen | Forklaringsspørsmål med modellsvar og selvvurdering, i appen og i demoen | Delvis levert. Vurdering etter økta (5.3), forklaringsspørsmål etter quizen (5.4) og repetisjon av svake temaer (5.5) er utsatt |
 | 6. Kontoen din | Tilbakestilling av passord, innlogging i 30 dager og sletting av kontoen | Utsatt |
 
+**Innholdet i IBE430 ved innleveringen:** Proposal la opp til alle seks kapitlene. Notatene har 15 delkapitler i kapittel 1–5, og kapittel 6 har ingen notater. 7 delkapitler har sammendrag og quiz (1.1–1.6 og 2.1), 2.2 og 2.4 har bare sammendrag, og kapittel 3 har kapittelgjennomgang og forklaringsspørsmål, men verken sammendrag eller quiz. Kapittel 4 og 5 har notater, men ikke innhold ennå. Demoen har kapittel 1–3. Funksjonene virker for alle kapitler som får innhold, og avviket står i PRD-en (§9.1, endringen 14.12.2026).
+
 Utsettelsene er besluttet med begrunnelse i `G131-hovda/planning-artifacts/sprint-change-proposal-2026-12-05.md`. Kort fortalt: tiden fram til innleveringen ga mer igjen brukt på kvalitet og sporbarhet enn på flere funksjoner. 1.6b står i `G131-hovda/implementation-artifacts/deferred-work.md`. Det som ellers gjenstår, står i `.logs/marte/issues.md` og i handlingspunktene fra retroene.
 
 ## Prosess og KI-bruk
@@ -258,7 +260,7 @@ Eieren trener til muntlig eksamen ved å forklare med egne ord (FR-18, FR-19). �
 
 ### Lage demodata
 
-Demoen bruker den frosne fila `demo-data/demo.json` med IBE430 kapittel 1–4. Den lages med én lokal kommando:
+Demoen bruker den frosne fila `demo-data/demo.json` med IBE430 kapittel 1–3. Den lages med én lokal kommando:
 
 ```sh
 npm run export-demo   # leser IBE430 fra prod og skriver demo-data/demo.json
