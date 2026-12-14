@@ -1,0 +1,26 @@
+# Sjekk mot kriteriet «Design og brukeropplevelse»
+
+## 2026-12-14 kl. 20:08 — Marte
+
+### Oppgave
+Vurdere hvordan appen ligger an mot kriteriet «4. Design og brukeropplevelse (10 %)» i IBE160.
+
+### Plan
+- Lese `globals.css`, `styles.ts` og layoutene, og telle aria-attributter, skjemaetiketter og responsive klasser i `src/app`.
+- Regne ut kontrasten for fargeparene i lys og mørk modus.
+- Lete etter designspor i PRD, epics og loggene.
+
+### Resultat
+Ingen endringer i koden eller dokumentasjonen.
+- **Visuelt:** Fargene er samlet i variabler (lys og mørk modus), og appen har ingen hardkodede Tailwind-farger. Knappene er felles klasser i `styles.ts`, og skjermene i `_screens/` deles med demoen.
+- **Kontrast:** Alle par ligger mellom 5,9 og 12,4 og består WCAG AA. De fleste består også AAA.
+- **Tilgjengelighet:** Quizen og selvvurderingen bruker `fieldset`/`legend`. Appen har 22 `role="alert"`, 10 `role="status"`, `aria-invalid` og `aria-describedby` på skjemafeil og felles stiler for fokusmarkering. Den har ingen bilder.
+- **Responsivt:** Én kolonne (`max-w-3xl`) med `sm:`-tilpasninger. Det er testet manuelt at siden ikke ruller sidelengs ved 375 px (13.12).
+- **Navigasjon:** Ingen felles meny. Hver side har «Til startsiden», «Avslutt» eller «Stopp».
+- **Designspor:** PRD §6, UX-1–UX-7 i epics.md og designlerretet fra 11.12 (privat Claude-artefakt, logget i 945). Epics sier at det ikke finnes noe UX-dokument. README sier ingenting om design eller tilgjengelighet.
+
+### Åpne punkter
+- Legg designskissene (skjermbilder fra lerretet) i repoet, for eksempel under `planning-artifacts/ux/`. Lenken er privat, så sensor ser dem ikke i dag.
+- Legg inn et avsnitt om design og brukeropplevelse i README: fargesystemet, mørk modus, kontrasten, tastatur og 375 px, UX-1–UX-7, og at pastellretningen C ble skissert, men ikke bygd.
+- Test med tastatur og logg det. Ingen tastaturtest er dokumentert.
+- Tilbakemeldingen etter et quizsvar leses ikke opp av skjermleser (står allerede i issues.md fra 21.11).
