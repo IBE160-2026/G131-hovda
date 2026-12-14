@@ -45,6 +45,7 @@ Gjøre de fire rettelsene fra sjekken på en ny branch med egen PR, og ta med lo
 - Mergen av PR #43 er loggført i 933-fila.
 - PR #44: https://github.com/IBE160-2026/G131-hovda/pull/44
 - De fire punktene fra sjekken er lukket i issues.md.
+- Den lokale branchen `readme-prosess-forklaringer` er slettet (loggcommiten `b5a4c79` lå allerede på `kodekvalitet-rettelser`). Branchen på GitHub står fortsatt.
 
 ### Åpne punkter
 Ingen.
