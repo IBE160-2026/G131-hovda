@@ -24,3 +24,24 @@ Ingen endringer i koden eller dokumentasjonen.
 - Legg inn et avsnitt om design og brukeropplevelse i README: fargesystemet, mørk modus, kontrasten, tastatur og 375 px, UX-1–UX-7, og at pastellretningen C ble skissert, men ikke bygd.
 - Test med tastatur og logg det. Ingen tastaturtest er dokumentert.
 - Tilbakemeldingen etter et quizsvar leses ikke opp av skjermleser (står allerede i issues.md fra 21.11).
+
+## 2026-12-14 kl. 20:12 — Marte
+
+### Oppgave
+Skrive et avsnitt om design i README.
+
+### Plan
+- Se hvordan mint, sun og sky brukes i `src/app`, og sjekke at alle felt har en koblet etikett (11 `htmlFor` for 11 felt, radioknappene ligger inni `<label>`).
+- Skrive «## Design og brukeropplevelse» før «Kjøre appen lokalt».
+
+### Resultat
+Commit `fd9a41e`: README har fått «Design og brukeropplevelse» med fire deler:
+- **visuelt uttrykk:** fargevariabler, mørk modus, fast betydning for mint, sun og sky, ikke rødt for feil svar, felles klasser og skjermer;
+- **navigasjon og meldinger;**
+- **tilgjengelighet og skjermstørrelser:** kontrast 5,9–12,4, etiketter, fokusmarkering og 375 px, med de kjente manglene;
+- **designarbeidet i prosessen:** PRD §2.3 og §6, UX-1–UX-7, designlerretet 11.12 og hvorfor C ikke er bygd.
+
+Ikke pushet.
+
+### Åpne punkter
+- Skjermbildene fra designlerretet og tastaturtesten står fortsatt åpne i issues.md.

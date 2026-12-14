@@ -192,5 +192,5 @@
 - [x] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — legg til `error.tsx` og `global-error.tsx` med norsk feilmelding (løst 2026-12-14, også not-found.tsx)
 - [ ] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — avgjør om `reachable` i studyPlan skal bruke `quizReady`, så delkapitler uten quiz ikke gir etterslep som ikke kan tas igjen
 - [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — legg skjermbilder fra designlerretet i repoet (lenken er privat)
-- [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — README: avsnitt om design og brukeropplevelse (farger, mørk modus, kontrast, tastatur, 375 px, UX-1–7, pastellretningen C ikke bygd)
+- [x] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — README: avsnitt om design og brukeropplevelse (farger, mørk modus, kontrast, tastatur, 375 px, UX-1–7, pastellretningen C ikke bygd) (løst 2026-12-14)
 - [ ] 2026-12-14 [sjekk-design-og-brukeropplevelse](933-2026-12-14-20-08-34-sjekk-design-og-brukeropplevelse.md) — test med tastatur (Tab gjennom innlogging, quiz og gjennomgang) og logg resultatet
