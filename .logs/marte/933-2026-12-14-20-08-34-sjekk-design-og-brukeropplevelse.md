@@ -73,3 +73,17 @@ Commit `4a12c0a`: `ux/c-pastell-lesing-quiz-skryt.png` vises i README, med alter
 
 ### Åpne punkter
 - Gjenstår fra lerretet: forklaringen og kapittelgjennomgangen (punktet i issues.md er oppdatert).
+
+## 2026-12-14 kl. 20:22 — Marte
+
+### Oppgave
+Legge skjermbildet av retning C i pastell, tren på forklaring, inn i repoet.
+
+### Plan
+- Kopiere bildet til `G131-hovda/planning-artifacts/ux/` og vise det i README etter de to andre.
+
+### Resultat
+Commit `c996493`: `ux/c-pastell-forklaring.png` vises i README, med alternativtekst. Ikke pushet.
+
+### Åpne punkter
+- Gjenstår fra lerretet: kapittelgjennomgangen.
