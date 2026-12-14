@@ -132,7 +132,9 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
 ### Designarbeidet i prosessen
 
 - **Planleggingen:** PRD-en har brukerreiser (§2.3) og et kapittel om utseende og tone (§6). Ut fra dem ble kravene UX-1–UX-7 laget i epics. Det ble ikke laget et eget UX-dokument. Utformingen ble bestemt i hver spec, og review-funn om tilgjengelighet er rettet eller avvist der.
-- **Designlerretet 11.12.2026:** Claude tegnet tre retninger for startsiden som mobilskisser (A «Rolig kveld», B «Kveldsmodus», C «Tidslinje mot eksamen»). Marte valgte C i pastell, med skryt underveis. Deretter ble lesesiden, forklaringen, kapittelgjennomgangen og en kapitteltest tegnet i samme stil. Arbeidet og valgene står i `.logs/marte/945-2026-12-11-21-38-46-designforslag-startsiden.md`.
+- **Designlerretet 11.12.2026:** Claude tegnet tre retninger for startsiden som mobilskisser (A «Rolig kveld», B «Kveldsmodus», C «Tidslinje mot eksamen»). Marte valgte C i pastell, med skryt underveis. Deretter ble lesesiden, forklaringen, kapittelgjennomgangen og en kapitteltest tegnet i samme stil. Arbeidet og valgene står i `.logs/marte/945-2026-12-11-21-38-46-designforslag-startsiden.md`. Skissene ligger i `G131-hovda/planning-artifacts/ux/`.
+
+  ![Startsiden i tre retninger: A «Rolig kveld» med lyse kort og bunnmeny, B «Kveldsmodus» med mørk bakgrunn og framdriftsring, og C «Tidslinje mot eksamen» med nedtelling, ukestripe og delkapitlene som ruter](G131-hovda/planning-artifacts/ux/startsiden-tre-retninger.png)
 - **Hvorfor C ikke er bygd:** C er ikke bygd før innleveringen, fordi skryt og kapitteltest er nye funksjoner som ikke står i PRD-en. De trenger regler for når skryt vises, og hva «rask» og «økende kompetanse» betyr. Skissene er derfor et forslag til neste versjon, og fargene i appen i dag er de samme som i retning A.
 
 ## Kjøre appen lokalt
