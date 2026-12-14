@@ -29,3 +29,25 @@ Ingen endringer i koden eller dokumentasjonen.
 - README «Hva er levert»: legg inn hvor mye innhold som finnes (7 av 15 delkapitler med quiz, kapittel 4–5 uten innhold, kapittel 6 uten notater) med lenke til PRD §9.1.
 - Legg til `error.tsx` og `global-error.tsx` med en norsk feilmelding, så et uventet unntak ikke gir standardsiden til Next.
 - Avgjør etterslepet: skal `reachable` i `src/domain/studyPlan.ts` bruke `quizReady` i stedet for `hasNotes`, eller skal avviket bare beskrives?
+
+## 2026-12-14 kl. 20:01 — Marte
+
+### Oppgave
+Rette README og legge inn feilsider på branchen `readme-prosess-forklaringer`, etter funnene over.
+
+### Plan
+- Lese dokumentasjonen for `error.js` i Next 16.4. Feilsidene får `retry`, ikke `reset`.
+- Legge inn `error.tsx`, `global-error.tsx` og `not-found.tsx` med norsk tekst og de knappestilene som finnes, og teste dem.
+- Rette README.
+
+### Resultat
+Commit `1df19b9`:
+- `src/app/error.tsx`: «Siden kunne ikke vises», den vanlige feilmeldingen, «Prøv igjen» (`retry`) og «Til forsiden». Feilen logges i konsollen, men vises ikke for brukeren.
+- `src/app/global-error.tsx`: et eget dokument med `lang="nb"` og globals.css for feil i rotlayouten.
+- `src/app/not-found.tsx`: «Siden finnes ikke» med lenker til forsiden og demoen. Ukjente ruter ga før den engelske 404-siden til Next.
+- `src/app/errorPages.test.ts`: 3 tester.
+- README: demoen har kapittel 1–3, ikke 1–4. «Hva er levert» har fått et avsnitt om hvor mye innhold IBE430 har ved innleveringen.
+- **Kontroll:** 70 testfiler og 1082 tester er grønne, og lint, typecheck og build er grønne. `next start` lokalt: `/tull` gir 404 med «Siden finnes ikke».
+
+### Åpne punkter
+- Etterslepet med `reachable` og `quizReady` er fortsatt uavgjort (står i issues.md).

@@ -187,7 +187,7 @@
 - [ ] 2026-12-13 [readme-eget-supabase](938-2026-12-13-16-35-22-readme-eget-supabase.md) — kontroller setningen i README om at forsiden ikke virker uten Supabase-nøkler (forsiden svarte 200 i en ny klone uten nøkler)
 - [ ] 2026-12-13 [rydde-grener](937-2026-12-13-23-07-21-rydde-grener.md) — avgjøre om PR #10 (test-service-role-import) skal merges eller lukkes
 - [ ] 2026-12-14 [prd-avvik-ved-innlevering](936-2026-12-14-19-32-17-prd-avvik-ved-innlevering.md) — målet 14 av 15 kan ikke nås (bare 7 delkapitler har quiz): lag innhold eller endre hva målet regnes av
-- [ ] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — README linje 261: demoen har kapittel 1–3, ikke 1–4
-- [ ] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — README «Hva er levert»: legg inn hvor mye innhold som finnes (7/15 med quiz, kapittel 4–5 uten innhold, kapittel 6 uten notater)
-- [ ] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — legg til `error.tsx` og `global-error.tsx` med norsk feilmelding
+- [x] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — README linje 261: demoen har kapittel 1–3, ikke 1–4 (løst 2026-12-14)
+- [x] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — README «Hva er levert»: legg inn hvor mye innhold som finnes (7/15 med quiz, kapittel 4–5 uten innhold, kapittel 6 uten notater) (løst 2026-12-14)
+- [x] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — legg til `error.tsx` og `global-error.tsx` med norsk feilmelding (løst 2026-12-14, også not-found.tsx)
 - [ ] 2026-12-14 [sjekk-funksjonalitet-og-omfang](934-2026-12-14-19-50-04-sjekk-funksjonalitet-og-omfang.md) — avgjør om `reachable` i studyPlan skal bruke `quizReady`, så delkapitler uten quiz ikke gir etterslep som ikke kan tas igjen
