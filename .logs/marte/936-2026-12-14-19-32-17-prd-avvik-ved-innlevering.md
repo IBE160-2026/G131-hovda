@@ -20,6 +20,7 @@ Finne avvik mellom PRD-en og appen, og føre de udokumenterte avvikene inn i PRD
   - Sammendrag kan leses uten spørsmålsbank.
 - Første utkast påsto at importen ikke sier fra om utdaterte spørsmålsbanker. Koden viste at den gjør det (`banksOutdated` i `importChapter.ts`), og punktet ble rettet før commit.
 - `updated` i PRD-en er satt til 2026-12-14.
+- Grenen er pushet, og PR #42 er opprettet mot main: https://github.com/IBE160-2026/G131-hovda/pull/42
 
 ### Åpne punkter
 - Målet 14 av 15 kan ikke nås: lag innhold for 2.2, 2.4 og kapittel 3–5, eller avgjør at målet regnes av delkapitler med quiz.
