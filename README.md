@@ -226,7 +226,7 @@ npx supabase db push --remote                          # kjør nye migreringer m
 
 For `prod` kobles det til `frykrsmzrbdvijtaivcd` på samme måte, og etter `db push` tilbake til `dev`. Kjør migreringen mot `prod` før koden som bruker den, merges til `main` og deployes. Ellers får startsiden i prod feilmeldingen i stedet for kapittellisten.
 
-`npm run test:dev` kjører testene som går mot `dev` (`*.dev.test.ts`), blant annet at RLS stenger andre brukere ute. De kjøres ikke i CI. De trenger en testkonto i `dev` (ikke eieren) med `RLS_TEST_EMAIL` og `RLS_TEST_PASSWORD` i `.env.local`. Testen av `sync_review_questions` kjører med service role som importen, og trenger også `SUPABASE_SERVICE_ROLE_KEY` for `dev`, i `.env.local` eller i `.env.dev.local` som importen bruker.
+`npm run test:dev` kjører testene som går mot `dev` (`*.dev.test.ts`), blant annet at RLS stenger andre brukere ute. De kjøres ikke i CI. De trenger en testkonto i `dev` (ikke eieren) med `RLS_TEST_EMAIL` og `RLS_TEST_PASSWORD` i `.env.local`. Testene av `sync_review_questions` og av importens vei kjører med service role som importen, og trenger også `SUPABASE_SERVICE_ROLE_KEY` for `dev`. Testen av `sync_review_questions` leser den fra `.env.local` eller `.env.dev.local`, og testen av importens vei fra `.env.dev.local`.
 
 ### Eksamensdato og planstart
 
