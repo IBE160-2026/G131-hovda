@@ -204,3 +204,4 @@
 - [x] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — skjermbilder av den ferdige appen (startsiden og quizen i demoen) under «Studievenn» i README (løst 2026-12-14, PR #45)
 - [x] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — vurder innholdsfortegnelse i README, eller å flytte de detaljerte reglene (plan, import, demo) til egne filer med lenker (løst 2026-12-14: innholdsfortegnelse lagt inn, reglene står fortsatt i README, PR #45)
 - [ ] 2026-12-14 [readme-kjorbarhet](931-2026-12-14-21-18-01-readme-kjorbarhet.md) — klikk et par lenker i innholdsfortegnelsen i README på GitHub (særlig ankre med æøå, som «Kjøre appen lokalt»)
+- [ ] 2026-12-14 [sjekk-ryddighet-i-repoet](930-2026-12-14-21-30-44-sjekk-ryddighet-i-repoet.md) — avgjør om `docs/skjermbilder/` skal flyttes inn under `G131-hovda/`, så dokumentasjonen ligger ett sted
