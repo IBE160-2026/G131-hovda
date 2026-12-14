@@ -116,3 +116,17 @@ Commit `e256959`: `ux/c-pastell-feilrapport.png` vises i README, med alternativt
 ### Åpne punkter
 - Raden «resten av appen» fra lerretet mangler i `ux/`.
 - Test appen med tastatur (står i issues.md).
+
+## 2026-12-14 kl. 20:24 — Marte
+
+### Oppgave
+Legge raden «resten av appen» fra designlerretet inn i repoet.
+
+### Plan
+- Kopiere bildet til `G131-hovda/planning-artifacts/ux/` og vise det sist i README.
+
+### Resultat
+Commit `9e5d83e`: `ux/c-pastell-resten-av-appen.png` vises i README, med alternativtekst. Alle seks radene fra lerretet ligger nå i repoet. Ikke pushet.
+
+### Åpne punkter
+- Test appen med tastatur (står i issues.md).
