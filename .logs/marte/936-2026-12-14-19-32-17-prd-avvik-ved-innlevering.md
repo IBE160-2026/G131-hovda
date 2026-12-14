@@ -21,6 +21,7 @@ Finne avvik mellom PRD-en og appen, og føre de udokumenterte avvikene inn i PRD
 - Første utkast påsto at importen ikke sier fra om utdaterte spørsmålsbanker. Koden viste at den gjør det (`banksOutdated` i `importChapter.ts`), og punktet ble rettet før commit.
 - `updated` i PRD-en er satt til 2026-12-14.
 - Grenen er pushet, og PR #42 er opprettet mot main: https://github.com/IBE160-2026/G131-hovda/pull/42
+- CI («sjekk» og Vercel) besto. PR #42 er merget inn i main (`3c0b98b`), og grenen er slettet.
 
 ### Åpne punkter
 - Målet 14 av 15 kan ikke nås: lag innhold for 2.2, 2.4 og kapittel 3–5, eller avgjør at målet regnes av delkapitler med quiz.
