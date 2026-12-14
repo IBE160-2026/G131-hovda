@@ -156,7 +156,7 @@ Studievenn er laget for en sliten student som har en time om kvelden, ofte på m
 
 ## Kjøre appen lokalt
 
-Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Node.js 20.9 eller nyere.
+Appen heter Studievenn og er laget med Next.js 16, TypeScript og Tailwind CSS. Du trenger Node.js 20.12 eller nyere (som `engines` i `package.json`).
 
 ```sh
 npm install        # installer avhengigheter
