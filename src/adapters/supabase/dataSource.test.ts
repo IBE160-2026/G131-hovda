@@ -1120,6 +1120,19 @@ describe("SupabaseDataSource med kapittelgjennomganger", () => {
     expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
   });
 
+  it("sorterer svarene som tid i PostgREST-formatet: helt sekund før halvt", async () => {
+    const byId = (id: string) => reviewRow.written_answers.find((a) => a.id === id)!;
+    const row = {
+      ...reviewRow,
+      written_answers: [
+        { ...byId("w1"), answered_at: "2026-11-29T10:01:00.5+00:00" },
+        { ...byId("w2"), answered_at: "2026-11-29T10:01:00+00:00" },
+      ],
+    };
+    const result = await new SupabaseDataSource(fakeClient(() => ({ data: [row] })).client, "eier").listChapterReviews("k1");
+    expect(result.status === "ok" && result.value[0].answers.map((a) => a.id)).toEqual(["w2", "w1"]);
+  });
+
   it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
     const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
     expect(await new SupabaseDataSource(invalid.client, "eier").listChapterReviews("x")).toEqual({ status: "ok", value: [] });
@@ -1324,6 +1337,18 @@ describe("SupabaseDataSource med forklaringsspørsmål", () => {
     expect(queries[0].calls).toContainEqual(["eq", "subchapter_id", "d1"]);
   });
 
+  it("sorterer de tilbaketrukne som tid i PostgREST-formatet, og legger dem uten tidspunkt sist", async () => {
+    const { client } = fakeClient(() => ({
+      data: [
+        explanationRow("f1", 1, "trukket", null),
+        explanationRow("f2", 2, "trukket", "2026-12-03T10:00:00+00:00"),
+        explanationRow("f3", 3, "trukket", "2026-12-03T10:00:00.5+00:00"),
+      ],
+    }));
+    const result = await new SupabaseDataSource(client, "eier").listExplanationQuestions("d1");
+    expect(result.status === "ok" && result.value.map((q) => q.id)).toEqual(["f3", "f2", "f1"]);
+  });
+
   it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {
     const invalid = fakeClient(() => ({ error: { code: "22P02" } }));
     expect(await new SupabaseDataSource(invalid.client, "eier").listExplanationQuestions("x")).toEqual({ status: "ok", value: [] });
@@ -1420,6 +1445,15 @@ describe("SupabaseDataSource med trening på forklaring", () => {
     expect(filtersOnOwner(queries[0])).toBe(true);
     expect(queries[0].calls).toContainEqual(["eq", "course_id", "c1"]);
     expect(queries[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("sorterer svarene som tid i PostgREST-formatet: helt sekund før halvt", async () => {
+    const row = {
+      ...practiceRow,
+      explanation_answers: [answerRow("s2", "f1", "2026-12-06T10:01:00.5+00:00"), answerRow("s1", "f2", "2026-12-06T10:01:00+00:00")],
+    };
+    const result = await new SupabaseDataSource(fakeClient(() => ({ data: [row] })).client, "eier").listExplanationPractices("c1");
+    expect(result.status === "ok" && result.value[0].answers.map((a) => a.id)).toEqual(["s1", "s2"]);
   });
 
   it("gir en tom liste for en ugyldig ID og «unavailable» ved feil", async () => {

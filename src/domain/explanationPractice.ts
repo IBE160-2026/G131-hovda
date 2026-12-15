@@ -4,6 +4,8 @@
  * spørsmål. Svaret valideres med `reviewAnswer` i `chapterReview.ts`, som i kapittelgjennomgangen.
  */
 
+import { compareInstants } from "./instant";
+
 /**
  * Rekkefølgen spørsmålene tilbys i:
  * - Spørsmål eieren aldri har svart på, kommer først, i tilfeldig rekkefølge.
@@ -27,7 +29,7 @@ export function explanationOrder(
   }
   const answered = unique
     .filter((id) => lastAnsweredAt.has(id))
-    .sort((a, b) => lastAnsweredAt.get(a)!.localeCompare(lastAnsweredAt.get(b)!) || unique.indexOf(a) - unique.indexOf(b));
+    .sort((a, b) => compareInstants(lastAnsweredAt.get(a)!, lastAnsweredAt.get(b)!) || unique.indexOf(a) - unique.indexOf(b));
   return [...fresh, ...answered];
 }
 
@@ -36,7 +38,7 @@ export function lastAnswered(answers: readonly { questionId: string; answeredAt:
   const last = new Map<string, string>();
   for (const { questionId, answeredAt } of answers) {
     const seen = last.get(questionId);
-    if (seen === undefined || answeredAt > seen) last.set(questionId, answeredAt);
+    if (seen === undefined || compareInstants(answeredAt, seen) > 0) last.set(questionId, answeredAt);
   }
   return last;
 }

@@ -13,6 +13,7 @@ import type {
   WriteResult,
 } from "@/application/dataSource";
 import { normalizeExplanationQuestion } from "@/domain/explanationQuestions";
+import { compareInstants } from "@/domain/instant";
 import type { SelfAssessment } from "@/domain/modelAnswer";
 import type { SupabaseDataClient } from "./dataSource";
 
@@ -74,6 +75,12 @@ async function guarded<T>(run: () => Promise<T | Unavailable>): Promise<T | Unav
 }
 
 /** De aktive i rekkefølge, og så de tilbaketrukne, nyeste først. */
+/** Sist trukket tilbake først, som tid; uten tidspunkt sist, som før. */
+function newestRetiredFirst(a: string | null, b: string | null): number {
+  if (a === null || b === null) return (a === null ? 1 : 0) - (b === null ? 1 : 0);
+  return compareInstants(b, a);
+}
+
 export function listExplanationQuestions(
   client: SupabaseDataClient,
   ownerId: string,
@@ -92,7 +99,7 @@ export function listExplanationQuestions(
     const rows = (data as ExplanationQuestionRow[]).map(toExplanationQuestion);
     const retired = rows
       .filter((q) => q.status === "trukket")
-      .sort((a, b) => (b.retiredAt ?? "").localeCompare(a.retiredAt ?? "") || a.position - b.position);
+      .sort((a, b) => newestRetiredFirst(a.retiredAt, b.retiredAt) || a.position - b.position);
     return { status: "ok", value: [...rows.filter((q) => q.status === "aktiv"), ...retired] };
   });
 }
@@ -161,7 +168,7 @@ function toExplanationPractice(row: ExplanationPracticeRow): ExplanationPractice
     questionIds: row.question_ids,
     createdAt: row.created_at,
     answers: [...row.explanation_answers]
-      .sort((a, b) => a.answered_at.localeCompare(b.answered_at))
+      .sort((a, b) => compareInstants(a.answered_at, b.answered_at))
       .map(
         (a): ExplanationAnswer => ({
           id: a.id,

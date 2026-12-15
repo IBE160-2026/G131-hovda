@@ -50,6 +50,14 @@ describe("explanationOrder", () => {
     expect(explanationOrder(["b", "a", "b"], at, () => 0)).toEqual(["b", "a"]);
   });
 
+  it("sammenligner svartidene som tid i PostgREST-formatet: helt sekund før halvt", () => {
+    const at = new Map([
+      ["a", "2026-12-01T10:00:00.5+00:00"],
+      ["b", "2026-12-01T10:00:00+00:00"],
+    ]);
+    expect(explanationOrder(["a", "b"], at, () => 0)).toEqual(["b", "a"]);
+  });
+
   it("gir en tom liste uten spørsmål", () => {
     expect(explanationOrder([], new Map(), () => 0)).toEqual([]);
   });
@@ -66,6 +74,14 @@ describe("lastAnswered", () => {
       ["a", "2026-12-02T10:00:00Z"],
       ["b", "2026-12-01T10:00:00Z"],
     ]);
+  });
+
+  it("finner det seneste som tid i PostgREST-formatet: halvt sekund etter helt", () => {
+    const last = lastAnswered([
+      { questionId: "a", answeredAt: "2026-12-01T10:00:00.5+00:00" },
+      { questionId: "a", answeredAt: "2026-12-01T10:00:00+00:00" },
+    ]);
+    expect(last.get("a")).toBe("2026-12-01T10:00:00.5+00:00");
   });
 });
 

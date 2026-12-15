@@ -9,6 +9,7 @@ import {
   type SubchapterFields,
 } from "@/domain/chapter";
 import type { CourseInput } from "@/domain/course";
+import { compareInstants } from "@/domain/instant";
 import type {
   Chapter,
   ChapterReview,
@@ -288,7 +289,7 @@ function toChapterReview(row: ChapterReviewRow): ChapterReview {
     createdAt: row.created_at,
     finishedAt: row.finished_at,
     answers: [...row.written_answers]
-      .sort((a, b) => a.answered_at.localeCompare(b.answered_at))
+      .sort((a, b) => compareInstants(a.answered_at, b.answered_at))
       .map((a) => ({
         id: a.id,
         sessionId: a.session_id,

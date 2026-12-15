@@ -4,6 +4,8 @@
  * lagres ikke, men regnes ut hver gang fra spørsmålene, svarene og overhoppene i gjennomgangen.
  */
 
+import { compareInstants } from "./instant";
+
 /** Lengste svar, i tegn (regnet som i Postgres, så et emoji er ett tegn). */
 export const REVIEW_ANSWER_MAX = 5000;
 
@@ -48,7 +50,7 @@ export function reviewOrder(questions: readonly ReviewQuestionRef[], progress: R
   const fresh = open.filter((q) => !progress.skippedAt.has(q.id)).sort(byPosition);
   const skipped = open
     .filter((q) => progress.skippedAt.has(q.id))
-    .sort((a, b) => progress.skippedAt.get(a.id)!.localeCompare(progress.skippedAt.get(b.id)!) || byPosition(a, b));
+    .sort((a, b) => compareInstants(progress.skippedAt.get(a.id)!, progress.skippedAt.get(b.id)!) || byPosition(a, b));
   return [...fresh, ...skipped].map((q) => q.id);
 }
 

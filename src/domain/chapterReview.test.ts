@@ -68,6 +68,11 @@ describe("reviewOrder", () => {
     expect(reviewOrder(questions, progress([], skipped))).toEqual(["c", "b", "a"]);
   });
 
+  it("sammenligner overhoppene som tid i PostgREST-formatet: helt sekund før halvt", () => {
+    const skipped = { a: "2026-11-29T10:00:00.5+00:00", b: "2026-11-29T10:00:00+00:00" };
+    expect(reviewOrder(questions, progress([], skipped))).toEqual(["c", "b", "a"]);
+  });
+
   it("legger et spørsmål som hoppes over igjen, sist igjen", () => {
     const first = { a: "2026-11-29T10:00:00Z", b: "2026-11-29T10:01:00Z" };
     expect(reviewOrder(questions, progress(["c"], first))).toEqual(["a", "b"]);
