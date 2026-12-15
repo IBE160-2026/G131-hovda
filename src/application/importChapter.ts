@@ -9,6 +9,7 @@ import { CONTENT_INSTRUCTION_VERSION, parseContentFile, type ContentFile } from 
 import { normalizeCourseCode } from "@/domain/course";
 import { EXPLANATION_INSTRUCTION_VERSION, type ContentExplanationQuestions } from "@/domain/explanationQuestions";
 import { hasNotes } from "@/domain/hasNotes";
+import { compareInstants } from "@/domain/instant";
 import { MODEL_ANSWER_INSTRUCTION_VERSION, outcomeInCourse, type ModelAnswerParts } from "@/domain/modelAnswer";
 import { checkNotesFileTarget, parseNotesFile } from "@/domain/notesFile";
 import type { OwnQuestions } from "@/domain/questionBank";
@@ -401,7 +402,7 @@ async function listReportedQuestions(data: DataSource, chapter: Chapter): Promis
   const order = new Map(chapter.subchapters.map((s, i) => [s.id, i]));
   return [...reports.value]
     .filter((r) => order.has(r.subchapterId))
-    .sort((a, b) => order.get(a.subchapterId)! - order.get(b.subchapterId)! || a.reportedAt.localeCompare(b.reportedAt))
+    .sort((a, b) => order.get(a.subchapterId)! - order.get(b.subchapterId)! || compareInstants(a.reportedAt, b.reportedAt))
     .map((r) => ({
       number: chapter.subchapters[order.get(r.subchapterId)!].number,
       question: r.question,
